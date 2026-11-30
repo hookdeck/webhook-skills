@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
   if (resourceType === 'screenshot') {
     console.log(`Screenshot received: ${rawBody.length} bytes (binary, ${jobId})`);
     // rawBody is the raw image bytes. Persist it to storage keyed on
-    // jobId / webhookId. Do not call JSON.parse here. The synchronous
+    // jobId (X-Scrapfly-Webhook-Id names the webhook, not the delivery). Do not call JSON.parse here. The synchronous
     // Screenshot API response exposes metadata in headers like
     // X-Scrapfly-Screenshot-Url; the webhook delivery only carries the
     // image bytes.

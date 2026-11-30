@@ -106,6 +106,6 @@ def verify_token_webhook(raw_body: bytes, signature_header: str, public_key_b64u
 |---------|--------------|
 | Always fails, even on genuine deliveries | Body was parsed/re-serialized before verifying — verify the raw bytes |
 | `ERR_OSSL` / key import throws | Public key isn't the base64url `x` value — copy it verbatim from the Dashboard |
-| Works locally, fails in prod | Wrong environment's public key (Sandbox vs Production key mismatch) |
+| Works locally, fails in prod | Public key copied from a different environment's Dashboard |
 | Intermittent failures | A proxy/body parser is mutating the payload before your handler |
 | Signature "wrong length" errors | Header decoded as standard base64 instead of base64url |

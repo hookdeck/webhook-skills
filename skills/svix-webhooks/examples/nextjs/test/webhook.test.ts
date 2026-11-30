@@ -28,7 +28,7 @@ describe('Svix Webhook Handler', () => {
   });
 
   test('successfully processes a valid webhook', async () => {
-    const payload = JSON.stringify({ type: 'invoice.paid', data: { id: 'in_123' } });
+    const payload = JSON.stringify({ type: 'ping', data: { id: 'in_123' } });
     const timestamp = Math.floor(Date.now() / 1000).toString();
     const msgId = 'msg_' + crypto.randomBytes(16).toString('hex');
     const signature = generateSvixSignature(payload, TEST_SECRET, timestamp, msgId);
@@ -43,11 +43,11 @@ describe('Svix Webhook Handler', () => {
     const data = await response.json();
 
     expect(response.status).toBe(200);
-    expect(data).toEqual({ success: true, type: 'invoice.paid' });
+    expect(data).toEqual({ success: true, type: 'ping' });
   });
 
   test('accepts webhook-* header aliases (Standard Webhooks)', async () => {
-    const payload = JSON.stringify({ type: 'user.created', data: { id: 'user_123' } });
+    const payload = JSON.stringify({ type: 'ping', data: { id: 'user_123' } });
     const timestamp = Math.floor(Date.now() / 1000).toString();
     const msgId = 'msg_' + crypto.randomBytes(16).toString('hex');
     const signature = generateSvixSignature(payload, TEST_SECRET, timestamp, msgId);
@@ -62,11 +62,11 @@ describe('Svix Webhook Handler', () => {
     const data = await response.json();
 
     expect(response.status).toBe(200);
-    expect(data.type).toBe('user.created');
+    expect(data.type).toBe('ping');
   });
 
   test('handles multiple signatures (secret rotation)', async () => {
-    const payload = JSON.stringify({ type: 'user.updated', data: { id: 'user_123' } });
+    const payload = JSON.stringify({ type: 'ping', data: { id: 'user_123' } });
     const timestamp = Math.floor(Date.now() / 1000).toString();
     const msgId = 'msg_' + crypto.randomBytes(16).toString('hex');
     const valid = generateSvixSignature(payload, TEST_SECRET, timestamp, msgId);
@@ -84,7 +84,7 @@ describe('Svix Webhook Handler', () => {
   });
 
   test('rejects missing headers', async () => {
-    const payload = JSON.stringify({ type: 'user.created', data: { id: 'user_123' } });
+    const payload = JSON.stringify({ type: 'ping', data: { id: 'user_123' } });
 
     const response = await POST(makeRequest(payload, {}));
     const data = await response.json();
@@ -94,7 +94,7 @@ describe('Svix Webhook Handler', () => {
   });
 
   test('rejects an invalid signature', async () => {
-    const payload = JSON.stringify({ type: 'user.created', data: { id: 'user_123' } });
+    const payload = JSON.stringify({ type: 'ping', data: { id: 'user_123' } });
     const timestamp = Math.floor(Date.now() / 1000).toString();
     const msgId = 'msg_' + crypto.randomBytes(16).toString('hex');
 
@@ -112,7 +112,7 @@ describe('Svix Webhook Handler', () => {
   });
 
   test('rejects an old timestamp', async () => {
-    const payload = JSON.stringify({ type: 'user.created', data: { id: 'user_123' } });
+    const payload = JSON.stringify({ type: 'ping', data: { id: 'user_123' } });
     const oldTimestamp = (Math.floor(Date.now() / 1000) - 600).toString();
     const msgId = 'msg_' + crypto.randomBytes(16).toString('hex');
     const signature = generateSvixSignature(payload, TEST_SECRET, oldTimestamp, msgId);
@@ -130,11 +130,12 @@ describe('Svix Webhook Handler', () => {
     expect(data.error).toBe('Timestamp too old');
   });
 
-  test('handles all illustrative event types', async () => {
-    const eventTypes = ['invoice.paid', 'user.created', 'user.updated', 'message.sent'];
+  test('reads the event type from type, event_type or eventType', async () => {
+    // Svix leaves the key to the sender; these are the three its docs name.
+    const eventType = 'ping';
 
-    for (const eventType of eventTypes) {
-      const payload = JSON.stringify({ type: eventType, data: { id: 'resource_123' } });
+    for (const key of ['type', 'event_type', 'eventType']) {
+      const payload = JSON.stringify({ [key]: eventType, data: { success: true } });
       const timestamp = Math.floor(Date.now() / 1000).toString();
       const msgId = 'msg_' + crypto.randomBytes(16).toString('hex');
       const signature = generateSvixSignature(payload, TEST_SECRET, timestamp, msgId);

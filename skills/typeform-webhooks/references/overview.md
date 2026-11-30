@@ -15,11 +15,14 @@ Webhooks are configured **per form**. Each form can have webhooks identified by 
 | Event Type | Triggered When | Common Use Cases |
 |------------|----------------|------------------|
 | `form_response` | A respondent completes and submits a form | Lead capture, CRM sync, notifications, order fulfillment, analytics |
-| `form_response_partial` | A respondent submits partial answers before completing | Abandoned-form follow-up, drop-off analytics |
+| `form_response_partial` | A respondent passes a Partial Submit Point without finishing | Abandoned-form follow-up, drop-off analytics |
 
-`form_response_partial` requires the **partial submit points** feature to be
-enabled on the form and may be gated by your Typeform plan. Its payload has the
-same shape as `form_response`.
+`form_response_partial` is a key in the webhook's `event_types` setting. It needs a
+form that collects partial responses (Partial Submit Points, or "Collect answers
+after every question" on Growth and Enterprise plans), and it adds partial responses
+to completed ones: a webhook can't send partial responses alone. Each Partial Submit
+Point passed can trigger a delivery. Typeform's docs don't print the `event_type` a
+partial delivery carries.
 
 ## Event Payload Structure
 
@@ -27,8 +30,8 @@ Every webhook body has three top-level fields:
 
 | Field | Description |
 |-------|-------------|
-| `event_id` | Unique ID for this webhook delivery, assigned by Typeform. Use it for idempotency/deduplication. |
-| `event_type` | `form_response` or `form_response_partial`. |
+| `event_id` | Unique ID for the webhook, assigned by Typeform. Typeform doesn't say whether a retry repeats it. |
+| `event_type` | Reason the webhook is being sent: `form_response` for a completed response. |
 | `form_response` | The submission object (see below). |
 
 ### The `form_response` object
@@ -91,6 +94,11 @@ Example answer:
   attempts.
 
 Return a `2xx` quickly (acknowledge, then process asynchronously) to avoid retries.
+
+Typeform would rather deliver a response twice than not at all, and suggests spotting
+re-sent entries by comparing `form_response.token`. With partial responses on, one
+respondent can trigger several deliveries, so upsert by token rather than dropping a
+repeat outright.
 
 ## Full Event Reference
 

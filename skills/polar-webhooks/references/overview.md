@@ -27,34 +27,29 @@ so signature verification is the same shape as other Standard Webhooks providers
 | `subscription.revoked` | A subscription ends | Revoke access to paid features |
 | `customer.state_changed` | A customer's subscriptions/benefits change | Sync a single source of truth for entitlements |
 
-Polar exposes **30+ event types** in total, spanning checkouts, customers, subscriptions,
-orders, refunds, benefits, benefit grants, products, and the organization.
+Polar exposes **42 event types** in total, spanning checkouts, customers, subscriptions,
+orders, refunds, benefit grants, seats, members, benefits, products, discounts, and the
+organization.
 
 ## Event Payload Structure
 
 Every webhook payload has the same top-level shape:
 
-```json
-{
-  "type": "order.paid",
-  "data": {
-    "id": "b1c2d3e4-...",
-    "...": "the full resource for this event"
-  }
-}
-```
-
 - `type` — the event type string (e.g. `order.paid`).
+- `timestamp` — when the event happened.
+- `api_version` — the endpoint's API version, also sent in the `webhook-api-version` header.
 - `data` — the resource itself (an Order, Subscription, Customer, etc.). Note this is the
   resource **directly**, not nested under `data.object` as some providers do.
 
 ## Delivery Behavior
 
-- **Timeout:** Polar waits up to **10 seconds** for a response — respond fast (ideally < 2s)
-  and do heavy work asynchronously.
-- **Retries:** Failed deliveries (non-2xx) are retried up to **10 times** with exponential backoff.
-- **Auto-disable:** After **10 consecutive failed deliveries**, the endpoint is automatically
-  disabled and must be manually re-enabled in the dashboard.
+- **Timeout:** Polar waits up to **10 seconds** for a 2xx — respond fast and do heavy work
+  asynchronously. Redirects count as failures.
+- **Retries:** A failed delivery is retried with exponential backoff, up to 20 minutes apart,
+  for **10 attempts** in total. Retries and redeliveries reuse the `webhook-id` header.
+- **Auto-disable:** After **10 consecutive failed events**, the endpoint is disabled and events
+  still waiting are skipped. Re-enable it in the dashboard, then redeliver the skipped events
+  from the Deliveries log (payloads are kept for 90 days).
 
 ## Formats: only "Raw" is verifiable
 

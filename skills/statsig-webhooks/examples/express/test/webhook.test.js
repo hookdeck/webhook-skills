@@ -131,7 +131,7 @@ describe('POST /webhooks/statsig', () => {
           eventName: 'statsig::config_change',
           timestamp: 1671672194836,
           metadata: {
-            type: 'Feature Gate',
+            type: 'Gate',
             name: 'my_feature_gate',
             description: 'Enabled the gate for the beta segment',
             action: 'updated'

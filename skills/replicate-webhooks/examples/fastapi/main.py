@@ -141,7 +141,7 @@ async def handle_replicate_webhook(
             "input": prediction.get("input"),
             "created_at": prediction.get("created_at")
         })
-        # TODO: Update your database, notify users, etc.
+        # Your code: Update your database, notify users, etc.
 
     elif status == "processing":
         logs = prediction.get("logs", "")
@@ -149,7 +149,7 @@ async def handle_replicate_webhook(
             "id": prediction.get("id"),
             "logs": f"{len(logs)} log entries" if logs else "no logs yet"
         })
-        # TODO: Store or display logs
+        # Your code: Store or display logs
 
     elif status == "succeeded":
         output = prediction.get("output")
@@ -159,20 +159,20 @@ async def handle_replicate_webhook(
             "duration": prediction.get("metrics", {}).get("predict_time"),
             "urls": prediction.get("urls")
         })
-        # TODO: Process and store the output, send notifications, etc.
+        # Your code: Process and store the output, send notifications, etc.
 
     elif status == "failed":
         logger.info("Prediction failed", extra={
             "id": prediction.get("id"),
             "error": prediction.get("error")
         })
-        # TODO: Handle error, notify users, etc.
+        # Your code: Handle error, notify users, etc.
 
     elif status == "canceled":
         logger.info("Prediction canceled", extra={
             "id": prediction.get("id")
         })
-        # TODO: Clean up resources, notify users, etc.
+        # Your code: Clean up resources, notify users, etc.
 
     else:
         logger.warning(f"Unknown prediction status: {status}")

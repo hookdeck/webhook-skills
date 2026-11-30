@@ -10,7 +10,7 @@
 
 1. Log in to [Postmark](https://account.postmarkapp.com)
 2. Select your Server from the Servers page
-3. Navigate to **Webhooks** in the left sidebar
+3. Choose the Message Stream (each webhook belongs to one stream) and open its **Webhooks** tab
 
 ## Step 2: Add a Webhook
 
@@ -53,10 +53,10 @@
 
 ## Step 4: Test Your Webhook
 
-1. After saving, click the **Test** button next to your webhook
-2. Postmark will send a sample payload to your endpoint
-3. Verify your endpoint returns a 2xx status code
-4. Check your application logs to confirm receipt
+1. When you save (or use **Verify webhook**), Postmark sends a test request for each enabled event type
+2. Your endpoint must return a **200** for each one; a failing type is reported with the response Postmark received
+3. An unverified webhook receives no events. With the API, `Verify` defaults to true on create and edit, and `POST /webhooks/{id}/verify` re-runs the check
+4. Each event's docs page also has a curl command with a sample body you can send to your local server
 
 ## Message Streams
 

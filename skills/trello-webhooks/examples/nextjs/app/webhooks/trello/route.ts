@@ -60,57 +60,57 @@ export async function POST(request: NextRequest) {
   switch (type) {
     case 'createCard':
       console.log('New card:', action.data?.card?.name);
-      // TODO: Sync new card, trigger automation, etc.
+      // Your code: Sync new card, trigger automation, etc.
       break;
 
     case 'updateCard':
       console.log('Card updated:', action.data?.card?.name);
-      // TODO: Inspect action.data.old / listBefore / listAfter for the change.
+      // Your code: Inspect action.data.old / listBefore / listAfter for the change.
       break;
 
     case 'deleteCard':
       console.log('Card deleted from board:', action.data?.board?.name);
-      // TODO: Clean up linked records.
+      // Your code: Clean up linked records.
       break;
 
     case 'commentCard':
       console.log('Comment added:', action.data?.text);
-      // TODO: Notify stakeholders, log discussion.
+      // Your code: Notify stakeholders, log discussion.
       break;
 
     case 'addAttachmentToCard':
       console.log('Attachment added:', action.data?.attachment?.name);
-      // TODO: Ingest file, scan link.
+      // Your code: Ingest file, scan link.
       break;
 
     case 'addMemberToCard':
       console.log('Member added to card:', action.data?.idMember);
-      // TODO: Notify the assignee.
+      // Your code: Notify the assignee.
       break;
 
     case 'createList':
       console.log('New list:', action.data?.list?.name);
-      // TODO: Mirror board structure.
+      // Your code: Mirror board structure.
       break;
 
     case 'updateList':
       console.log('List updated:', action.data?.list?.name);
-      // TODO: Keep column mappings in sync.
+      // Your code: Keep column mappings in sync.
       break;
 
     case 'addMemberToBoard':
       console.log('Member added to board:', action.data?.idMemberAdded);
-      // TODO: Provision access.
+      // Your code: Provision access.
       break;
 
     case 'removeMemberFromBoard':
       console.log('Member removed from board:', action.data?.idMember);
-      // TODO: Deprovision access.
+      // Your code: Deprovision access.
       break;
 
     case 'updateBoard':
       console.log('Board updated:', action.data?.board?.name);
-      // TODO: Update cached metadata.
+      // Your code: Update cached metadata.
       break;
 
     default:

@@ -13,7 +13,7 @@ established by two mechanisms:
 
 ## 1. The Validation-Token Handshake
 
-When a subscription is created or renewed, RingCentral sends a request to your
+When a subscription is created, RingCentral sends a POST with no body to your
 `address` with a `Validation-Token` request header. Echo it back verbatim in a
 `Validation-Token` **response** header and return `200`.
 
@@ -95,15 +95,16 @@ the only per-request authenticity signal RingCentral provides.
 
 ### 1. Do the handshake before anything else
 
-The validation request has no `Verification-Token` and no meaningful body. If you
-check the Verification-Token or parse the body first, the handshake fails and the
-subscription never activates.
+The validation request has no body. If you parse the body first, or treat the
+request as a notification, the handshake fails and the subscription is never
+created.
 
 ### 2. Respond fast or get blacklisted
 
-If your endpoint fails health/validation checks within ~10 minutes, RingCentral
-blacklists the address and stops delivering (auto-reconciled ~every 15 min once
-healthy). Acknowledge with `200` immediately, then process asynchronously.
+If your endpoint fails to return a `200`, or has a prolonged outage, RingCentral
+can blacklist the subscription permanently and stop delivering. Delete it and
+create a new one to recover. Acknowledge with `200` immediately, then process
+asynchronously.
 
 ### 3. Header casing
 
@@ -123,8 +124,8 @@ The `address` must be HTTPS (TLS 1.2+), and responses should be small with
 
 ## Debugging Verification Failures
 
-- **Subscription won't activate / blacklisted:** confirm the handshake echoes the
-  `Validation-Token` response header and returns `200` within a few seconds.
+- **Subscription won't activate:** confirm the handshake echoes the
+  `Validation-Token` response header and returns `200` within 3000 ms.
 - **All notifications 401:** confirm the `verificationToken` you set on the
   subscription exactly matches `RINGCENTRAL_VERIFICATION_TOKEN` in your app.
 - **No notifications at all:** check the subscription status via

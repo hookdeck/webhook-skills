@@ -4,11 +4,11 @@
 
 - A ShipStation account with API access (V1 API, `ssapi.shipstation.com`)
 - Your application's webhook endpoint URL, served over **HTTPS**
-- An unguessable secret string to embed in the endpoint URL (there is no signing secret in V1)
+- An unguessable secret string to embed in the endpoint URL (the V1 docs describe no signing secret)
 
 ## Get Your API Credentials
 
-ShipStation V1 has **no webhook signing secret**. The credentials you need are the API key/secret,
+The ShipStation V1 docs describe **no webhook signing secret**. The credentials you need are the API key/secret,
 which you use to fetch the `resource_url` sent in each webhook:
 
 1. Log in to ShipStation.
@@ -19,7 +19,7 @@ These become `SHIPSTATION_API_KEY` and `SHIPSTATION_API_SECRET` in your app.
 
 ## Choose a Secret Token for the Endpoint
 
-Because V1 does not sign requests, secure your endpoint by embedding an unguessable token in the
+Because the V1 docs describe no request signature, secure your endpoint by embedding an unguessable token in the
 target URL and validating it on every request:
 
 ```

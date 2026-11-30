@@ -35,7 +35,9 @@ with:
   `_id`, `_type`, and `_rev`.
 
 Handlers therefore dispatch on the document's `_type` (and any fields you project),
-not on a provider-defined event name. Webhooks fire on **create / update / delete**
+not on a provider-defined event name. The operation travels in the
+**`sanity-operation`** header (`create`, `update` or `delete`; unpublishing fires
+`delete`), alongside `sanity-document-id` and `idempotency-key`. Webhooks fire on **create / update / delete**
 in the Content Lake and **ignore draft and version documents by default**.
 
 ## Verification (core)
@@ -82,14 +84,18 @@ There are no fixed events. Dispatch on the projected `_type`. Common studio type
 | `category` | A category changes | Rebuild navigation |
 | `page` | A page document changes | Revalidate the page route |
 
-> **Docs**: [Sanity Webhooks](https://www.sanity.io/docs/webhooks) ·
-> [GROQ filters & projections](https://www.sanity.io/docs/webhooks)
+> **Docs**: [Sanity Webhooks](https://www.sanity.io/docs/content-lake/webhooks) ·
+> [GROQ filters](https://www.sanity.io/docs/developer-guides/filters-in-groq-powered-webhooks) · [projections](https://www.sanity.io/docs/developer-guides/projections-in-groq-powered-webhooks)
 
 ## Environment Variables
 
 ```bash
 SANITY_WEBHOOK_SECRET=your_webhook_secret   # Set when creating the webhook at sanity.io/manage
 ```
+
+The secret is optional in Sanity: a webhook saved without one sends no
+`sanity-webhook-signature` header. Webhooks created through the API without
+`type: "document"` are transaction webhooks, which have no secret.
 
 ## Delivery & Idempotency
 

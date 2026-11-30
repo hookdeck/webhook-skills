@@ -4,7 +4,7 @@
 
 Scrapfly signs every webhook with **HMAC-SHA256** over the **raw request body bytes**. The digest is emitted as **uppercase hexadecimal** in the `X-Scrapfly-Webhook-Signature` header. A duplicate lowercase variant is sent as `X-Scrapfly-Webhook-Signature-Lowercase` for runtimes that normalise headers.
 
-There is **no timestamp** in the scheme and **no replay window** — treat the signature as authenticity-only. (If you need replay protection, gate processing on the `X-Scrapfly-Webhook-Id` header or the job UUID.)
+There is **no timestamp** in the scheme and **no replay window** — treat the signature as authenticity-only. (If you need replay protection, gate processing on the job UUID, or for crawler events on `crawler_uuid` + event name. `X-Scrapfly-Webhook-Id` is the same on every delivery from a webhook.)
 
 ## Algorithm
 
@@ -16,7 +16,7 @@ Compare with `received == signature` using a constant-time comparison.
 
 ## Implementation
 
-Scrapfly does not publish an SDK for webhook verification — implementations follow the documented algorithm manually.
+Scrapfly's TypeScript SDK (`scrapfly-sdk`) exports `verifySignature(body, signature, secret)`, and the Python SDK ships a webhook server that verifies deliveries. The snippets below follow the documented algorithm without a dependency.
 
 ### Node.js / Express / Next.js
 
@@ -74,7 +74,7 @@ Notes:
 
 ## Security: Do Not Log the Raw Payload
 
-Scrapfly echoes the webhook signing secret in the body at `context.webhook.secret`. This is unusual compared to other providers and easy to miss.
+Scrapfly's Scrape API docs show the webhook signing secret in the body at `context.webhook.secret`. A real scrape delivery captured in May 2026 didn't carry that field, but treat it as possible and redact it.
 
 - **Never** log the raw payload, dump it to stdout in production, or forward it to third-party tools (Sentry, Datadog, Slack, etc.) without redacting `context.webhook.secret` first.
 - If you persist webhooks for replay/debugging, strip or redact `context.webhook.secret` before storage.
@@ -92,7 +92,7 @@ const safe = { ...payload, context: { ...payload.context, webhook: { ...payload.
 - **JSON vs msgpack parsing.** The example handlers in this skill assume the Scrapfly dashboard is configured to send `application/json`. If you configured `application/msgpack` instead, swap the parse step in the scrape / extraction / crawler branches for a msgpack decoder (e.g. [`@msgpack/msgpack`](https://www.npmjs.com/package/@msgpack/msgpack) on Node, [`msgpack`](https://pypi.org/project/msgpack/) on Python). The signature check, the binary screenshot path, and the rest of the handler don't change.
 - **Case of the hex digest.** Scrapfly's primary header is uppercase, but the `-Lowercase` variant exists for a reason. Always normalise both sides before comparing (the snippets above use `.toUpperCase()` / `.upper()`).
 - **Header casing in HTTP frameworks.** HTTP header names are case-insensitive. Express lowercases everything; Next.js's `headers.get(...)` is also case-insensitive. Read `x-scrapfly-webhook-signature`.
-- **No timestamp tolerance.** Don't reject for old timestamps — there isn't one. If you need replay protection, dedupe on `X-Scrapfly-Webhook-Id`.
+- **No timestamp tolerance.** Don't reject for old timestamps — there isn't one. If you need replay protection, dedupe on the job UUID (`X-Scrapfly-Webhook-Job-Id`), or on `crawler_uuid` + event name for crawler events.
 - **Secret format.** Use the dashboard string verbatim. There is no `whsec_` prefix to strip and no base64 decode step.
 - **Body encoding.** The HMAC is over bytes, not text. Avoid any middleware that transforms encoding (gzip middleware, BOM strippers, etc.) on the route.
 

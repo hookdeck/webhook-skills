@@ -49,7 +49,7 @@ curl -X POST \
 
 Repeat for each topic you want (`orders/create`, `products/update`,
 `collect/delete`, etc.). See
-[Subscribe to a Webhook](https://developer.shopline.com/docs/apps/api-instructions-for-use/webhooks/overview/)
+[Subscribe to a Webhook](https://developer.shopline.com/docs/admin-rest-api/webhook/subscribe-to-a-webhook)
 in the SHOPLINE docs for the authoritative request/response shape and the
 current authentication headers for Admin API calls.
 

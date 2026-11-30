@@ -105,7 +105,7 @@ describe('SHOPLINE Webhook Endpoint', () => {
     it('should handle different webhook topics', async () => {
       const topics = [
         'orders/create',
-        'orders/update',
+        'orders/updated',
         'orders/paid',
         'orders/cancelled',
         'products/create',
@@ -114,7 +114,7 @@ describe('SHOPLINE Webhook Endpoint', () => {
         'collect/create',
         'collect/delete',
         'customers/create',
-        'app/uninstalled'
+        'apps/installed_uninstalled'
       ];
 
       for (const topic of topics) {

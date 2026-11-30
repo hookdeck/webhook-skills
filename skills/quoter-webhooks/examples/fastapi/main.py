@@ -65,20 +65,20 @@ async def quoter_webhook(request: Request):
     # Quoter has no dotted event names and the request doesn't identify the
     # object type, so we read it from the ?object= query parameter (configure a
     # distinct target URL per object type, e.g. /webhooks/quoter?object=quote).
-    # Each object type fires on both create and update; there's no documented
-    # field to tell them apart, so process idempotently keyed on payload["id"].
+    # Each object type fires on both create and update, so the same payload["id"]
+    # arrives with every change: upsert by id rather than skipping repeats.
     object_type = request.query_params.get("object", "unknown")
     object_id = payload.get("id", "(no id)")
 
     if object_type == "quote":
         print(f"Quote received: {object_id}")
-        # TODO: sync the quote (e.g. trigger fulfillment when accepted).
+        # Your code: sync the quote (e.g. trigger fulfillment when accepted).
     elif object_type == "person":
         print(f"Person received: {object_id}")
-        # TODO: sync the contact to your CRM.
+        # Your code: sync the contact to your CRM.
     elif object_type == "payment":
         print(f"Payment received: {object_id}")
-        # TODO: reconcile the payment.
+        # Your code: reconcile the payment.
     else:
         print(f"Quoter object received (unknown type): {object_id}")
 

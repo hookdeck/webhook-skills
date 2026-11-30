@@ -2,8 +2,8 @@
 
 ## How It Works
 
-Picqer signs every webhook request with **HMAC-SHA256**, keyed on the per-hook
-`secret` you set when creating the hook. The signature is the digest of the
+When a hook has a `secret`, Picqer signs each of its requests with
+**HMAC-SHA256**, keyed on that secret. The signature is the digest of the
 **entire raw request body**, **base64-encoded**, and sent in the
 `X-Picqer-Signature` header.
 

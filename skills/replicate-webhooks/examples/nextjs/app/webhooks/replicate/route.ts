@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
           input: prediction.input,
           createdAt: prediction.created_at
         });
-        // TODO: Update your database, notify users, etc.
+        // Your code: Update your database, notify users, etc.
         break;
 
       case 'processing':
@@ -113,7 +113,7 @@ export async function POST(request: NextRequest) {
           id: prediction.id,
           logs: prediction.logs ? `${prediction.logs.length} log entries` : 'no logs yet'
         });
-        // TODO: Store or display logs
+        // Your code: Store or display logs
         break;
 
       case 'succeeded':
@@ -125,7 +125,7 @@ export async function POST(request: NextRequest) {
           duration: prediction.metrics?.predict_time,
           urls: prediction.urls
         });
-        // TODO: Process and store the output, send notifications, etc.
+        // Your code: Process and store the output, send notifications, etc.
         break;
 
       case 'failed':
@@ -133,14 +133,14 @@ export async function POST(request: NextRequest) {
           id: prediction.id,
           error: prediction.error
         });
-        // TODO: Handle error, notify users, etc.
+        // Your code: Handle error, notify users, etc.
         break;
 
       case 'canceled':
         console.log('Prediction canceled:', {
           id: prediction.id
         });
-        // TODO: Clean up resources, notify users, etc.
+        // Your code: Clean up resources, notify users, etc.
         break;
 
       default:

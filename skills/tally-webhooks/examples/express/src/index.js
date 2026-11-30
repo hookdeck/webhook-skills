@@ -73,8 +73,8 @@ app.post(
         // Answers live in data.fields — look them up by label, not index.
         const email = getAnswer(data.fields, 'Email');
         if (email) console.log('Email answer:', email);
-        // TODO: persist submission, sync to CRM, notify, etc.
-        // Use eventId or data.submissionId as an idempotency key.
+        // Your code: persist the submission, sync it to a CRM, send a notification.
+        // Deduplicate on eventId first: a retry resends the same payload.
         break;
       }
 

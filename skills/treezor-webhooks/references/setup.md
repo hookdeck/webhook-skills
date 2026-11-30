@@ -11,9 +11,9 @@
 
 ## Get Your Webhook Secret
 
-Unlike many providers, Treezor does not expose a self-service signing secret in a
-dashboard. Ask your **Treezor Account Manager** for the `webhook_secret` for each
-environment (Sandbox and Production have different secrets). Store it as
+Treezor's docs describe no dashboard page or API that shows the signing secret.
+Your **Treezor Account Manager** provides the `webhook_secret`; ask them which secret
+applies to each environment, since the docs don't say. Store it as
 `TREEZOR_WEBHOOK_SECRET`.
 
 ## Webhook Management Host
@@ -39,9 +39,10 @@ curl -X POST https://webhook.sandbox.treezor.co/settings/hooks \
   }'
 ```
 
-The response includes the subscription `uuid`. **New subscriptions start in a
-`PENDING` state** and may require Treezor to activate them before deliveries begin —
-coordinate with your Account Manager if the subscription stays pending.
+The response includes a temporary subscription `uuid`. **New subscriptions start in a
+`PENDING` state**, and the `uuid` changes once the subscription is validated. Without
+an event list, the subscription receives every event. Subscribing may need an action
+from Treezor, so coordinate with your Implementation Manager if it stays pending.
 
 ## Choose Which Events to Receive
 
@@ -69,9 +70,14 @@ the `object_payload_signature` field, which you verify with your `webhook_secret
 
 ## Responding to Deliveries
 
-- Return **HTTP 200** once you have verified and accepted the webhook.
-- Return a **5xx** status to signal failure — Treezor retries **every minute, up to
-  30 attempts**.
+- Return **HTTP 200** once you have verified and accepted the webhook, within
+  **150ms**: queue the work and acknowledge first.
+- Treezor resends **every minute, up to 30 attempts**, when you answer with a status
+  above 499 or take longer than 150ms. Treezor asks for a **5xx** when the signature
+  doesn't match.
+- After 30 failed attempts Treezor stops, raises an incident on its side and contacts
+  you. Webhooks emitted since 1 October 2025 can be resent in batches through the
+  `/retry` endpoints on the webhook host.
 - Because retries and network conditions can cause **duplicate** deliveries and
   **out-of-order** arrival, dedupe on `webhook_id` and compare `webhook_created_at`.
 

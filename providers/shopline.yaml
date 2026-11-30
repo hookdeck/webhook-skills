@@ -28,4 +28,4 @@ testScenario:
     - products/update
     - collect/delete
 catalog:
-  summary: Verify SHOPLINE HMAC signatures (`X-Shopline-Hmac-Sha256`, base64 with hex fallback), handle orders/create, products/update, and collect/delete events
+  summary: Verify SHOPLINE HMAC signatures (`X-Shopline-Hmac-Sha256`, hex with a base64 fallback), handle orders/create, products/update, and collect/delete events

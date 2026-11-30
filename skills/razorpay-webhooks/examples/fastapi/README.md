@@ -1,8 +1,9 @@
 # Razorpay Webhooks - FastAPI Example
 
-Minimal example of receiving Razorpay webhooks with FastAPI. Razorpay only ships
-a Node SDK for webhook validation, so this example verifies the signature
-**manually** with Python's `hmac` (HMAC-SHA256, hex, timing-safe compare).
+Minimal example of receiving Razorpay webhooks with FastAPI. It verifies the
+signature **manually** with Python's `hmac` (HMAC-SHA256, hex, timing-safe
+compare), so it needs no API keys. The `razorpay` Python SDK's
+`client.utility.verify_webhook_signature` does the same check.
 
 ## Prerequisites
 

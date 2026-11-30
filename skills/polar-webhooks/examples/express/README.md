@@ -48,18 +48,19 @@ Expose your local server with the Hookdeck CLI (no account required) and use the
 npx hookdeck-cli listen 3000 polar --path /webhooks/polar
 ```
 
-Or use Polar's first-party tunnel:
+Or use Polar's first-party forwarder, which prints the secret it signs with:
 
 ```bash
-polar listen http://localhost:3000/
+polar webhook listen http://localhost:3000/webhooks/polar
 ```
 
 ## How verification works
 
 The handler uses `express.raw()` so the exact request bytes are available, then calls
-`validateEvent(req.body, req.headers, process.env.POLAR_WEBHOOK_SECRET)` from
-`@polar-sh/sdk/webhooks`. It verifies the `webhook-id` / `webhook-timestamp` / `webhook-signature`
-headers (HMAC-SHA256, base64) and returns the parsed event, throwing `WebhookVerificationError`
-on failure. Pass the secret **as-is** — the SDK handles the base64 encoding the spec requires.
+`await webhooks.validateEvent(req.body, req.headers, process.env.POLAR_WEBHOOK_SECRET)` from
+`@polar-sh/sdk/2026-10`. It verifies the `webhook-id` / `webhook-timestamp` / `webhook-signature`
+headers (HMAC-SHA256, base64) and returns the parsed event, throwing
+`webhooks.PolarWebhookVerificationError` on failure. Pass the `whsec_` secret **as-is**: SDK 1.x
+tries both of Polar's signing keys (Standard Webhooks and the original scheme).
 
 See [../../references/verification.md](../../references/verification.md) for details.

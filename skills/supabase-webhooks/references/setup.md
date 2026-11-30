@@ -187,26 +187,33 @@ res
 
 ## Local Development
 
-Run the Hookdeck CLI to get a public tunnel — no install and no account required:
-
-`--path` **replaces** the incoming request path when the CLI forwards to
-localhost — it does not append to it. The two surfaces have two different local
-routes, so run **one tunnel per surface**, each with its own source:
+**Database Webhooks:** run the Hookdeck CLI to get a public tunnel. No install
+and no account required:
 
 ```bash
-# Database Webhooks (Express/Next.js on 3000; use 8000 for FastAPI)
+# Express/Next.js on 3000; use 8000 for FastAPI
 npx hookdeck-cli listen 3000 supabase --path /webhooks/supabase
-
-# Auth Hooks — a separate source, because --path replaces the request path
-npx hookdeck-cli listen 3000 supabase-auth-hook --path /webhooks/supabase/auth-hook
 ```
 
-Paste the first tunnel URL into **Integrations → Webhooks** and the second into
-**Authentication → Hooks**. A single tunnel would send Auth Hook deliveries to
-the Database Webhook handler, which rejects them with `401` because they carry no
-`Authorization` header. The CLI's web UI lets you inspect and replay every
-request, which matters especially for Database Webhooks since Supabase does not
-retry them.
+Paste the tunnel URL into **Integrations → Webhooks**. The CLI's web UI lets you
+inspect and replay every request, which matters for Database Webhooks since
+Supabase does not retry them.
+
+**Auth Hooks:** don't use a tunnel. Supabase Auth acts on your handler's JSON
+reply, and a tunnel or gateway answers the request itself, so the claims or
+decision your handler returns never reach Supabase. With a local Supabase
+stack, point the hook at your handler through `host.docker.internal`, which
+lets the Auth container reach your machine:
+
+```toml supabase/config.toml
+[auth.hook.send_email]
+enabled = true
+uri = "http://host.docker.internal:3000/webhooks/supabase/auth-hook"
+secrets = "env(SUPABASE_AUTH_HOOK_SECRET)"
+```
+
+In a hosted project, use your deployed endpoint as the URI in
+**Authentication → Hooks**.
 
 ## Testing Your Setup
 

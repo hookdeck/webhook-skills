@@ -5,10 +5,10 @@ switch. Each webhook watches a single model (`idModel`) and delivers to a `callb
 
 ## Prerequisites
 
-- A Trello account and a **Power-Up** (app) in the
-  [Power-Up admin portal](https://trello.com/power-ups/admin).
-- Your **API key** and **OAuth 1.0 application secret** (both on the Power-Up's
-  **API Key** tab).
+- A Trello account and a **Power-Up** (app) on the
+  [apps administration page](https://trello.com/apps/admin).
+- Your **API key** and **application secret** (the secret is on the Power-Up's
+  **Trello Auth** tab and is also its OAuth 1.0 secret).
 - An **API token** authorizing your key to act for a Trello user.
 - A publicly reachable HTTPS `callbackURL` that:
   - returns **`200`** to an HTTP **`HEAD`** request, and
@@ -17,11 +17,15 @@ switch. Each webhook watches a single model (`idModel`) and delivers to a `callb
 
 ## Get Your Secret
 
-1. Go to the [Power-Up admin portal](https://trello.com/power-ups/admin) and open (or
+1. Go to the [apps administration page](https://trello.com/apps/admin) and open (or
    create) your Power-Up.
-2. Open the **API Key** tab.
-3. Copy the **API key** and the **OAuth1.0 secret** (this secret is what signs
-   webhooks — set it as `TRELLO_SECRET`).
+2. Open the **Trello Auth** tab and copy the application secret. It signs every
+   webhook the app creates; set it as `TRELLO_SECRET`.
+3. Copy the app's **API key** as well, which you need to create the webhook.
+
+If your app uses OAuth 2.0 instead, webhooks are signed with the **client secret** on the
+app's **OAuth 2.0** tab. Use a confidential client, because a public client has no
+client secret.
 
 ## Get an API Token
 
@@ -53,9 +57,23 @@ curl -X POST "https://api.trello.com/1/tokens/{token}/webhooks/" \
   }'
 ```
 
-On success Trello returns the webhook object (with its `id`). **At this moment Trello
-sends an HTTP `HEAD` request to `callbackURL`; if it does not receive `200`, creation
-fails** with `HTTP 400 "URL (…) did not return 200 status code, got …"`.
+Before it creates the webhook, Trello sends an HTTP `HEAD` request to `callbackURL`.
+**If that request doesn't get a `200`, the webhook isn't created** and the call fails.
+On success Trello returns the webhook object (with its `id`).
+
+With an OAuth 2.0 access token, create the webhook with the top-level route instead. The
+token needs read access to the model (`read:board:trello` for a board, list or card):
+
+```bash
+curl -X POST "https://api.trello.com/1/webhooks" \
+  -H "Authorization: Bearer {access_token}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "callbackURL": "https://example.com/webhooks/trello",
+    "idModel": "ID_OF_BOARD_CARD_OR_LIST",
+    "description": "My Trello webhook"
+  }'
+```
 
 > **Keep the callback URL exact.** The URL you register here is concatenated to the
 > request body when Trello signs each delivery. Verify against the *identical* string
@@ -73,15 +91,16 @@ curl -X DELETE "https://api.trello.com/1/webhooks/{webhookId}?key=YOUR_API_KEY&t
 
 ## Testing Locally
 
-Use the Hookdeck CLI to receive real webhooks on your machine (no account required):
+Trello's `HEAD` check only passes on a Hookdeck source of the **Trello** type. Create a Trello source named `trello` in the Hookdeck dashboard (this needs a Hookdeck
+account), then forward it to your machine with the Hookdeck CLI:
 
 ```bash
 npx hookdeck-cli listen 3000 trello --path /webhooks/trello
 ```
 
-The CLI prints a public URL. Register **that** URL as your `callbackURL` and set the
-same value as `TRELLO_CALLBACK_URL` so signatures verify. Because Hookdeck answers the
-`HEAD` check and forwards deliveries, you get the real signed payloads locally.
+Register that source's URL, exactly as shown, as your `callbackURL`, and set the same
+value as `TRELLO_CALLBACK_URL` so signatures verify. The CLI forwards Trello's signed
+deliveries to your local handler.
 
 ## Reference
 

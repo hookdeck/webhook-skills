@@ -2,8 +2,7 @@
 // https://github.com/hookdeck/webhook-skills
 import crypto from 'crypto';
 
-// V1 resource_url hosts are reportedly numbered (ssapi1/ssapi2.shipstation.com),
-// so match a pattern rather than a single fixed hostname.
+// Only fetch ShipStation V1 API hosts: ssapi.shipstation.com, or a numbered ssapiN variant.
 export const SHIPSTATION_HOST_RE = /^ssapi\d*\.shipstation\.com$/;
 
 // ShipStation V1 events (the resource_type field on every delivery)
@@ -21,7 +20,7 @@ export interface ShipStationWebhook {
 }
 
 /**
- * ShipStation V1 has NO signature. Secure the endpoint by comparing an
+ * ShipStation's V1 docs describe no signature. Secure the endpoint by comparing an
  * unguessable token from the ?token= query string, timing-safe.
  */
 export function verifyToken(

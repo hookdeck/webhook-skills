@@ -20,57 +20,62 @@ Event names use the format:
 <resource>.[<sub-resource>.]<action>
 ```
 
-Two names are verified: `ACCOUNT.UPDATED` and the three-segment
-`TRANSACTIONS.POSTED.CREATED` (note the plural `TRANSACTIONS` and the optional
-`POSTED` sub-resource). Other names such as `CARD.CREATED` or
-`CARD.DIGITALWALLETTOKEN.UPDATED` illustrate the format only.
+For example `ACCOUNT.UPDATED`, or the three-segment `TRANSACTION.POSTED.CREATED`
+(resource `TRANSACTION`, sub-resource `POSTED`). The webhooks guide's naming
+paragraph spells it `TRANSACTIONS.POSTED.CREATED`; the API enum, the transactions
+guide and the fees guide use the singular, which is the value to match.
 
 **Wildcards** subscribe to every event under a resource, including events added in
 the future. For example, `CUSTOMER.*` subscribes to all customer events.
 
 ## Common Event Types
 
-> **Only `ACCOUNT.UPDATED` and `TRANSACTIONS.POSTED.CREATED` are verified.** The
-> rest of this table illustrates the naming *format* and is **not** an
-> authoritative catalog — the full event enum was not captured. Confirm the exact
-> event names against Synctera's [Webhooks guide](https://docs.synctera.com/docs/webhooks-guide)
-> or your own webhook configuration before subscribing or switching on them.
+The full list is the `event_type_explicit` enum in Synctera's API reference
+([Create a webhook](https://docs.synctera.com/v2/reference/createwebhook)), plus
+`DISPUTE.CREATED` and `DISPUTE.UPDATED`, which the
+[Transaction Disputes guide](https://docs.synctera.com/v2/docs/transaction-disputes)
+documents but the enum lacks.
 
-| Event | Verified? | Triggered When | Common Use Cases |
-|-------|-----------|----------------|------------------|
-| `ACCOUNT.UPDATED` | ✅ verified | An account changed | Sync balances/status, notify users |
-| `TRANSACTIONS.POSTED.CREATED` | ✅ verified | A posted transaction was recorded | Reconcile ledger, update balances |
-| `CARD.CREATED` | illustrative | A card was issued | Provision card in your UI, send welcome |
-| `CARD.UPDATED` | illustrative | A card changed | Reflect activation/lock status |
-| `CARD.DIGITALWALLETTOKEN.CREATED` | illustrative | A card was added to a digital wallet | Track wallet provisioning |
-| `DISPUTE.CREATED` | illustrative | A dispute was opened | Kick off dispute workflow |
-| `DISPUTE.UPDATED` | illustrative | A dispute changed | Update dispute status |
-| `APPLICATION.CREATED` / `APPLICATION.UPDATED` | illustrative | A customer application changed | Onboarding/KYC progress |
-| `STATEMENT.CREATED` | illustrative | A statement was generated | Notify users, store statement |
-| `CUSTOMER.*` | illustrative | Any customer event (wildcard form) | Sync customer profile changes |
+| Event | Triggered When | Common Use Cases |
+|-------|----------------|------------------|
+| `ACCOUNT.UPDATED` | An account changed | Sync status, notify users |
+| `TRANSACTION.PENDING.CREATED` | A pending transaction (such as a hold) was created | Show pending activity |
+| `TRANSACTION.PENDING.UPDATED` | A pending transaction's amount or status changed | Update or clear holds |
+| `TRANSACTION.POSTED.CREATED` | A transaction posted | Reconcile ledger, update balances |
+| `CARD.CREATED` | A card was created | Provision card in your UI |
+| `CARD.UPDATED` | A card's status, fulfillment or details changed | Track shipping and activation |
+| `CARD.DIGITALWALLETTOKEN.CREATED` | Provisioning to a digital wallet was requested | Track wallet provisioning |
+| `CUSTOMER.KYC_OUTCOME.UPDATED` | A customer's KYC outcome changed | Onboarding progress |
+| `STATEMENT.CREATED` | A statement was generated | Notify users, store statement |
+| `DISPUTE.UPDATED` | A dispute changed | Update dispute status |
 
 ## Event Payload Structure
 
-Payloads are JSON. The event type is carried in a `type` field, alongside
-identifiers for the affected resource. Fields vary by event, but generally
-include:
+Payloads are JSON:
 
-- `type` — the event type string (e.g. `TRANSACTIONS.POSTED.CREATED`)
-- Resource identifiers (e.g. account, card, customer, or transaction IDs)
-- A timestamp for when the event occurred
+- `id` — the event ID; retries and resends repeat it, so deduplicate on it
+- `type` — the event type string (e.g. `TRANSACTION.POSTED.CREATED`)
+- `webhook_id` — the webhook that sent the request
+- `url` — the webhook's URL
+- `event_time` — when the event was raised
+- `metadata` — the string you set on the webhook
+- `event_resource` — the resource after the change, as an **escaped JSON string**
+  (parse it again); absent on events fired with `POST /v0/webhooks/trigger`
+- `event_resource_changed_fields` — update events only: a JSON string with the
+  previous values of the top-level fields that changed
 
 Always key your handler off `type` and verify the signature before parsing.
 
 ## Delivery, Retries, and Retention
 
-- Respond with a **2xx (200) within 5 seconds**, or Synctera treats the delivery
-  as failed and retries.
+- Respond with a **200 within 5 seconds**. A timeout or any 4xx or 5xx is a
+  failure, and Synctera retries.
 - Retries use **exponential backoff** for up to ~55 hours.
 - Events are **retained for 60 days**.
 
 ## Full Event Reference
 
-For the complete list of event types, see Synctera's
-[Webhooks guide](https://docs.synctera.com/docs/webhooks-guide) and the
-[List webhook events](https://docs.synctera.com/v1/reference/listevents-1) API
-reference.
+For the complete list of event types, see the `event_type_explicit` enum on
+Synctera's [Create a webhook](https://docs.synctera.com/v2/reference/createwebhook)
+API reference. The [Webhooks guide](https://docs.synctera.com/v2/docs/webhooks-guide)
+covers delivery and signing.

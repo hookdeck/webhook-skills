@@ -48,51 +48,53 @@ async def picqer_webhook(request: Request):
 
     print(f"Received {event} (triggered at {event_triggered_at})")
 
-    # Picqer sends no dedicated idempotency key. To deduplicate retried
-    # deliveries, derive one from the resource ID in `data` plus the event and
-    # its trigger time, e.g. f"{event}:{data.get('idorder')}:{event_triggered_at}".
-    # TODO: deduplicate on that derived key
+    # Picqer sends no event ID, and a retry repeats the event. `data` is the
+    # object's current state for most events, so apply it as an upsert keyed on
+    # its ID (data.idorder, data.idpicklist, ...) and skip a payload whose
+    # event_triggered_at is older than the one you stored. Don't dedupe on
+    # ID + event_triggered_at alone: it's to the second, so two real changes
+    # in one second would collide.
 
     # Dispatch on the event field in the payload (Picqer has no event header)
     if event == "orders.created":
         print(f"New order: {data.get('idorder')}")
-        # TODO: sync order to ERP, trigger downstream flows, etc.
+        # Your code: sync order to ERP, trigger downstream flows, etc.
 
     elif event == "orders.completed":
         print(f"Order completed: {data.get('idorder')}")
-        # TODO: notify customer, close order in other systems, etc.
+        # Your code: notify customer, close order in other systems, etc.
 
     elif event == "orders.status_changed":
         print(f"Order status changed: {data.get('idorder')}")
-        # TODO: keep external order state in sync
+        # Your code: keep external order state in sync
 
     elif event == "picklists.created":
         print(f"Picklist created: {data.get('idpicklist')}")
-        # TODO: kick off picking workflows
+        # Your code: kick off picking workflows
 
     elif event == "picklists.closed":
         print(f"Picklist closed: {data.get('idpicklist')}")
-        # TODO: trigger packing / shipping
+        # Your code: trigger packing / shipping
 
     elif event == "picklists.shipments.created":
         print(f"Shipment created for picklist: {data.get('idpicklist')}")
-        # TODO: send tracking info to the customer
+        # Your code: send tracking info to the customer
 
     elif event == "products.created":
         print(f"Product created: {data.get('idproduct')}")
-        # TODO: sync catalog to storefront
+        # Your code: sync catalog to storefront
 
     elif event == "products.stock_changed":
         print(f"Product stock changed: {data.get('idproduct')}")
-        # TODO: update stock on your storefront
+        # Your code: track physical stock (use products.free_stock_changed for sellable stock)
 
     elif event == "purchase_orders.created":
         print(f"Purchase order created: {data.get('idpurchaseorder')}")
-        # TODO: notify suppliers, sync procurement
+        # Your code: notify suppliers, sync procurement
 
     elif event == "returns.created":
         print(f"Return created: {data.get('idreturn')}")
-        # TODO: start return handling / refunds
+        # Your code: start return handling / refunds
 
     else:
         print(f"Unhandled event: {event}")

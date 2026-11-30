@@ -15,15 +15,16 @@ notes: >
   (é -> é). This is signed over the re-serialized object_payload, NOT the raw
   request body. Webhooks are delivered with a text/plain MIME type (JSON parsers
   keyed on application/json will skip them — read raw text and JSON.parse yourself).
-  Return 200 on success; return a 5xx to trigger retries (every minute, up to 30
-  attempts). Delivery is chronological but NOT order-guaranteed, and duplicates are
+  Return 200 on success within 150ms; Treezor retries every minute, up to 30
+  attempts, on a status above 499 or a slower response, and asks for a 5xx on a
+  signature mismatch. Delivery is chronological but NOT order-guaranteed, and duplicates are
   possible (same webhook_id) — dedupe on webhook_id, compare webhook_created_at.
   Subscribe via API on a DIFFERENT host: POST /settings/hooks on
   https://webhook.api.treezor.co (prod) / https://webhook.sandbox.treezor.co
   (sandbox); manage events via /settings/hooks/{uuid}/events. Subscriptions start
   PENDING and may require Treezor activation. The webhook_secret is provided by the
-  Treezor Account Manager (no self-service dashboard); Sandbox and Production use
-  different secrets. Event names are object.action (payin.create, payout.update,
+  Treezor Account Manager (no self-service dashboard); the docs don't say whether
+  Sandbox and Production secrets differ. Event names are object.action (payin.create, payout.update,
   cardtransaction.create, wallet.create, user.kycreview, ...; some camelCase /
   multi-segment objects like sca.wallet.create, qes.created). No official SDKs —
   verify manually. Set TREEZOR_WEBHOOK_SECRET env var.

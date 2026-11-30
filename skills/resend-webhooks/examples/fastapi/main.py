@@ -103,35 +103,35 @@ async def resend_webhook(request: Request):
 
     if event_type == "email.sent":
         print(f"Email sent: {data.get('email_id')}")
-        # TODO: Update email status in your database
+        # Your code: Update email status in your database
 
     elif event_type == "email.delivered":
         print(f"Email delivered: {data.get('email_id')}")
-        # TODO: Mark email as delivered, track delivery metrics
+        # Your code: Mark email as delivered, track delivery metrics
 
     elif event_type == "email.delivery_delayed":
         print(f"Email delivery delayed: {data.get('email_id')}")
-        # TODO: Monitor for delivery issues
+        # Your code: Monitor for delivery issues
 
     elif event_type == "email.bounced":
         print(f"Email bounced: {data.get('email_id')}")
-        # TODO: Handle bounce, possibly remove from mailing list
+        # Your code: Handle bounce, possibly remove from mailing list
 
     elif event_type == "email.complained":
         print(f"Email marked as spam: {data.get('email_id')}")
-        # TODO: Unsubscribe user, prevent future sends
+        # Your code: Unsubscribe user, prevent future sends
 
     elif event_type == "email.opened":
         print(f"Email opened: {data.get('email_id')}")
-        # TODO: Track engagement metrics
+        # Your code: Track engagement metrics
 
     elif event_type == "email.clicked":
         print(f"Email link clicked: {data.get('email_id')}")
-        # TODO: Track click-through rates
+        # Your code: Track click-through rates
 
     elif event_type == "email.received":
         print(f"Inbound email received: {data.get('email_id')}")
-        # TODO: Process inbound email (call API to get body/attachments)
+        # Your code: Process inbound email (call API to get body/attachments)
         # import resend
         # resend.api_key = os.environ.get("RESEND_API_KEY")
         # email = resend.Emails.Receiving.get(data.get('email_id'))

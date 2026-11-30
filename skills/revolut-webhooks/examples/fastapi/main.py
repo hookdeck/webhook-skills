@@ -14,7 +14,7 @@ load_dotenv()
 app = FastAPI()
 
 SIGNING_SECRET = os.environ.get("REVOLUT_SIGNING_SECRET", "")
-TOLERANCE_MS = 5 * 60 * 1000  # Revolut recommends a 5-minute tolerance
+TOLERANCE_MS = 5 * 60 * 1000  # Revolut's example server uses a 5-minute tolerance
 
 
 def verify_revolut_signature(
@@ -73,27 +73,27 @@ async def revolut_webhook(request: Request):
 
     if event_type == "ORDER_COMPLETED":
         print(f"Order completed: {order_id}")
-        # TODO: Fulfil the order, send a receipt, etc.
+        # Your code: Fulfil the order, send a receipt, etc.
 
     elif event_type == "ORDER_AUTHORISED":
         print(f"Order authorised: {order_id}")
-        # TODO: Reserve stock / prepare capture, etc.
+        # Your code: Reserve stock / prepare capture, etc.
 
     elif event_type == "ORDER_CANCELLED":
         print(f"Order cancelled: {order_id}")
-        # TODO: Release reserved stock, update order status, etc.
+        # Your code: Release reserved stock, update order status, etc.
 
     elif event_type == "ORDER_PAYMENT_AUTHENTICATED":
         print(f"Payment authenticated: {order_id}")
-        # TODO: Track authentication progress, etc.
+        # Your code: Track authentication progress, etc.
 
     elif event_type == "ORDER_PAYMENT_DECLINED":
         print(f"Payment declined: {order_id}")
-        # TODO: Notify the customer, offer another payment method, etc.
+        # Your code: Notify the customer, offer another payment method, etc.
 
     elif event_type == "ORDER_PAYMENT_FAILED":
         print(f"Payment failed: {order_id}")
-        # TODO: Retry, alert the customer, etc.
+        # Your code: Retry, alert the customer, etc.
 
     else:
         print(f"Unhandled event type: {event_type}")

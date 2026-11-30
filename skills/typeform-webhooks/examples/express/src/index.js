@@ -55,13 +55,12 @@ app.post(
     switch (event_type) {
       case 'form_response':
         console.log('Form submitted:', form_response.form_id, 'token:', form_response.token);
-        // TODO: Process the submission — sync to CRM, notify, fulfill, etc.
+        // Your code: sync to CRM, notify, fulfill, etc.
         break;
 
-      case 'form_response_partial':
-        console.log('Partial submission:', form_response.form_id, 'token:', form_response.token);
-        // TODO: Follow up on abandoned forms, track drop-off, etc.
-        break;
+      // With partial responses enabled (event_types.form_response_partial), Typeform also sends
+      // partial submissions. Its docs don't print the event_type those deliveries carry, so log
+      // the value from your first partial delivery before adding a case for it.
 
       default:
         console.log(`Unhandled event type: ${event_type}`);

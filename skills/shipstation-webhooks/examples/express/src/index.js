@@ -6,8 +6,7 @@ const express = require('express');
 
 const app = express();
 
-// V1 resource_url hosts are reportedly numbered (ssapi1/ssapi2.shipstation.com),
-// so match a pattern rather than a single fixed hostname.
+// Only fetch ShipStation V1 API hosts: ssapi.shipstation.com, or a numbered ssapiN variant.
 const SHIPSTATION_HOST_RE = /^ssapi\d*\.shipstation\.com$/;
 
 // ShipStation V1 events (the resource_type field on every delivery)
@@ -21,7 +20,7 @@ const EVENTS = {
 };
 
 /**
- * ShipStation V1 has NO signature. Secure the endpoint by comparing an
+ * ShipStation's V1 docs describe no signature. Secure the endpoint by comparing an
  * unguessable token from the ?token= query string, timing-safe.
  */
 function verifyToken(provided, expected) {
@@ -58,7 +57,7 @@ async function fetchResource(resourceUrl) {
   return res.json();
 }
 
-// No signature to verify, so parsing JSON directly is safe here.
+// No documented signature to verify, so parsing JSON directly is safe here.
 app.post('/webhooks/shipstation', express.json(), async (req, res) => {
   // 1. Verify the secret token from the query string
   if (!verifyToken(req.query.token, process.env.SHIPSTATION_WEBHOOK_SECRET)) {
@@ -76,20 +75,20 @@ app.post('/webhooks/shipstation', express.json(), async (req, res) => {
     case EVENTS.ORDER_NOTIFY:
     case EVENTS.ITEM_ORDER_NOTIFY:
       console.log('New order(s) imported:', resourceUrl);
-      // TODO: sync orders into your system
+      // Your code: sync orders into your system
       break;
     case EVENTS.SHIP_NOTIFY:
     case EVENTS.ITEM_SHIP_NOTIFY:
       console.log('Order(s) shipped:', resourceUrl);
-      // TODO: send tracking notifications, mark fulfilled
+      // Your code: send tracking notifications, mark fulfilled
       break;
     case EVENTS.FULFILLMENT_SHIPPED:
       console.log('Fulfillment shipped:', resourceUrl);
-      // TODO: update fulfillment status
+      // Your code: update fulfillment status
       break;
     case EVENTS.FULFILLMENT_REJECTED:
       console.log('Fulfillment rejected:', resourceUrl);
-      // TODO: handle rejected fulfillment
+      // Your code: handle rejected fulfillment
       break;
     default:
       console.log(`Unhandled resource_type: ${resourceType}`);
@@ -101,7 +100,7 @@ app.post('/webhooks/shipstation', express.json(), async (req, res) => {
     const resource = await fetchResource(resourceUrl);
     if (resource) {
       console.log('Fetched resource for', resourceType);
-      // TODO: process `resource` idempotently (dedupe on order/shipment id)
+      // Your code: process `resource` idempotently (dedupe on order/shipment id)
     }
   } catch (err) {
     console.error('Resource fetch failed:', err.message);

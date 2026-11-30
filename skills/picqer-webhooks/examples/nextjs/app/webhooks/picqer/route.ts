@@ -47,61 +47,63 @@ export async function POST(request: NextRequest) {
 
   console.log(`Received ${event} (triggered at ${eventTriggeredAt})`);
 
-  // Picqer sends no dedicated idempotency key. To deduplicate retried
-  // deliveries, derive one from the resource ID in `data` plus the event and
-  // its trigger time, e.g. `${event}:${data.idorder}:${eventTriggeredAt}`.
-  // TODO: deduplicate on that derived key
+  // Picqer sends no event ID, and a retry repeats the event. `data` is the
+  // object's current state for most events, so apply it as an upsert keyed on
+  // its ID (data.idorder, data.idpicklist, ...) and skip a payload whose
+  // event_triggered_at is older than the one you stored. Don't dedupe on
+  // ID + event_triggered_at alone: it's to the second, so two real changes
+  // in one second would collide.
 
   // Dispatch on the event field in the payload (Picqer has no event header)
   switch (event) {
     case 'orders.created':
       console.log('New order:', data?.idorder);
-      // TODO: sync order to ERP, trigger downstream flows, etc.
+      // Your code: sync order to ERP, trigger downstream flows, etc.
       break;
 
     case 'orders.completed':
       console.log('Order completed:', data?.idorder);
-      // TODO: notify customer, close order in other systems, etc.
+      // Your code: notify customer, close order in other systems, etc.
       break;
 
     case 'orders.status_changed':
       console.log('Order status changed:', data?.idorder);
-      // TODO: keep external order state in sync
+      // Your code: keep external order state in sync
       break;
 
     case 'picklists.created':
       console.log('Picklist created:', data?.idpicklist);
-      // TODO: kick off picking workflows
+      // Your code: kick off picking workflows
       break;
 
     case 'picklists.closed':
       console.log('Picklist closed:', data?.idpicklist);
-      // TODO: trigger packing / shipping
+      // Your code: trigger packing / shipping
       break;
 
     case 'picklists.shipments.created':
       console.log('Shipment created for picklist:', data?.idpicklist);
-      // TODO: send tracking info to the customer
+      // Your code: send tracking info to the customer
       break;
 
     case 'products.created':
       console.log('Product created:', data?.idproduct);
-      // TODO: sync catalog to storefront
+      // Your code: sync catalog to storefront
       break;
 
     case 'products.stock_changed':
       console.log('Product stock changed:', data?.idproduct);
-      // TODO: update stock on your storefront
+      // Your code: track physical stock (use products.free_stock_changed for sellable stock)
       break;
 
     case 'purchase_orders.created':
       console.log('Purchase order created:', data?.idpurchaseorder);
-      // TODO: notify suppliers, sync procurement
+      // Your code: notify suppliers, sync procurement
       break;
 
     case 'returns.created':
       console.log('Return created:', data?.idreturn);
-      // TODO: start return handling / refunds
+      // Your code: start return handling / refunds
       break;
 
     default:

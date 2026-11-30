@@ -3,8 +3,8 @@
 Minimal example of receiving Recurly webhooks in FastAPI with `recurly-signature`
 HMAC-SHA256 verification and optional HTTP Basic Auth.
 
-Recurly's official SDK is an API client and has no webhook-verification helper, so
-this example verifies the signature manually with `hmac`/`hashlib`.
+Recurly documents verification helpers only for its Ruby and Go clients, so this
+example verifies the signature manually with `hmac`/`hashlib`.
 
 ## Prerequisites
 
@@ -64,8 +64,8 @@ Point your Recurly endpoint URL at the tunnel URL the CLI prints.
 3. The `recurly-signature` header is verified with HMAC-SHA256 over
    `f"{timestamp}." + raw_body` (accepting any of multiple signatures during a
    24h key rotation).
-4. Only after verification is the JSON parsed and dispatched by notification type
-   (the single top-level key).
+4. Only after verification is the JSON parsed and dispatched on
+   `object_type` + `event_type` (for example `subscription.created`).
 
 ## Optional: confirm state via the Recurly API
 
@@ -79,5 +79,5 @@ pip install recurly
 ```python
 import recurly
 client = recurly.Client(os.environ["RECURLY_API_KEY"])
-sub = client.get_subscription("uuid-" + subscription["uuid"])
+sub = client.get_subscription("uuid-" + notification["uuid"])
 ```

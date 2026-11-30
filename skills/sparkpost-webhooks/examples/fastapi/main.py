@@ -446,7 +446,7 @@ def handle_event(event_class: str, event: Dict[str, Any]) -> None:
     event_type = event.get("type")
     event_id = event.get("event_id")  # opaque: big integer for some types, UUID for others
 
-    # TODO: event-level idempotency -- skip if you have already stored event_id.
+    # Your code: event-level idempotency -- skip if you have already stored event_id.
 
     # --- message_event ---
     if event_type == "delivery":

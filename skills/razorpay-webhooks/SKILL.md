@@ -45,7 +45,8 @@ const isValid = Razorpay.validateWebhookSignature(rawBody, signature, secret);
 // returns true/false
 ```
 
-No Node SDK (e.g. Python/FastAPI)? Compute it manually with a timing-safe compare:
+Other languages: Razorpay's SDKs have equivalents (`client.utility.verify_webhook_signature` in
+Python, `verifyWebhookSignature` in PHP, Java and .NET). Or compute it with a timing-safe compare:
 
 ```python
 import hmac, hashlib
@@ -72,16 +73,18 @@ The event type is in the JSON body's `event` field (not a header).
 | `subscription.charged` | A subscription charge succeeded |
 
 > **For the full event reference**, see [references/overview.md](references/overview.md)
-> and [Razorpay's webhook events docs](https://razorpay.com/docs/webhooks/).
+> and [Razorpay's All Webhook Events list](https://razorpay.com/docs/webhooks/all/).
 
 ## Environment Variables
 
 ```bash
-RAZORPAY_WEBHOOK_SECRET=your_webhook_secret   # From Dashboard → Settings → Webhooks
+RAZORPAY_WEBHOOK_SECRET=your_webhook_secret   # Dashboard → Accounts & Settings → Webhooks
 ```
 
 The webhook secret is a value **you choose** when creating the webhook in the
-Razorpay dashboard — it is separate from your API key ID/secret.
+Razorpay dashboard — it is separate from your API key ID/secret. The Secret
+field is optional, but a webhook saved without one sends no
+`X-Razorpay-Signature` header, so always set it.
 
 ## Local Development
 

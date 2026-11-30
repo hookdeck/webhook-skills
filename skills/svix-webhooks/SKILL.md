@@ -4,8 +4,8 @@ description: >
   Receive and verify Svix webhooks (the Standard Webhooks scheme used by many
   providers). Use when setting up a Svix webhook handler, debugging svix-id /
   svix-timestamp / svix-signature verification, handling secret rotation with
-  multiple signatures, or parsing the {"type": "...", "data": {...}} envelope
-  for events like invoice.paid, user.created, or message.sent.
+  multiple signatures, or routing on the event type key the sender chooses
+  (Svix defines no event types of its own).
 license: MIT
 metadata:
   author: hookdeck
@@ -27,7 +27,7 @@ below applies regardless of who the sender is.
 - Why is my Svix webhook signature verification failing?
 - How do I handle secret rotation (multiple `v1,` signatures in one header)?
 - My provider says webhooks are "powered by Svix" / "Standard Webhooks" — how do I verify them?
-- How do I parse the `{"type": "...", "data": {...}}` event envelope?
+- How do I tell event types apart when Svix doesn't define them?
 
 ## Verification (core)
 
@@ -59,7 +59,7 @@ wh.verify(rawBody, {                                     // rawBody: raw Buffer/
 // Throws WebhookVerificationError on a bad signature or a timestamp >5 min off.
 // The SDK also accepts webhook-id / webhook-timestamp / webhook-signature.
 // As of svix 2.x verify() returns undefined — parse the raw body once it passes.
-const event = JSON.parse(rawBody.toString('utf8')); // { type: 'invoice.paid', data: {...} }
+const event = JSON.parse(rawBody.toString('utf8')); // shape set by the sender
 ```
 
 Python:
@@ -84,26 +84,26 @@ event = json.loads(raw_body)                     # {"type": ..., "data": {...}}
 > - [examples/nextjs/](examples/nextjs/)
 > - [examples/fastapi/](examples/fastapi/)
 
-## Common Event Types
+## Event Types
 
-Svix does **not** define a fixed event catalog — the **upstream service** that
-sends through Svix defines its own event types. The near-universal convention is
-an envelope of `{"type": "<event.name>", "data": {...}}`. The examples below are
-illustrative of that convention; use your sender's App Portal / docs for the real
-list.
+Svix does **not** define event types and doesn't add one to the payload: the
+**upstream service** that sends through Svix names its own events and shapes
+the body. Svix's docs say most senders put the type in a top-level `type`,
+`event_type` or `eventType` key, but the choice is theirs. Look up the real list
+in your sender's docs or the App Portal's Event Catalog, and route on the key
+that sender uses.
 
-| Event (illustrative) | Envelope |
-|----------------------|----------|
-| `invoice.paid` | `{"type": "invoice.paid", "data": { "id": "..." }}` |
-| `user.created` | `{"type": "user.created", "data": { "id": "..." }}` |
-| `user.updated` | `{"type": "user.updated", "data": { "id": "..." }}` |
-| `message.sent` | `{"type": "message.sent", "data": { "id": "..." }}` |
+```javascript
+// Read whichever key your sender documents.
+const eventType = event.type ?? event.event_type ?? event.eventType;
+```
 
-Because events are sender-defined, always keep a `default` branch that handles
-unknown `type` values gracefully.
+Because events are sender-defined, always handle unknown types gracefully and
+still return a `2xx` for them.
 
-> Svix also emits its own [Operational Webhooks](https://docs.svix.com/incoming-webhooks)
-> (e.g. `endpoint.disabled`, `message.attempt.exhausted`) using this same scheme.
+> Svix also sends its own [Operational Webhooks](https://docs.svix.com/incoming-webhooks)
+> (e.g. `endpoint.disabled`, `message.attempt.exhausted`) to Svix account holders,
+> the senders, about their Svix environment. A sender's customers don't receive them.
 
 ## Environment Variables
 

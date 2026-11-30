@@ -55,42 +55,42 @@ export async function POST(request: NextRequest) {
   switch (type) {
     case 'payment.created':
       console.log('Payment created:', data?.id);
-      // TODO: Record the sale, start fulfillment, etc.
+      // Your code: Record the sale, start fulfillment, etc.
       break;
 
     case 'payment.updated':
       console.log('Payment updated:', data?.id);
-      // TODO: Confirm capture, reconcile ledgers, etc.
+      // Your code: Confirm capture, reconcile ledgers, etc.
       break;
 
     case 'refund.created':
       console.log('Refund created:', data?.id);
-      // TODO: Update order status, notify customer, etc.
+      // Your code: Update order status, notify customer, etc.
       break;
 
     case 'refund.updated':
       console.log('Refund updated:', data?.id);
-      // TODO: Reconcile refunds when completed, etc.
+      // Your code: Reconcile refunds when completed, etc.
       break;
 
     case 'invoice.payment_made':
       console.log('Invoice payment made:', data?.id);
-      // TODO: Mark invoice paid, send receipt, etc.
+      // Your code: Mark invoice paid, send receipt, etc.
       break;
 
     case 'order.created':
       console.log('Order created:', data?.id);
-      // TODO: Sync to inventory / OMS, etc.
+      // Your code: Sync to inventory / OMS, etc.
       break;
 
     case 'order.updated':
       console.log('Order updated:', data?.id);
-      // TODO: Update fulfillment, sync line items, etc.
+      // Your code: Update fulfillment, sync line items, etc.
       break;
 
     case 'customer.created':
       console.log('Customer created:', data?.id);
-      // TODO: CRM sync, welcome email, etc.
+      // Your code: CRM sync, welcome email, etc.
       break;
 
     default:

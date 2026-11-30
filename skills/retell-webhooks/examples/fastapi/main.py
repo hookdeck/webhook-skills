@@ -22,7 +22,7 @@ if not RETELL_API_KEY:
 
 # The Retell Python SDK exposes client.verify(body, api_key, signature), which
 # parses the X-Retell-Signature header, enforces the ~5 minute timestamp window,
-# and returns a bool. (The Node SDK has no equivalent — Node verifies manually.)
+# and returns a bool. (The Node SDK's equivalent is the async Retell.verify().)
 client = Retell(api_key=RETELL_API_KEY or "placeholder")
 
 
@@ -60,7 +60,8 @@ async def retell_webhook(
 
     logger.info("Received Retell webhook: %s (%s)", event, entity_id)
 
-    # Dedupe on `event` + call_id/chat_id here — Retell retries up to 3 times.
+    # Retell retries up to 3 times. Dedupe lifecycle events on `event` + call_id/chat_id;
+    # transfer events and transcript_updated repeat within a call, so key them differently.
 
     if event == "call_started":
         logger.info("Call started: %s", call.get("call_id"))

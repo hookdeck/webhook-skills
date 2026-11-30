@@ -5,7 +5,7 @@
 Replicate uses a custom signature scheme to ensure webhook requests are authentic:
 
 1. **Headers sent with each request:**
-   - `webhook-id`: Unique identifier for this webhook event
+   - `webhook-id`: Unique identifier for this webhook message; a retry resends the same value
    - `webhook-timestamp`: Unix timestamp when the webhook was sent
    - `webhook-signature`: HMAC-SHA256 signature(s) in base64 format
 
@@ -17,7 +17,11 @@ Replicate uses a custom signature scheme to ensure webhook requests are authenti
 3. **Secret format:**
    - Starts with `whsec_` prefix
    - Followed by base64-encoded key
-   - Example: `whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw`
+   - Example from Replicate's docs: `whsec_C2FVsBQIhrscChlQIMV+b5sSYspob7oD`
+   - Fetch yours with `GET https://api.replicate.com/v1/webhooks/default/secret`
+
+4. **Official helpers:** the JavaScript client exports `validateWebhook(request, secret)`,
+   and the Python client has `replicate.webhooks.validate(...)`.
 
 ## Implementation
 
@@ -173,8 +177,9 @@ const webhookId = req.headers['Webhook-Id'] || req.headers['webhook-id'];
    - "Different lengths" → Signature encoding mismatch
 
 3. **Test with a known good request:**
-   - Use Replicate's test webhooks to verify your implementation
+   - Replicate has no test webhook, so create a prediction with `webhook_events_filter: ["completed"]` and save the delivery
    - Compare your calculated signature with the one sent
+   - The Python "complete example" and cURL test on Replicate's verify page key the HMAC with the base64 text instead of the decoded bytes; follow the page's prose and decode the secret
 
 ## Security Best Practices
 

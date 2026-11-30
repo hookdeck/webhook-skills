@@ -1,11 +1,15 @@
 name: resend
 displayName: Resend
 docs:
-  webhooks: https://resend.com/docs/webhooks
+  webhooks: https://resend.com/docs/webhooks/introduction
+  verification: https://resend.com/docs/webhooks/verify-webhooks-requests
+  events: https://resend.com/docs/webhooks/event-types
 notes: >
-  Email API platform. Uses Standard Webhooks (Svix) format with headers:
-  webhook-id, webhook-timestamp, webhook-signature. Secret format is whsec_<base64>.
-  HMAC-SHA256 with base64 encoding. Events: email.sent, email.delivered, email.bounced.
+  Email API platform. Webhooks are delivered by Svix with headers svix-id,
+  svix-timestamp and svix-signature. Secret format is whsec_<base64>.
+  HMAC-SHA256 with base64 encoding over {svix-id}.{svix-timestamp}.{raw body};
+  accept a match on any space-delimited v1 entry. Events: email.sent,
+  email.delivered, email.bounced, email.received and more.
 testScenario:
   events:
     - email.delivered

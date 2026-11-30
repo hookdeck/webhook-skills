@@ -60,7 +60,7 @@ async def recurly_webhook(request: Request):
     # Recurly sent, so never parse before verifying.
     raw_body = await request.body()
 
-    # 1. Optional HTTP Basic Auth (defense in depth; required to secure XML endpoints)
+    # 1. Optional HTTP Basic Auth (defense in depth; the only check XML endpoints have)
     if not verify_basic_auth(request.headers.get("authorization")):
         return Response(content="Unauthorized", status_code=401)
 
@@ -73,49 +73,50 @@ async def recurly_webhook(request: Request):
     if not verify_recurly_signature(raw_body, signature, secret):
         return Response(content="Invalid signature", status_code=400)
 
-    # 3. Parse AFTER verification. Classic JSON notifications use the notification
-    #    type as the single top-level key, wrapping the related objects.
+    # 3. Parse AFTER verification. A JSON notification is a small object that
+    #    names the event with `object_type` and `event_type`, plus the object's
+    #    identifier (`uuid` for subscriptions and payments).
     try:
         notification = json.loads(raw_body)
     except json.JSONDecodeError:
         return Response(content="Invalid JSON", status_code=400)
 
-    notification_type = next(iter(notification), None)
-    data = notification.get(notification_type, {}) if notification_type else {}
-    subscription = data.get("subscription", {})
-    transaction = data.get("transaction", {})
+    # The same across retries: use it to skip notifications you've already handled.
+    notification_id = request.headers.get("recurly-notification-id")
+    event_key = f"{notification.get('object_type')}.{notification.get('event_type')}"
+    uuid = notification.get("uuid")
 
-    # 4. Dispatch on the notification type
-    if notification_type == "new_subscription_notification":
-        print("New subscription:", subscription.get("uuid"))
-        # TODO: provision access, send welcome email, etc.
-    elif notification_type == "updated_subscription_notification":
-        print("Subscription updated:", subscription.get("uuid"))
-        # TODO: adjust entitlements for the new plan/quantity, etc.
-    elif notification_type == "canceled_subscription_notification":
-        print("Subscription canceled:", subscription.get("uuid"))
-        # TODO: schedule access removal at term end, send retention email, etc.
-    elif notification_type == "expired_subscription_notification":
-        print("Subscription expired:", subscription.get("uuid"))
-        # TODO: revoke access, etc.
-    elif notification_type == "renewed_subscription_notification":
-        print("Subscription renewed:", subscription.get("uuid"))
-        # TODO: extend access for the new term, etc.
-    elif notification_type == "successful_payment_notification":
-        print("Payment succeeded:", transaction.get("uuid"))
-        # TODO: record payment, send receipt, etc.
-    elif notification_type == "failed_payment_notification":
-        print("Payment failed:", transaction.get("uuid"))
-        # TODO: notify customer, trigger dunning, etc.
+    # 4. Dispatch on object_type + event_type
+    if event_key == "subscription.created":
+        print("New subscription:", uuid, notification_id)
+        # Your code: provision access, send a welcome email, etc.
+    elif event_key == "subscription.updated":
+        print("Subscription updated:", uuid)
+        # Your code: adjust entitlements for the new plan or quantity.
+    elif event_key == "subscription.canceled":
+        print("Subscription canceled:", uuid)
+        # Your code: schedule access removal at term end.
+    elif event_key == "subscription.expired":
+        print("Subscription expired:", uuid)
+        # Your code: revoke access.
+    elif event_key == "subscription.renewed":
+        print("Subscription renewed:", uuid)
+        # Your code: extend access for the new term.
+    elif event_key == "payment.succeeded":
+        print("Payment succeeded:", uuid)
+        # Your code: record the payment, send a receipt.
+    elif event_key == "payment.failed":
+        print("Payment failed:", uuid)
+        # Your code: notify the customer.
     else:
-        print(f"Unhandled notification type: {notification_type}")
+        print(f"Unhandled notification: {event_key}")
 
     # Optional: confirm state with the Recurly API before acting on it. Webhooks
     # can arrive out of order, so fetch the object to read its current state:
     #
     #   import recurly
     #   client = recurly.Client(os.environ["RECURLY_API_KEY"])
-    #   sub = client.get_subscription("uuid-" + subscription["uuid"])
+    #   sub = client.get_subscription("uuid-" + uuid)
 
     # Acknowledge receipt quickly; do heavy work asynchronously.
     return {"received": True}

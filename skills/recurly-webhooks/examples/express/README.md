@@ -62,8 +62,8 @@ site).
 3. The `recurly-signature` header is verified with HMAC-SHA256 over
    `` `${timestamp}.${rawBody}` `` (accepting any of multiple signatures during a
    24h key rotation).
-4. Only after verification is the JSON parsed and dispatched by notification type
-   (the single top-level key).
+4. Only after verification is the JSON parsed and dispatched on
+   `object_type` + `event_type` (for example `subscription.created`).
 
 ## Optional: confirm state via the Recurly API
 
@@ -77,5 +77,5 @@ npm install recurly
 ```javascript
 const recurly = require('recurly');
 const client = new recurly.Client(process.env.RECURLY_API_KEY);
-const sub = await client.getSubscription('uuid-' + data.subscription.uuid);
+const sub = await client.getSubscription('uuid-' + notification.uuid);
 ```

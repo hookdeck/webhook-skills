@@ -122,14 +122,14 @@ async def database_webhook(request: Request) -> JSONResponse:
 
     if event_type == "INSERT":
         print(f"INSERT on {schema}.{table}: {record}")
-        # TODO: index the new row, enqueue onboarding, etc.
+        # Your code: index the new row, enqueue onboarding, etc.
         # No delivery id is sent — dedupe on a primary key inside `record`
     elif event_type == "UPDATE":
         print(f"UPDATE on {schema}.{table}: {old_record} -> {record}")
-        # TODO: diff `record` against `old_record` and sync downstream
+        # Your code: diff `record` against `old_record` and sync downstream
     elif event_type == "DELETE":
         print(f"DELETE on {schema}.{table}: {old_record}")
-        # TODO: tombstone downstream records; `record` is None here
+        # Your code: tombstone downstream records; `record` is None here
     else:
         print(f"Unhandled Supabase Database Webhook type: {event_type}")
 
@@ -191,7 +191,7 @@ async def auth_hook(request: Request) -> JSONResponse:
         user = payload.get("user") or {}
         action = payload["email_data"].get("email_action_type")
         print(f"send_email for {user.get('email')}: {action}")
-        # TODO: send via your provider using email_data.token / token_hash
+        # Your code: send via your provider using email_data.token / token_hash
         # To ask Supabase to retry, `retry-after` is REQUIRED alongside 429/503:
         # return JSONResponse(
         #     content={"error": {"http_code": 503, "message": "Email provider unavailable"}},
@@ -204,7 +204,7 @@ async def auth_hook(request: Request) -> JSONResponse:
         # send_sms: YOU are responsible for actually sending the SMS
         user = payload.get("user") or {}
         print(f"send_sms to {user.get('phone')}: otp {payload['sms'].get('otp')}")
-        # TODO: send via your SMS provider
+        # Your code: send via your SMS provider
         return JSONResponse(content={}, status_code=200)
 
     if "claims" in payload:

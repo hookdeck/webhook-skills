@@ -41,23 +41,28 @@ pytest test_webhook.py -v
 
 ## Receive real webhooks locally
 
-Expose your local server with the Hookdeck CLI (no account required):
+Smartcar sends a `VERIFY` challenge when you save the webhook and waits for the
+answer, so the URL you register has to return the hashed challenge itself.
 
-```bash
-npx hookdeck-cli listen 8000 smartcar --path /webhooks/smartcar
-```
+- **Hookdeck:** create a source with the **Smartcar** source type in Hookdeck
+  Event Gateway and enter your Application Management Token as its webhook
+  signing secret. That source answers `VERIFY` for you. Register its URL in the
+  Smartcar Dashboard, then forward its events to this server:
 
-Use the printed HTTPS URL as your Callback URI in the Smartcar Dashboard. On
-save, Smartcar sends a `VERIFY` event — this handler answers it automatically so
-the webhook activates.
+  ```bash
+  hookdeck listen 8000 <your-smartcar-source-name> --path /webhooks/smartcar
+  ```
+
+- **Direct tunnel:** expose port 8000 with a tunnel that passes your server's
+  response back (Smartcar's docs use ngrok), and this handler answers `VERIFY`.
 
 ## How it works
 
 - `POST /webhooks/smartcar` — receives Smartcar webhook events
-  - `VERIFY` → responds `200 {"challenge": hash_challenge(AMT, data.challenge)}`
-  - `VEHICLE_STATE` / `VEHICLE_ERROR` → verifies the `SC-Signature` header
-    (hex HMAC-SHA256 of the raw body) via the Smartcar SDK, returns `401` if it
-    fails, otherwise processes and returns `200`
+  - every request, `VERIFY` included → checks the `SC-Signature` header (hex
+    HMAC-SHA256 of the raw body, keyed with the AMT) and returns `401` if it fails
+  - `VERIFY` → responds `200` with `{"challenge": <hex HMAC of data.challenge>}`
+  - `VEHICLE_STATE` / `VEHICLE_ERROR` → processes the event and returns `200`
 - `GET /health` — health check
 
 Verification uses the official [`smartcar`](https://pypi.org/project/smartcar/)

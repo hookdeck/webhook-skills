@@ -4,25 +4,27 @@
 
 - A Token.io TPP member (Sandbox or Production) with Dashboard access
 - Your application's public HTTPS webhook endpoint URL
-- Your member's Ed25519 **public key** (used to verify deliveries)
+- The Token.io Ed25519 **public key** (used to verify deliveries)
 
 ## Get Your Ed25519 Public Key
 
-Token.io signs webhooks with the private half of your member's Ed25519 key pair
-and gives you the public half to verify with. There is **no shared secret**.
+Token.io signs webhooks with its Ed25519 private key and shows you the matching
+public key in the Dashboard. There is **no shared secret**.
 
 1. Log in to the [Token Dashboard](https://token.io).
 2. Go to **Settings → Member Information**.
-3. Copy your **Ed25519 public key**. It is **base64url-encoded with no padding**.
+3. Copy the **Token.io public key**. Token.io's samples decode it as **base64url with no padding**.
 4. Store it as the `TOKEN_WEBHOOK_PUBLIC_KEY` environment variable in your app.
 
-> Keep the public key in config, not hard-coded — it lets you rotate keys and run
-> different keys per environment (Sandbox vs Production).
+> Keep the public key in config, not hard-coded, so you can change it per
+> environment without a code change.
 
 ## Register Your Endpoint (Webhook Config)
 
 Token.io uses a single webhook **config** per member (one URL, one list of event
-types). Manage it through the API with your member's authenticated client.
+types). Manage it through the API with your member's authenticated client, or in
+the Dashboard under **Settings > Configuration > Webhook**, which also has a
+**Test** button that sends an event within 1 to 3 minutes.
 
 **Subscribe / update** — `PUT /webhook/config`:
 
@@ -43,7 +45,8 @@ types). Manage it through the API with your member's authenticated client.
 **Remove the config** — `DELETE /webhook/config` (returns an empty `200`).
 
 > There is **one config per member/account** — a second `PUT` replaces the
-> previous URL and type list rather than adding another subscription.
+> previous URL, type list and low-balance thresholds rather than adding another
+> subscription, so include everything you still want each time.
 
 ## Using the token-io SDK to Subscribe
 
@@ -57,10 +60,10 @@ directly with an authenticated request if you manage subscriptions from Python.
 
 ## Test Mode vs Live Mode
 
-Token.io provides separate **Sandbox** and **Production** environments, each with
-its own member and its own Ed25519 key pair. When you promote from Sandbox to
-Production, update `TOKEN_WEBHOOK_PUBLIC_KEY` to the Production member's public
-key and re-register the webhook config against the Production API host.
+Token.io provides separate **Sandbox** and **Production** environments. Its docs
+don't say whether the webhook public key differs between them, so copy it from
+the Dashboard of the environment that sends your webhooks, and re-register the
+webhook config against the Production API host when you go live.
 
 ## Local Development
 

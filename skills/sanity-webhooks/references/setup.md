@@ -72,8 +72,9 @@ high volume of draft mutations.
 
 ## Test Your Webhook
 
-- In the webhook list at sanity.io/manage, use **Send test** / view the
-  **Attempts** log to inspect deliveries, status codes, and payloads.
+- Sanity documents no test button or manual resend: create, edit or delete a
+  test document, then open the **Attempts** log from the webhook's menu (or run
+  `sanity hooks attempt <id>`) to inspect each delivery's response.
 - For local development, tunnel with the Hookdeck CLI (no account required):
 
   ```bash

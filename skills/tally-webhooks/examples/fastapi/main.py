@@ -66,8 +66,8 @@ async def tally_webhook(request: Request):
         email = get_answer(data.get("fields"), "Email")
         if email:
             print(f"Email answer: {email}")
-        # TODO: persist submission, sync to CRM, notify, etc.
-        # Use eventId or data.submissionId as an idempotency key.
+        # Your code: persist the submission, sync it to a CRM, send a notification.
+        # Deduplicate on eventId first: a retry resends the same payload.
     else:
         print(f"Unhandled event type: {event_type}")
 

@@ -93,15 +93,19 @@ name string). All values below are exact.
 
 ## Event Payload Structure
 
+Strava's documented example (an activity title change):
+
 ```json
 {
-  "object_type": "activity",
+  "aspect_type": "update",
+  "event_time": 1516126040,
   "object_id": 1360128428,
-  "aspect_type": "create",
+  "object_type": "activity",
   "owner_id": 134815,
   "subscription_id": 120475,
-  "event_time": 1516126040,
-  "updates": {}
+  "updates": {
+    "title": "Messy"
+  }
 }
 ```
 
@@ -116,18 +120,22 @@ STRAVA_SUBSCRIPTION_ID=120475          # Optional: reject events from other subs
 
 ## Local Development
 
+Create a **Strava** source in Hookdeck Event Gateway first. It answers Strava's
+validation `GET` itself, so that request doesn't reach your local handler; a
+source of another type may not answer it in the JSON format Strava requires.
+Then forward the source to your machine, where `strava` is the source's name:
+
 ```bash
-# Start tunnel (no account needed)
 npx hookdeck-cli listen 3000 strava --path /webhooks/strava
 ```
 
-Then create the subscription so Strava validates your callback:
+Then create the subscription with the source URL so Strava validates it:
 
 ```bash
 curl -X POST https://www.strava.com/api/v3/push_subscriptions \
   -F client_id=$STRAVA_CLIENT_ID \
   -F client_secret=$STRAVA_CLIENT_SECRET \
-  -F callback_url=https://<your-tunnel-url>/webhooks/strava \
+  -F callback_url=<your-source-url> \
   -F verify_token=$STRAVA_VERIFY_TOKEN
 ```
 

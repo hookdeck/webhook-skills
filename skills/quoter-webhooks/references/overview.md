@@ -16,7 +16,7 @@ Every delivery is a `POST` with a form body containing exactly three fields:
 
 | Field | Description |
 |-------|-------------|
-| `hash` | `md5(HASH_KEY + timestamp + data)` — the verification hash (hex). Empty/absent if no hash key is configured. |
+| `hash` | `md5(HASH_KEY + timestamp + data)` — the verification hash (hex). Quoter only sends a hash when a Hash Key is set on the webhook. |
 | `timestamp` | GMT UNIX timestamp (seconds) when Quoter sent the request. |
 | `data` | The payload as a **string** — JSON or XML, depending on the format chosen at setup. |
 
@@ -26,27 +26,31 @@ Quoter does **not** use dotted event names like `quote.published`, `quote.won`, 
 
 | Object Type ("Applies To") | Triggered When | Common Use Cases |
 |----------------------------|----------------|------------------|
-| `Quote` | A quote is created or updated (including status changes) | Sync quotes to a CRM/ERP, trigger fulfillment when a quote is accepted/ordered |
+| `Quote` | A quote is created or updated | Sync quotes to a CRM/ERP, trigger fulfillment when a quote is accepted/ordered |
 | `Person` | A person/contact is created or updated | Keep contact records in sync, enrich CRM data |
-| `Payment` | A payment is created or updated | Reconcile payments, update accounting, send receipts |
+| `Payment` | A payment is created or updated (the `data` document is the transaction record) | Reconcile payments, update accounting, send receipts |
 
-Because a single webhook URL is bound to one object type, you know which object type you're handling **from your endpoint configuration** — the object type is not sent in the payload or an HTTP header. Since Quoter lets you set the full target URL, add a hint your handler can read, e.g. `https://yourapp.com/webhooks/quoter?object=quote`. The examples in this skill dispatch on this `object` query parameter (`quote`, `person`, or `payment`).
+The object type is not sent in the form fields or an HTTP header, and one webhook's "Applies To" options can cover more than one type. Create **one webhook per object type** so you know the type **from your endpoint configuration**. Since Quoter lets you set the full target URL, add a hint your handler can read, e.g. `https://yourapp.com/webhooks/quoter?object=quote`. The examples in this skill dispatch on this `object` query parameter (`quote`, `person`, or `payment`). With the XML format, the `data` document's root element (`<quote>` or `<transaction>`) also names the record; JSON has no equivalent.
 
 ### Create vs Update
 
-Each object type fires on **both create and update** — Quoter's documentation does not define a separate event name or a documented field to tell them apart. Design your handler to be **idempotent** keyed on the record's `id` so re-processing the same object (or receiving the create and a later update) is safe. If you need to know whether a record is new, compare against your own store rather than relying on the payload.
+Each object type fires on **both create and update** — Quoter's documentation does not define a separate event name or a documented field to tell them apart. (Quoter's Quote JSON example ends with `"new": "true"`, but the docs don't explain it.) The same record `id` therefore arrives with each change, so **don't deduplicate on `id`**: you'd drop real updates. Make processing idempotent instead (upsert by `id`), and if you need to know whether a record is new, compare against your own store.
 
 ## Event Payload Structure
 
-After URL-decoding the form body, parse the `data` field as JSON (assuming JSON format was selected). The exact fields depend on the object type and your Quoter account; a Quote payload looks roughly like:
+After URL-decoding the form body, parse the `data` field as JSON (assuming JSON format was selected). The exact fields depend on the object type and your Quoter account. Quoter's "Quote JSON" example opens like this (abridged here; the full example in Quoter's docs adds discount, totals, taxes, person, owner, currency, form and line items):
 
 ```json
 {
-  "id": "quot_abc123",
-  "name": "Q-1042",
-  "status": "pending"
+  "id": "666634",
+  "name": "Quote Name",
+  "number": "Full Quote #1",
+  "status": "pending",
+  "new": "true"
 }
 ```
+
+Quoter prints no Person example. The Payment webhook's data is the transaction record (Quoter's "Transaction XML" example), which includes the amount, the payment processor and the quote it pays.
 
 Notes:
 
@@ -55,7 +59,7 @@ Notes:
 
 ## Retry Behavior
 
-Quoter's retry/redelivery behavior is **not documented**. Design your handler to be **idempotent** (safe to receive the same object update more than once) and return a `2xx` quickly. For guaranteed delivery, automatic retries, and replay, front your endpoint with [Hookdeck](https://hookdeck.com).
+Quoter documents no webhook timeout or retry interval. Its general integration docs say a push is attempted three times before Quoter emails an error notice (at most one email per integration per 24 hours), and **Settings → Integrations → Integration Requests Status** lists successful and failed attempts, shows the error for each, and has a "Retry this integration request" action to resend by hand. Design your handler to be **idempotent** and return a `2xx` quickly. For guaranteed delivery, automatic retries, and replay, front your endpoint with [Hookdeck](https://hookdeck.com).
 
 ## Full Event Reference
 

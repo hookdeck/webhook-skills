@@ -5,7 +5,7 @@
 - A [TikTok for Developers](https://developers.tiktok.com/) account with a
   registered app (client key + client secret provisioned).
 - Your app added to one of the products that emit webhooks (Login Kit, Content
-  Posting API / Video Kit, or Data Portability API).
+  Posting API, or Data Portability API), plus the **Webhooks** product.
 - A **publicly reachable HTTPS** endpoint for your webhook handler. Plain HTTP is
   rejected; use a tunnel (see below) for local development.
 
@@ -29,15 +29,13 @@ your webhooks.
    later by editing the app).
 3. Set the **Callback URL** to your handler, e.g.
    `https://yourdomain.com/webhooks/tiktok`. It **must be HTTPS**.
-4. **Subscribe to events** you care about:
-   - `authorization.removed`
-   - `video.upload.failed`
-   - `video.publish.completed`
-   - `portability.download.ready`
-5. Save. TikTok begins delivering `POST` requests to the callback URL.
+4. Save. Configuring a callback URL subscribes your app to every event, so
+   TikTok begins delivering `POST` requests for all of them. There's no
+   per-event selection.
 
-Your endpoint must respond with a `200` HTTP status quickly. Non-200 responses
-cause TikTok to retry for up to 72 hours with exponential backoff.
+Your endpoint must respond with a `200` HTTP status immediately. Any other status,
+including other 2xx codes, causes TikTok to retry for up to 72 hours with
+exponential backoff.
 
 ## Local Development
 

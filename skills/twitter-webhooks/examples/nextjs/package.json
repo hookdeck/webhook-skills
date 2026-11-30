@@ -1,7 +1,7 @@
 {
   "name": "twitter-webhooks-nextjs",
   "version": "1.0.0",
-  "description": "Twitter/X Account Activity API webhook handler with Next.js App Router",
+  "description": "X (Twitter) webhook handler for the X Activity API and Account Activity API with Next.js App Router",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

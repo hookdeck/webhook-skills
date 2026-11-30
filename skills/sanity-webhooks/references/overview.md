@@ -90,4 +90,4 @@ in the Studio generates substantial draft traffic, so most integrations leave it
 ## Full Reference
 
 For the complete webhook documentation, see
-[Sanity Webhooks](https://www.sanity.io/docs/webhooks).
+[Sanity Webhooks](https://www.sanity.io/docs/content-lake/webhooks).

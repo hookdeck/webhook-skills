@@ -36,25 +36,25 @@ def handle_event(event: dict) -> None:
 
     if event_type == "ACCOUNT_CONNECTED":
         print(f"Account connected: {data.get('accountId')}")
-        # TODO: kick off data collection, update UI.
+        # Your code: kick off data collection, update UI.
     elif event_type == "ACCOUNT_DISCONNECTED":
         print(f"Account disconnected: {data.get('accountId')}")
-        # TODO: stop syncing, notify the user.
+        # Your code: stop syncing, notify the user.
     elif event_type == "TASK_FINISHED":
         print(f"Task finished: {event_id}")
-        # TODO: pull results (or read inlined data if includePayload is on).
+        # Your code: pull results (or read inlined data if includePayload is on).
     elif event_type == "IDENTITY_ADDED":
         print(f"Identity added: {data.get('userId')}")
-        # TODO: populate KYC / profile fields.
+        # Your code: populate KYC / profile fields.
     elif event_type == "INCOMES_ADDED":
         print(f"Incomes added: {data.get('userId')}")
-        # TODO: income verification / affordability.
+        # Your code: income verification / affordability.
     elif event_type == "EMPLOYMENTS_ADDED":
         print(f"Employments added: {data.get('userId')}")
-        # TODO: employment verification.
+        # Your code: employment verification.
     elif event_type == "RECORD_COMPLETED":
         print(f"Record completed: {event_id}")
-        # TODO: finalize the application.
+        # Your code: finalize the application.
     else:
         print(f"Unhandled event type: {event_type}")
 

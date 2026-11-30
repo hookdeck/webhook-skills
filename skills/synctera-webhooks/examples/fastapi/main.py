@@ -66,17 +66,19 @@ async def synctera_webhook(request: Request):
     event = json.loads(raw_body)
     event_type = event.get("type")
 
-    # Only ACCOUNT.UPDATED and TRANSACTIONS.POSTED.CREATED are confirmed event
-    # names. Others (e.g. a CARD.* or DISPUTE.* family) follow the same
-    # <resource>.[<sub-resource>.]<action> format but must be confirmed against
-    # Synctera's docs / your own webhook config before you switch on them.
-    if event_type == "ACCOUNT.UPDATED":
-        print(f"Account updated: {event.get('account_id') or event.get('id')}")
-        # TODO: sync account status/balance
+    # event_resource is the changed resource as an escaped JSON string (absent on
+    # events fired with POST /v0/webhooks/trigger), so parse it a second time.
+    resource = json.loads(event["event_resource"]) if event.get("event_resource") else {}
 
-    elif event_type == "TRANSACTIONS.POSTED.CREATED":
-        print(f"Transaction posted: {event.get('transaction_id') or event.get('id')}")
-        # TODO: reconcile ledger / update balances
+    # Event types are <resource>.[<sub-resource>.]<action>; the full list is in
+    # Synctera's API reference (the event_type_explicit enum).
+    if event_type == "ACCOUNT.UPDATED":
+        print(f"Account updated: {resource.get('id')} event {event.get('id')}")
+        # Your code: sync account status
+
+    elif event_type == "TRANSACTION.POSTED.CREATED":
+        print(f"Transaction posted: {resource.get('id')} event {event.get('id')}")
+        # Your code: reconcile your ledger
 
     else:
         print(f"Unhandled event type: {event_type}")

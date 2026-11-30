@@ -34,7 +34,8 @@ distinct `wbhsec_...` value.
 ## Rotating the Secret
 
 When you rotate a webhook secret, Persona signs each request with **both** the old
-and new secret for a transition window. The `Persona-Signature` header then carries
+and new secret until the old one expires: with the rotate-secret API that's
+`meta.expires-in-seconds`, which defaults to `0` (no overlap at all). The `Persona-Signature` header then carries
 **two space-separated `t=...,v1=...` pairs**. A correct verifier accepts the request
 if **either** `v1` matches the secret it currently holds — so verification keeps
 working while you roll the new secret out. See
@@ -59,8 +60,8 @@ ranges in Persona's webhook documentation, as they can change.
 ## Test Your Endpoint
 
 - Create a test inquiry in Sandbox to fire real events end to end.
-- Or **redeliver** a past event: **Webhooks → Recent events → Resend** (events are
-  retained for 30 days).
+- A webhook event that has used up its retries can still be retried by hand from the
+  Dashboard (events are retained for 30 days).
 - For local development, tunnel with the Hookdeck CLI:
   ```bash
   npx hookdeck-cli listen 3000 persona --path /webhooks/persona

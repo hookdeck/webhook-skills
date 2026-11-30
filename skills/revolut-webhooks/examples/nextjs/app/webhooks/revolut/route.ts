@@ -3,7 +3,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 
-const TOLERANCE_MS = 5 * 60 * 1000; // Revolut recommends a 5-minute tolerance
+const TOLERANCE_MS = 5 * 60 * 1000; // Revolut's example server uses a 5-minute tolerance
 
 /**
  * Verify a Revolut webhook signature.
@@ -68,32 +68,32 @@ export async function POST(request: NextRequest) {
   switch (event.event) {
     case 'ORDER_COMPLETED':
       console.log('Order completed:', event.order_id);
-      // TODO: Fulfil the order, send a receipt, etc.
+      // Your code: Fulfil the order, send a receipt, etc.
       break;
 
     case 'ORDER_AUTHORISED':
       console.log('Order authorised:', event.order_id);
-      // TODO: Reserve stock / prepare capture, etc.
+      // Your code: Reserve stock / prepare capture, etc.
       break;
 
     case 'ORDER_CANCELLED':
       console.log('Order cancelled:', event.order_id);
-      // TODO: Release reserved stock, update order status, etc.
+      // Your code: Release reserved stock, update order status, etc.
       break;
 
     case 'ORDER_PAYMENT_AUTHENTICATED':
       console.log('Payment authenticated:', event.order_id);
-      // TODO: Track authentication progress, etc.
+      // Your code: Track authentication progress, etc.
       break;
 
     case 'ORDER_PAYMENT_DECLINED':
       console.log('Payment declined:', event.order_id);
-      // TODO: Notify the customer, offer another payment method, etc.
+      // Your code: Notify the customer, offer another payment method, etc.
       break;
 
     case 'ORDER_PAYMENT_FAILED':
       console.log('Payment failed:', event.order_id);
-      // TODO: Retry, alert the customer, etc.
+      // Your code: Retry, alert the customer, etc.
       break;
 
     default:

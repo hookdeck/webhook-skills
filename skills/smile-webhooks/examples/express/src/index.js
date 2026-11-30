@@ -35,31 +35,31 @@ function handleEvent(event) {
   switch (event.type) {
     case 'ACCOUNT_CONNECTED':
       console.log(`Account connected: ${event.data?.accountId}`);
-      // TODO: kick off data collection, update UI.
+      // Your code: kick off data collection, update UI.
       break;
     case 'ACCOUNT_DISCONNECTED':
       console.log(`Account disconnected: ${event.data?.accountId}`);
-      // TODO: stop syncing, notify the user.
+      // Your code: stop syncing, notify the user.
       break;
     case 'TASK_FINISHED':
       console.log(`Task finished: ${event.id}`);
-      // TODO: pull results (or read inlined data if includePayload is on).
+      // Your code: pull results (or read inlined data if includePayload is on).
       break;
     case 'IDENTITY_ADDED':
       console.log(`Identity added: ${event.data?.userId}`);
-      // TODO: populate identity / profile fields.
+      // Your code: populate identity / profile fields.
       break;
     case 'INCOMES_ADDED':
       console.log(`Incomes added: ${event.data?.userId}`);
-      // TODO: income verification / affordability.
+      // Your code: income verification / affordability.
       break;
     case 'EMPLOYMENTS_ADDED':
       console.log(`Employments added: ${event.data?.userId}`);
-      // TODO: employment verification.
+      // Your code: employment verification.
       break;
     case 'RECORD_COMPLETED':
       console.log(`Record completed: ${event.id}`);
-      // TODO: finalize the application.
+      // Your code: finalize the application.
       break;
     default:
       console.log(`Unhandled event type: ${event.type}`);

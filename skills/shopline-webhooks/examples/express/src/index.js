@@ -59,57 +59,57 @@ app.post('/webhooks/shopline',
     switch (topic) {
       case 'orders/create':
         console.log('New order:', payload.id);
-        // TODO: Process new order, sync to fulfillment, etc.
+        // Your code: Process new order, sync to fulfillment, etc.
         break;
 
-      case 'orders/update':
+      case 'orders/updated':
         console.log('Order updated:', payload.id);
-        // TODO: Update order status, sync changes, etc.
+        // Your code: Update order status, sync changes, etc.
         break;
 
       case 'orders/paid':
         console.log('Order paid:', payload.id);
-        // TODO: Trigger fulfillment, record payment, etc.
+        // Your code: Trigger fulfillment, record payment, etc.
         break;
 
       case 'orders/cancelled':
         console.log('Order cancelled:', payload.id);
-        // TODO: Refund processing, inventory adjustment, etc.
+        // Your code: Refund processing, inventory adjustment, etc.
         break;
 
       case 'products/create':
         console.log('New product:', payload.id);
-        // TODO: Sync to external catalog, etc.
+        // Your code: Sync to external catalog, etc.
         break;
 
       case 'products/update':
         console.log('Product updated:', payload.id);
-        // TODO: Update external listings, etc.
+        // Your code: Update external listings, etc.
         break;
 
       case 'products/delete':
         console.log('Product deleted:', payload.id);
-        // TODO: Remove from external catalog, etc.
+        // Your code: Remove from external catalog, etc.
         break;
 
       case 'collect/create':
         console.log('Product added to collection:', payload.id);
-        // TODO: Re-sync merchandising / category feeds, etc.
+        // Your code: Re-sync merchandising / category feeds, etc.
         break;
 
       case 'collect/delete':
         console.log('Product removed from collection:', payload.id);
-        // TODO: Re-sync merchandising / category feeds, etc.
+        // Your code: Re-sync merchandising / category feeds, etc.
         break;
 
       case 'customers/create':
         console.log('New customer:', payload.id);
-        // TODO: Welcome email, CRM sync, etc.
+        // Your code: Welcome email, CRM sync, etc.
         break;
 
-      case 'app/uninstalled':
-        console.log('App uninstalled from shop:', shop);
-        // TODO: Cleanup shop data, etc.
+      case 'apps/installed_uninstalled':
+        console.log('App installed or uninstalled on shop:', shop);
+        // Your code: Cleanup shop data, etc.
         break;
 
       default:

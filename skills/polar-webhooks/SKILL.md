@@ -30,17 +30,17 @@ Always verify against the **raw** request body — don't `JSON.parse` first.
 
 Use Polar's official SDK helpers, which parse and verify in one call:
 
-Node (`@polar-sh/sdk`):
+Node (`@polar-sh/sdk` 1.x, which exposes webhooks per API version):
 
 ```javascript
-const { validateEvent, WebhookVerificationError } = require('@polar-sh/sdk/webhooks');
+const { webhooks } = require('@polar-sh/sdk/2026-10');
 
 try {
   // rawBody: Buffer/string of the raw HTTP body; headers: the request headers object
-  const event = validateEvent(rawBody, headers, process.env.POLAR_WEBHOOK_SECRET);
+  const event = await webhooks.validateEvent(rawBody, headers, process.env.POLAR_WEBHOOK_SECRET);
   // event.type -> e.g. "order.paid"; event.data -> the resource
 } catch (err) {
-  if (err instanceof WebhookVerificationError) {
+  if (err instanceof webhooks.PolarWebhookVerificationError) {
     // invalid signature -> respond 400/403
   }
 }
@@ -58,11 +58,14 @@ except PolarWebhookVerificationError:
     ...  # invalid signature -> respond 400/403
 ```
 
-> **Secret gotcha:** The Standard Webhooks spec expects the secret to be base64-encoded before
-> signing. The Polar SDKs base64-encode your dashboard secret for you, so pass the secret
-> **as-is**. For a manual verifier, base64-encode the secret first (see
-> [references/verification.md](references/verification.md)). Polar secrets are user-set or
-> randomly generated — they are **not** `whsec_`-prefixed.
+> **Secret gotcha:** Polar secrets start with `whsec_`, but the HMAC key depends on when the
+> endpoint's secret was generated. On or after 8 September 2026 it's Standard Webhooks: pass
+> the secret to a Standard Webhooks library as-is. Before that (and for user-provided secrets)
+> it's Polar's original scheme: the key is the UTF-8 bytes of the whole secret, so base64-encode
+> it before passing it to a Standard Webhooks library. The endpoint page shows which applies.
+> Polar SDKs 1.0.0-alpha.19 and later try both, so with the SDK pass the secret **as-is**. The
+> 0.x Node SDK (`@polar-sh/sdk/webhooks`) only handles the original scheme. See
+> [references/verification.md](references/verification.md).
 
 > **For complete handlers with route wiring, event dispatch, and tests**, see:
 > - [examples/express/](examples/express/)
@@ -82,7 +85,7 @@ except PolarWebhookVerificationError:
 | `subscription.revoked` | A subscription ends and access should be revoked |
 | `customer.state_changed` | A customer's state changes (subscriptions/benefits) |
 
-> **For the full list of 30+ events**, see [Polar Webhook Events](https://polar.sh/docs/integrate/webhooks/events).
+> **For the full list of 42 events**, see [Polar Webhook Events](https://polar.sh/docs/integrate/webhooks/events).
 
 ## Environment Variables
 
@@ -97,8 +100,9 @@ POLAR_WEBHOOK_SECRET=your_webhook_signing_secret   # From the endpoint settings 
 npx hookdeck-cli listen 3000 polar --path /webhooks/polar
 ```
 
-Polar also ships a first-party tunnel: `polar listen http://localhost:3000/`, and a sandbox
-environment (`sandbox.polar.sh`) for test purchases without real charges.
+Polar also ships a first-party forwarder: `polar webhook listen http://localhost:3000/webhooks/polar`
+prints the secret it signs with, and `polar webhook trigger order.created` sends a sample event
+through it. Use the sandbox (`sandbox.polar.sh`) for test purchases without real charges.
 
 ## Reference Materials
 

@@ -66,47 +66,47 @@ async def trello_webhook(request: Request):
     # The event name is action.type (there is no event header).
     if action_type == "createCard":
         print(f"New card: {data.get('card', {}).get('name')}")
-        # TODO: Sync new card, trigger automation, etc.
+        # Your code: Sync new card, trigger automation, etc.
 
     elif action_type == "updateCard":
         print(f"Card updated: {data.get('card', {}).get('name')}")
-        # TODO: Inspect data['old'] / listBefore / listAfter for the change.
+        # Your code: Inspect data['old'] / listBefore / listAfter for the change.
 
     elif action_type == "deleteCard":
         print(f"Card deleted from board: {data.get('board', {}).get('name')}")
-        # TODO: Clean up linked records.
+        # Your code: Clean up linked records.
 
     elif action_type == "commentCard":
         print(f"Comment added: {data.get('text')}")
-        # TODO: Notify stakeholders, log discussion.
+        # Your code: Notify stakeholders, log discussion.
 
     elif action_type == "addAttachmentToCard":
         print(f"Attachment added: {data.get('attachment', {}).get('name')}")
-        # TODO: Ingest file, scan link.
+        # Your code: Ingest file, scan link.
 
     elif action_type == "addMemberToCard":
         print(f"Member added to card: {data.get('idMember')}")
-        # TODO: Notify the assignee.
+        # Your code: Notify the assignee.
 
     elif action_type == "createList":
         print(f"New list: {data.get('list', {}).get('name')}")
-        # TODO: Mirror board structure.
+        # Your code: Mirror board structure.
 
     elif action_type == "updateList":
         print(f"List updated: {data.get('list', {}).get('name')}")
-        # TODO: Keep column mappings in sync.
+        # Your code: Keep column mappings in sync.
 
     elif action_type == "addMemberToBoard":
         print(f"Member added to board: {data.get('idMemberAdded')}")
-        # TODO: Provision access.
+        # Your code: Provision access.
 
     elif action_type == "removeMemberFromBoard":
         print(f"Member removed from board: {data.get('idMember')}")
-        # TODO: Deprovision access.
+        # Your code: Deprovision access.
 
     elif action_type == "updateBoard":
         print(f"Board updated: {data.get('board', {}).get('name')}")
-        # TODO: Update cached metadata.
+        # Your code: Update cached metadata.
 
     else:
         print(f"Unhandled action type: {action_type}")

@@ -19,8 +19,8 @@ function sign(rawBody) {
 const vehicleStatePayload = {
   eventId: '550e8400-e29b-41d4-a716-446655440000',
   eventType: 'VEHICLE_STATE',
-  vehicleId: '9af13248-3b73-4c9d-9a4b-d937ce6bc8e2',
   data: {
+    vehicle: { id: '9af13248-3b73-4c9d-9a4b-d937ce6bc8e2' },
     triggers: [{ code: 'tractionbattery-stateofcharge', name: 'StateOfCharge', group: 'TractionBattery' }],
     signals: [
       {
@@ -37,8 +37,8 @@ const vehicleStatePayload = {
 const vehicleErrorPayload = {
   eventId: '5a537912-9ad3-424b-ba33-65a1704567e9',
   eventType: 'VEHICLE_ERROR',
-  vehicleId: '123e4567-e89b-12d3-a456-426614174000',
   data: {
+    vehicle: { id: '123e4567-e89b-12d3-a456-426614174000' },
     errors: [{ type: 'COMPATIBILITY', code: 'VEHICLE_NOT_CAPABLE', state: 'ERROR' }],
   },
   meta: { version: '4.0', deliveryId: '48b25f8f-9fea-42e1-9085-81043682cbb8', mode: 'LIVE' },
@@ -58,11 +58,28 @@ describe('Smartcar Webhook Endpoint', () => {
       const response = await request(app)
         .post('/webhooks/smartcar')
         .set('Content-Type', 'application/json')
+        .set('SC-Signature', sign(payload))
         .send(payload);
 
       const expected = crypto.createHmac('sha256', AMT).update(challenge).digest('hex');
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ challenge: expected });
+    });
+
+    it('returns 401 for an unsigned VERIFY request', async () => {
+      const payload = JSON.stringify({
+        eventId: 'evt_verify',
+        eventType: 'VERIFY',
+        data: { challenge: '3a5c8f72-e6d9-4b1a-9f2e-8c7d6a5b4e3f' },
+        meta: { version: '4.0' },
+      });
+
+      const response = await request(app)
+        .post('/webhooks/smartcar')
+        .set('Content-Type', 'application/json')
+        .send(payload);
+
+      expect(response.status).toBe(401);
     });
   });
 
@@ -119,7 +136,7 @@ describe('Smartcar Webhook Endpoint', () => {
       const signature = sign(JSON.stringify(vehicleStatePayload));
       const tampered = JSON.stringify({
         ...vehicleStatePayload,
-        vehicleId: 'attacker-controlled-id',
+        eventId: 'attacker-controlled-id',
       });
 
       const response = await request(app)

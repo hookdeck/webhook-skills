@@ -134,7 +134,7 @@ class TestShoplineWebhook:
     def test_handles_different_topics(self):
         topics = [
             "orders/create",
-            "orders/update",
+            "orders/updated",
             "orders/paid",
             "orders/cancelled",
             "products/create",
@@ -143,7 +143,7 @@ class TestShoplineWebhook:
             "collect/create",
             "collect/delete",
             "customers/create",
-            "app/uninstalled",
+            "apps/installed_uninstalled",
         ]
 
         for topic in topics:

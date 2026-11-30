@@ -33,15 +33,15 @@ store one secret per endpoint.
 
 ## Secret Rotation
 
-Svix supports rotating an endpoint's signing secret. During the rollover window,
-Svix signs each message with **both** the old and new secrets, sending multiple
-space-delimited `v1,<sig>` entries in `svix-signature`. Your verifier must accept
+Svix supports rotating an endpoint's signing secret. The previous secret stays
+valid for a grace period (24 hours by default), and `svix-signature` can carry
+several space-delimited `v1,<sig>` entries. Your verifier must accept
 a message if **any** signature matches — the official SDK does this automatically.
 
 ## Standard Webhooks Header Names
 
-Svix sends `svix-id`, `svix-timestamp`, and `svix-signature`. Some senders on the
-Standard Webhooks Professional/Enterprise tier instead send the interchangeable
+Svix sends `svix-id`, `svix-timestamp`, and `svix-signature`. Senders on Svix's
+Basic, Professional and Enterprise tiers can white-label them to the interchangeable
 `webhook-id`, `webhook-timestamp`, and `webhook-signature` names. The format is
 identical; the `svix` SDK accepts both. If you verify manually, accept both sets.
 

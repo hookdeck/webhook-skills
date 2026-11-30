@@ -27,8 +27,9 @@ metadata:
 it is **not** Standard Webhooks compliant. Security is **HTTP Basic Auth**: you
 set `http_auth_user` / `http_auth_password` when creating the webhook, and
 Pipedrive sends them in the standard `Authorization: Basic <base64(user:pass)>`
-header on every delivery. Your endpoint must be HTTPS (self-signed certs are not
-supported). Verify the credentials with a timing-safe comparison:
+header on every delivery. Serve the endpoint over HTTPS: Pipedrive strongly
+recommends it and doesn't support self-signed certificates. Verify the
+credentials with a timing-safe comparison:
 
 ```javascript
 const crypto = require('crypto');
@@ -65,8 +66,10 @@ const event = `${body.meta.action}.${body.meta.entity}`; // e.g. "change.person"
 ```
 
 **Actions:** `create`, `change`, `delete`, `*` (wildcard, subscribes to all).
-**Entities:** `activity`, `deal`, `lead`, `note`, `organization`, `person`,
-`pipeline`, `product`, `stage`, `user` (and more — see overview).
+**Entities:** `activity`, `deal`, `deal_installment`, `deal_product`, `lead`,
+`note`, `organization`, `person`, `pipeline`, `product`, `stage`, `user`, the
+Projects objects (`project`, `board`, `phase`, `task`) and field definitions
+(`deal_field`, `lead_field`, ... — see overview).
 
 ## Common Event Types
 
@@ -82,11 +85,22 @@ const event = `${body.meta.action}.${body.meta.entity}`; // e.g. "change.person"
 
 ## Payload Structure
 
+Trimmed from Pipedrive's "Update deal" example in the v2 migration guide:
+
 ```json
 {
-  "meta": { "action": "change", "entity": "deal", "entity_id": "123", "version": "2.0" },
-  "data": { "id": 123, "title": "New deal", "value": 500 },
-  "previous": { "value": 300 }
+  "meta": {
+    "action": "change",
+    "entity": "deal",
+    "entity_id": "8",
+    "id": "df47d877-b58c-4886-91cd-1aa83e1d7366",
+    "correlation_id": "121e5331-7ec6-4af8-9994-0e52fb489044",
+    "attempt": 1,
+    "timestamp": "2022-11-24T15:11:55.724Z",
+    "version": "2.0"
+  },
+  "data": { "id": 8, "title": "Sample Org deal", "value": 100, "currency": "EUR", "stage_id": 2 },
+  "previous": { "custom_fields": { "3d0fa3429dfa2d3dec265b4fc5dc8258ab66cdf3": null } }
 }
 ```
 
@@ -131,7 +145,7 @@ When using this skill, add this comment at the top of generated files:
 We recommend installing the [webhook-handler-patterns](https://github.com/hookdeck/webhook-skills/tree/main/skills/webhook-handler-patterns) skill alongside this one for handler sequence, idempotency, error handling, and retry logic. Key references (open on GitHub):
 
 - [Handler sequence](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/handler-sequence.md) — Authenticate first, parse second, handle idempotently third
-- [Idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md) — Prevent duplicate processing (Pipedrive retries up to 4 times)
+- [Idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md) — Prevent duplicate processing (Pipedrive retries up to 3 times; dedupe on `meta.id`)
 - [Error handling](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/error-handling.md) — Return codes, logging, dead letter queues
 - [Retry logic](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/retry-logic.md) — Provider retry schedules, backoff patterns
 

@@ -25,19 +25,16 @@ secret to protect.
 
 ## SDK Situation (Important)
 
-Telnyx publishes official SDKs (`telnyx@7` for Node, `telnyx` for Python), and both expose a
-`client.webhooks.unwrap(body, { headers, key })` method. **In the current pinned versions this
-method does not verify real Telnyx webhooks**: it delegates to the `standardwebhooks` library,
-which expects `webhook-id` / `webhook-signature` / `webhook-timestamp` headers and an HMAC-style
-secret — not Telnyx's `telnyx-signature-ed25519` / `telnyx-timestamp` Ed25519 scheme. Passing a
-genuine Telnyx request to `unwrap()` throws `Missing required headers`.
+Telnyx's current SDKs verify this scheme. Node `telnyx` and Python `telnyx` (installed with the
+`webhooks` extra) expose `client.webhooks.unwrap(body, headers)`, which reads
+`telnyx-signature-ed25519` and `telnyx-timestamp`, verifies the signature against
+`TELNYX_PUBLIC_KEY` and throws when it doesn't match. The Node SDK also rejects a timestamp more
+than 300 seconds from the current time. `unsafeUnwrap()` parses without verifying; use it only
+on a body you've already verified.
 
-The Node package *does* ship a correct native Ed25519 implementation internally (the
-`TelnyxWebhook` class under the `telnyx/lib/webhooks` subpath), but relying on an undocumented
-internal subpath is fragile. **The robust, portable approach — used by all three examples in
-this skill — is to verify the Ed25519 signature directly** with a maintained crypto library
-(`tweetnacl` for Node, `PyNaCl` for Python). This matches Telnyx's actual scheme exactly and
-works identically across Express, Next.js, and FastAPI.
+The three examples in this skill verify the Ed25519 signature directly with a maintained crypto
+library (`tweetnacl` for Node, `PyNaCl` for Python) instead, so they need no Telnyx SDK and work
+the same across Express, Next.js and FastAPI. Either approach checks the same signature.
 
 ## Implementation
 
@@ -112,8 +109,8 @@ def verify_telnyx_signature(raw_body: bytes, signature: str, timestamp: str, pub
   `telnyx-timestamp` case-insensitively.
 - **Enforce the timestamp tolerance.** Without it, a captured request can be replayed forever.
   Telnyx's SDK default is 300 seconds.
-- **Don't call `client.webhooks.unwrap()` expecting it to verify Telnyx webhooks** in the
-  pinned SDK versions — see the SDK Situation note above.
+- **Pass `unwrap()` the raw body.** The SDK helper needs the exact bytes too: read the body as
+  text, not as parsed JSON.
 
 ## Debugging Verification Failures
 
@@ -123,4 +120,4 @@ def verify_telnyx_signature(raw_body: bytes, signature: str, timestamp: str, pub
 | Works locally, fails behind a proxy/tunnel | A middleware parsed and re-emitted the JSON body — capture the raw body earlier |
 | Fails only sometimes | Clock skew pushing `telnyx-timestamp` outside the 300s window — sync server time (NTP) |
 | `Invalid key format` / wrong length | Public key isn't the 32-byte base64 account key, or an extra newline was copied |
-| Using the SDK and getting `Missing required headers` | `client.webhooks.unwrap()` is checking Standard Webhooks headers — verify manually instead |
+| Every request fails with no signature header | The connection or profile is on Webhook API v1, which signs with HMAC in `X-Telnyx-Signature` — switch it to v2 |

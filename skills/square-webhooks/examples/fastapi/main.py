@@ -64,35 +64,35 @@ async def square_webhook(request: Request):
     # Handle the event based on its type.
     if event_type == "payment.created":
         print(f"Payment created: {data.get('id')}")
-        # TODO: Record the sale, start fulfillment, etc.
+        # Your code: Record the sale, start fulfillment, etc.
 
     elif event_type == "payment.updated":
         print(f"Payment updated: {data.get('id')}")
-        # TODO: Confirm capture, reconcile ledgers, etc.
+        # Your code: Confirm capture, reconcile ledgers, etc.
 
     elif event_type == "refund.created":
         print(f"Refund created: {data.get('id')}")
-        # TODO: Update order status, notify customer, etc.
+        # Your code: Update order status, notify customer, etc.
 
     elif event_type == "refund.updated":
         print(f"Refund updated: {data.get('id')}")
-        # TODO: Reconcile refunds when completed, etc.
+        # Your code: Reconcile refunds when completed, etc.
 
     elif event_type == "invoice.payment_made":
         print(f"Invoice payment made: {data.get('id')}")
-        # TODO: Mark invoice paid, send receipt, etc.
+        # Your code: Mark invoice paid, send receipt, etc.
 
     elif event_type == "order.created":
         print(f"Order created: {data.get('id')}")
-        # TODO: Sync to inventory / OMS, etc.
+        # Your code: Sync to inventory / OMS, etc.
 
     elif event_type == "order.updated":
         print(f"Order updated: {data.get('id')}")
-        # TODO: Update fulfillment, sync line items, etc.
+        # Your code: Update fulfillment, sync line items, etc.
 
     elif event_type == "customer.created":
         print(f"Customer created: {data.get('id')}")
-        # TODO: CRM sync, welcome email, etc.
+        # Your code: CRM sync, welcome email, etc.
 
     else:
         print(f"Unhandled event type: {event_type}")

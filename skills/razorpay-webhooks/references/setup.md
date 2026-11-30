@@ -8,12 +8,13 @@
 ## Create the Webhook and Choose a Secret
 
 1. Log in to the [Razorpay Dashboard](https://dashboard.razorpay.com/).
-2. Go to **Settings → Webhooks** (Account & Settings → Webhooks).
+2. Go to **Accounts & Settings → Webhooks** (under Website and app settings).
 3. Click **+ Add New Webhook**.
 4. Enter your **Webhook URL**, e.g. `https://your-app.com/webhooks/razorpay`.
 5. Enter a **Secret**. This is a value **you choose** — Razorpay uses it to sign
    each request with HMAC-SHA256. Store the same value in your app as
    `RAZORPAY_WEBHOOK_SECRET`. It is **separate** from your API Key ID/Secret.
+   The field is optional, but without a secret Razorpay sends no signature.
 6. Under **Active Events**, select the events you want to receive, for example:
    - `payment.authorized`
    - `payment.captured`
@@ -21,7 +22,11 @@
    - `order.paid`
    - `refund.processed`
    - `subscription.charged`
-7. Click **Create Webhook**.
+7. Click **Create Webhook**. You can add up to 30 webhook URLs.
+
+RazorpayX payout webhooks are set up separately, in the RazorpayX Dashboard
+under **My Account & Settings → Developer Controls**, and use the same
+signature scheme.
 
 You can configure **separate webhooks for Live mode and Test mode** — switch
 modes with the toggle in the dashboard. Each mode has its own webhook (and its
@@ -38,7 +43,7 @@ available until retries drain.
 
 Razorpay sends webhooks from a fixed set of IP addresses. If your server or
 firewall restricts inbound traffic, allowlist the Razorpay webhook IPs listed in
-the [Razorpay security docs](https://razorpay.com/docs/webhooks/). IP
+the [Razorpay IPs and Certificates page](https://razorpay.com/docs/security/whitelists/#webhook-ips). IP
 allowlisting is a network-layer control **in addition to** signature
 verification — it is not a replacement for verifying `X-Razorpay-Signature`.
 

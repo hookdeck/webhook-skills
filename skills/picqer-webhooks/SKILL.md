@@ -79,13 +79,13 @@ Picqer sends the event name in the payload's `event` field.
 | Event | Triggered When |
 |-------|----------------|
 | `orders.created` | A new order is created |
-| `orders.completed` | An order is fully processed |
+| `orders.completed` | Every product in an order has shipped |
 | `orders.status_changed` | An order's status changes |
 | `picklists.created` | A picklist is created |
-| `picklists.closed` | A picklist is closed (picked) |
+| `picklists.closed` | A picklist is closed |
 | `picklists.shipments.created` | A shipment is created for a picklist |
 | `products.created` | A product is created |
-| `products.stock_changed` | A product's stock level changes |
+| `products.stock_changed` | A normal product's real stock changes (use `products.free_stock_changed` for sellable stock) |
 | `purchase_orders.created` | A purchase order is created |
 | `returns.created` | A return is created |
 
@@ -94,20 +94,24 @@ Picqer sends the event name in the payload's `event` field.
 
 ## Payload Structure
 
+Picqer's own example (from its webhooks docs, `data` shortened here):
+
 ```json
 {
-  "idhook": 12345,
-  "name": "My hook",
-  "event": "orders.completed",
-  "event_triggered_at": "2026-07-22 10:30:00",
-  "data": { }
+  "idhook": 228,
+  "name": "Stock change notifications",
+  "event": "products.free_stock_changed",
+  "event_triggered_at": "2018-12-01 02:09:12",
+  "data": { "idproduct": 138 }
 }
 ```
 
-`data` holds the resource that triggered the event (an order, picklist,
-product, etc.). Picqer sends no dedicated idempotency key — deduplicate retried
-deliveries on the resource ID inside `data` (e.g. `data.idorder`) plus `event`
-and `event_triggered_at`.
+`data` holds the resource that triggered the event (for most events the full
+order, picklist, product or return). Picqer sends no event ID, and retries
+repeat the event. Apply `data` as an upsert keyed on the resource ID (e.g.
+`data.idorder`) and skip a payload whose `event_triggered_at` is older than the
+one you stored. Don't dedupe on resource ID + `event_triggered_at` alone: the
+timestamp is to the second, so two real changes in one second would collide.
 
 ## Environment Variables
 
@@ -132,7 +136,8 @@ curl -u YOUR_API_KEY: https://YOURSUBDOMAIN.picqer.com/api/v1/hooks \
 ```
 
 See [references/setup.md](references/setup.md) for full details (deactivate,
-reactivate, retries, rate limits).
+reactivate, retries, rate limits). Each hook's page in Settings > Webhooks
+shows its recent deliveries.
 
 ## Local Development
 
@@ -161,7 +166,7 @@ When using this skill, add this comment at the top of generated files:
 We recommend installing the [webhook-handler-patterns](https://github.com/hookdeck/webhook-skills/tree/main/skills/webhook-handler-patterns) skill alongside this one for handler sequence, idempotency, error handling, and retry logic. Key references (open on GitHub):
 
 - [Handler sequence](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/handler-sequence.md) — Verify first, parse second, handle idempotently third
-- [Idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md) — Prevent duplicate processing (Picqer sends no dedicated idempotency key — dedupe on the resource ID + `event` + `event_triggered_at`)
+- [Idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md) — Prevent duplicate processing (Picqer sends no event ID; upsert on the resource ID and compare `event_triggered_at`)
 - [Error handling](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/error-handling.md) — Return codes, logging, dead letter queues
 - [Retry logic](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/retry-logic.md) — Provider retry schedules, backoff patterns
 

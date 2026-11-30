@@ -21,8 +21,8 @@ Persona.
 - **Ordering is NOT guaranteed.** Events can arrive out of sequence. Order by
   `data.attributes.created-at` if sequence matters.
 - **Duplicates are possible.** Process idempotently, keyed on `data.id`.
-- **Retention:** Events are retained for **30 days** and can be manually redelivered
-  from the Dashboard (Webhooks → Recent events → Resend).
+- **Retention:** Events are retained for **30 days**. After the final retry fails, you
+  can still retry the event by hand from the Dashboard.
 
 ## Payload Structure (JSON:API)
 

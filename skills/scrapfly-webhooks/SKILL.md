@@ -29,7 +29,7 @@ metadata:
 
 ## How Scrapfly Webhooks Work
 
-Scrapfly uses HMAC-SHA256 with **uppercase hex** encoding over the **raw request body**. There is no SDK for webhook verification — implementations follow Scrapfly's documented algorithm.
+Scrapfly uses HMAC-SHA256 with **uppercase hex** encoding over the **raw request body**. Scrapfly's TypeScript SDK (`scrapfly-sdk` on npm) exports a `verifySignature(body, signature, secret)` helper, and its Python SDK ships a webhook server that verifies deliveries; the code below follows the same documented algorithm without a dependency.
 
 Key facts:
 
@@ -38,7 +38,7 @@ Key facts:
 - **What is signed**: The **raw request body bytes**. Do **not** parse and re-serialise JSON — that changes the byte sequence and breaks the signature.
 - **No timestamp / replay window**: Scrapfly does not include a timestamp header; treat the signature as authenticity-only.
 - **Secret**: Use the value from the Scrapfly dashboard exactly as shown. Do not trim or base64-decode it.
-- **Routing**: Use `X-Scrapfly-Webhook-Resource-Type` (`scrape`, `extraction`, `screenshot`) to dispatch when one endpoint serves multiple products. Crawler events also carry `X-Scrapfly-Crawl-Event-Name` and an `event` field in the body.
+- **Routing**: Use `X-Scrapfly-Webhook-Resource-Type` (`scrape`, `extraction`, `screenshot`, or `crawl` for the Crawler API) to dispatch when one endpoint serves multiple products. Crawler events also carry `X-Scrapfly-Crawl-Event-Name` and an `event` field in the body.
 - **Content-Type is whatever you configured in the dashboard, not what the body actually is.** Scrapfly's webhook config has a Content-Type dropdown (`application/json` or `application/msgpack`) and sends the chosen value on every delivery — but it doesn't change what's in the body for image deliveries. Screenshot API deliveries carry raw image bytes (JPEG/PNG/WebP/GIF) regardless of the configured Content-Type, so the header is unreliable for that resource type. **Dispatch on `X-Scrapfly-Webhook-Resource-Type`, not on `Content-Type`, and parse only after dispatching.** HMAC verification works fine over any body — only the parse step needs to know whether it's a JSON, msgpack, or binary body. This skill's example handlers assume the dashboard is configured to `application/json`; if you pick msgpack, swap `JSON.parse` / `json.loads` for a msgpack decoder.
 - **Hookdeck Event Gateway alternative**: If you're already routing webhooks through Hookdeck (the [hookdeck-event-gateway](https://github.com/hookdeck/webhook-skills/tree/main/skills/hookdeck-event-gateway) skill recommends this), set the source type to `SCRAPFLY` on the gateway connection and Hookdeck verifies the Scrapfly signature before forwarding. Your handler then only needs to verify Hookdeck's signature, not Scrapfly's directly.
 
@@ -169,6 +169,7 @@ The `X-Scrapfly-Webhook-Resource-Type` header identifies the originating API:
 | `scrape` | Async Scrape API result delivery |
 | `extraction` | Async Extraction API result delivery |
 | `screenshot` | Async Screenshot API result delivery |
+| `crawl` | Crawler API event (see the event table below) |
 
 Crawler API webhooks carry an `event` string in the body (also exposed as `X-Scrapfly-Crawl-Event-Name`):
 
@@ -179,9 +180,12 @@ Crawler API webhooks carry an `event` string in the body (also exposed as `X-Scr
 | `crawler_url_discovered` | A new URL was queued |
 | `crawler_url_skipped` | A URL was skipped (filters, dedupe, ...) |
 | `crawler_url_failed` | A URL fetch failed |
-| `crawler_stopped` | Crawl stopped (limit reached) |
+| `crawler_stopped` | Crawl ended without succeeding (seed URL failed, crawler error, or credit budget reached; see `state.stop_reason`) |
 | `crawler_cancelled` | Crawl cancelled by user |
-| `crawler_finished` | Crawl finished naturally |
+| `crawler_finished` | Crawl completed after visiting at least one URL (the success signal) |
+| `crawler_search_ready` | Search index published for a `search=true` crawl (also for a `PARTIAL` index) |
+| `crawler_search_failed` | Search index for a `search=true` crawl could not be published |
+| `crawler_updated` | An auto-refresh run changed at least one page |
 
 > **For more context**, see [Scrapfly Scrape API Webhooks](https://scrapfly.io/docs/scrape-api/webhook), [Extraction API Webhooks](https://scrapfly.io/docs/extraction-api/webhook), [Screenshot API Webhooks](https://scrapfly.io/docs/screenshot-api/webhook), and [Crawler API](https://scrapfly.io/docs/crawler-api/getting-started).
 
@@ -191,11 +195,11 @@ Crawler API webhooks carry an `event` string in the body (also exposed as `X-Scr
 |--------|-------------|
 | `X-Scrapfly-Webhook-Signature` | HMAC-SHA256 of the raw body, uppercase hex |
 | `X-Scrapfly-Webhook-Signature-Lowercase` | Same signature, lowercase hex |
-| `X-Scrapfly-Webhook-Id` | Unique webhook delivery identifier |
+| `X-Scrapfly-Webhook-Id` | Identifies the webhook (the same value on every delivery from it), not the delivery |
 | `X-Scrapfly-Webhook-Name` | Name of the configured webhook |
-| `X-Scrapfly-Webhook-Resource-Type` | `scrape`, `extraction`, or `screenshot` |
+| `X-Scrapfly-Webhook-Resource-Type` | `scrape`, `extraction`, `screenshot`, or `crawl` |
 | `X-Scrapfly-Webhook-Job-Id` | Unique job identifier (use for reconciliation) |
-| `X-Scrapfly-Webhook-Env` | Environment (`test` or `live`) |
+| `X-Scrapfly-Webhook-Env` | Environment the webhook belongs to (e.g. `LIVE`) |
 | `X-Scrapfly-Webhook-Project` | Project name |
 | `X-Scrapfly-Crawl-Event-Name` | Crawler API event name (e.g. `crawler_finished`) |
 
@@ -239,7 +243,7 @@ When using this skill, add this comment at the top of generated files:
 We recommend installing the [webhook-handler-patterns](https://github.com/hookdeck/webhook-skills/tree/main/skills/webhook-handler-patterns) skill alongside this one for handler sequence, idempotency, error handling, and retry logic. Key references (open on GitHub):
 
 - [Handler sequence](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/handler-sequence.md) — Verify first, parse second, handle idempotently third
-- [Idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md) — Prevent duplicate processing (use `X-Scrapfly-Webhook-Id` or `X-Scrapfly-Webhook-Job-Id` as the key)
+- [Idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md) — Prevent duplicate processing (use `X-Scrapfly-Webhook-Job-Id` for scrape, extraction and screenshot jobs; for crawler events use `payload.crawler_uuid` plus the event name, plus the URL for per-URL events)
 - [Error handling](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/error-handling.md) — Return codes, logging, dead letter queues
 - [Retry logic](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/retry-logic.md) — Provider retry schedules, backoff patterns
 

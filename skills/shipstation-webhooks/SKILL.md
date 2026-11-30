@@ -39,14 +39,14 @@ Two things make V1 different from most webhook providers:
    You `GET` `resource_url` with **HTTP Basic auth** (your API key : API secret) to get the
    actual orders/shipments. This authenticated fetch-back is the primary trust signal.
 
-2. **No signature.** V1 has **no HMAC / no signing secret** — there is nothing to verify
-   cryptographically. Protect the endpoint by putting an **unguessable secret token in the
+2. **No documented signature.** ShipStation's V1 docs describe **no HMAC, signing secret or
+   signature header** for webhooks, so there is nothing to verify cryptographically. Protect the endpoint by putting an **unguessable secret token in the
    target URL** (`https://you.com/webhooks/shipstation?token=…`) and comparing it timing-safe
    on every request, over HTTPS. Combined with the authed fetch-back, this is the trust model.
 
 ## Verification (core)
 
-There is no signature. Verify the shared secret token from the query string (timing-safe), then
+The V1 docs describe no signature. Verify the shared secret token from the query string (timing-safe), then
 fetch the real resource with Basic auth. Pass **only** ShipStation hosts to the fetch (SSRF guard).
 
 ```javascript
@@ -60,7 +60,7 @@ function verifyToken(provided, expected) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-// resource_url hosts are reportedly numbered (ssapi1/ssapi2.shipstation.com) — match a pattern, not one host
+// Only fetch ShipStation V1 API hosts: ssapi.shipstation.com, or a numbered ssapiN variant
 const SHIPSTATION_HOST_RE = /^ssapi\d*\.shipstation\.com$/;
 
 // 2. Fetch the thin payload's resource_url with Basic auth (API key : API secret)
@@ -89,10 +89,10 @@ async function fetchResource(resourceUrl, key, secret) {
 |-------------------------|----------------|
 | `ORDER_NOTIFY` | A new order is imported |
 | `ITEM_ORDER_NOTIFY` | A new order is imported (with item-level detail) |
-| `SHIP_NOTIFY` | An order is shipped |
-| `ITEM_SHIP_NOTIFY` | An order is shipped (with item-level detail) |
-| `FULFILLMENT_SHIPPED` | An external fulfillment is marked shipped |
-| `FULFILLMENT_REJECTED` | An external fulfillment is rejected |
+| `SHIP_NOTIFY` | An outbound shipping label is created for an order |
+| `ITEM_SHIP_NOTIFY` | An outbound label is created (with item-level detail) |
+| `FULFILLMENT_SHIPPED` | A fulfillment provider ships a delegated order |
+| `FULFILLMENT_REJECTED` | A fulfillment provider rejects a delegated order |
 
 > **For the full list**, see [references/overview.md](references/overview.md) and the
 > [ShipStation Webhooks docs](https://help.shipstation.com/hc/en-us/articles/360025856252-ShipStation-Webhooks).
@@ -121,13 +121,22 @@ npx hookdeck-cli listen 3000 shipstation --path /webhooks/shipstation
 - [references/setup.md](references/setup.md) - Subscribe via API or dashboard, get API credentials
 - [references/verification.md](references/verification.md) - Secret-token check, authenticated fetch, SSRF guard, V2 note
 
-## ShipStation API V2 (ShipEngine)
+## ShipStation API v2 and ShipStation API (formerly ShipEngine)
 
-The newer **ShipStation API V2** (`api.shipstation.com/v2`, docs.shipstation.com) is ShipEngine-based
-and is a different product: different events (`batch`, `track`, `rate`, `report_complete`, …) and
-**RSA-SHA256 signatures** (`x-shipengine-rsa-sha256-key-id` / `-signature`, `x-shipengine-timestamp`,
-JWKS at `https://api.shipengine.com/jwks`; 10s ack window, retries ~2× ~30 min apart). This skill
-targets **V1**. See [references/verification.md](references/verification.md) for the V2 outline.
+ShipStation's newer APIs send the same thin `{resource_url, resource_type}` body (tracking events add a
+`data` object), with their own resource types:
+
+- **ShipStation API v2** (`api.shipstation.com/v2`): `BATCH_PROCESSED_V2`, `TRACK_EVENT_V2`,
+  `SHIPMENT_CREATED_V2`, `LABEL_CREATED_V2`, `FULFILLMENT_SHIPPED_V2`, `FULFILLMENT_REJECTED_V2` and
+  `FREIGHT_TRACK_EVENT_V2`, created only with `POST /v2/environment/webhooks`.
+- **ShipStation API (formerly ShipEngine)** (`api.shipengine.com`): `API_BATCH`, `API_RATE`, `API_TRACK`,
+  `API_CARRIER_CONNECTED`, and the beta `API_SALES_ORDERS_IMPORTED` and `API_ORDER_SOURCE_REFRESH_COMPLETE`.
+  You subscribe with short names (`batch`, `track`, ...) and the body's `resource_type` carries the `API_*` value.
+
+Both sign every delivery with **RSA-SHA256** (`x-shipengine-rsa-sha256-key-id` / `-signature`,
+`x-shipengine-timestamp`, JWKS at `https://api.shipengine.com/jwks`) and allow 10 seconds for a 2xx, then
+make at most two more attempts, typically 30 minutes apart. This skill's handlers target **V1**. See
+[references/verification.md](references/verification.md) for the signature steps.
 
 ## Attribution
 

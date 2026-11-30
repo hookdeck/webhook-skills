@@ -74,8 +74,9 @@ result as an invalid request.
 
 ### Manual Verification (fallback — e.g. Python / FastAPI)
 
-Square also ships a Python helper (`is_valid_webhook_event_signature`), but the
-algorithm is simple enough to implement directly and avoid an extra dependency.
+Square's Python SDK also ships a helper (`verify_signature` in
+`square.utils.webhooks_helper`; older SDKs called it `is_valid_webhook_event_signature`),
+but the algorithm is simple enough to implement directly and avoid an extra dependency.
 Compute the HMAC yourself and compare in constant time:
 
 ```python

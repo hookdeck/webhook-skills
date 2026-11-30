@@ -194,16 +194,20 @@ async def resend_webhook(request: Request):
 
 | Event | Description |
 |-------|-------------|
-| `email.sent` | Email was sent successfully |
-| `email.delivered` | Email was delivered to recipient |
-| `email.delivery_delayed` | Email delivery is delayed |
-| `email.bounced` | Email bounced (hard or soft) |
-| `email.complained` | Recipient marked email as spam |
+| `email.sent` | The API request succeeded and Resend will attempt delivery |
+| `email.delivered` | The recipient's mail server accepted the email |
+| `email.delivery_delayed` | Delivery is delayed by a temporary issue |
+| `email.bounced` | The recipient's mail server permanently rejected the email |
+| `email.complained` | The email was delivered and the recipient marked it as spam |
 | `email.opened` | Recipient opened the email |
 | `email.clicked` | Recipient clicked a link |
-| `email.received` | Inbound email received (requires domain setup) |
+| `email.failed` | The email failed to send because of an error |
+| `email.suppressed` | Resend suppressed the email |
+| `email.received` | Inbound email received (metadata only; requires receiving setup) |
 
-> **For full event reference**, see [Resend Webhooks Documentation](https://resend.com/docs/webhooks)
+Resend also sends `email.scheduled`, `domain.*`, `contact.*`, `suppression.*`, `topic.*` and `inbox.*` events.
+
+> **For full event reference**, see [Resend's event types](https://resend.com/docs/webhooks/event-types)
 
 ## Environment Variables
 
@@ -218,6 +222,17 @@ RESEND_WEBHOOK_SECRET=whsec_xxxxx # From webhook endpoint settings
 # Start tunnel (no account needed)
 npx hookdeck-cli listen 3000 resend --path /webhooks/resend
 ```
+
+Or use the Resend CLI, which registers a temporary webhook and forwards events with their original Svix headers:
+
+```bash
+resend webhooks listen --url https://your-public-url --forward-to http://localhost:3000/webhooks/resend
+```
+
+## Duplicates and Ordering
+
+- Delivery is at least once. Deduplicate on the `svix-id` header, which retries keep. Don't deduplicate on `data.email_id`: every event for the same email shares it.
+- Delivery order isn't guaranteed (an `email.opened` can arrive before `email.delivered`). Compare the payload's `created_at` before updating a stored status.
 
 ## Reference Materials
 

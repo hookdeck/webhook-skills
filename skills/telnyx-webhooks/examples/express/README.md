@@ -7,12 +7,7 @@ Minimal Express example for receiving Telnyx webhooks with **Ed25519** signature
 Telnyx signs every webhook with an **Ed25519** signature over `${telnyx-timestamp}|${raw_body}`,
 using two headers: `telnyx-signature-ed25519` (base64) and `telnyx-timestamp` (unix seconds).
 
-The pinned Telnyx Node SDK (`telnyx@7`) exposes `client.webhooks.unwrap()`, but that method is
-wired to the [Standard Webhooks](https://www.standardwebhooks.com/) library, which expects
-`webhook-id` / `webhook-signature` / `webhook-timestamp` headers — **not** Telnyx's real
-Ed25519 scheme — so it rejects genuine Telnyx webhooks. This example verifies the signature
-directly with [`tweetnacl`](https://www.npmjs.com/package/tweetnacl), which matches Telnyx's
-actual signing exactly. See [../../references/verification.md](../../references/verification.md).
+Telnyx's SDK can verify this too (`client.webhooks.unwrap()`), but this example verifies the signature directly with [`tweetnacl`](https://www.npmjs.com/package/tweetnacl), so it needs no Telnyx SDK. See [../../references/verification.md](../../references/verification.md).
 
 ## Prerequisites
 

@@ -12,7 +12,7 @@ import crypto from 'crypto';
  *   token-signature: Ed25519 signature of the raw body, base64url encoded
  *   token-event:     the event type (e.g. PAYMENT_STATUS_CHANGED)
  *
- * Verify with your member's Ed25519 PUBLIC key (base64url, no padding) from the
+ * Verify with the Token.io Ed25519 PUBLIC key (base64url, no padding) from the
  * Token Dashboard → Settings → Member Information. The public key is the `x`
  * value of an OKP/Ed25519 JWK.
  */
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
-  // The event type is in the `token-event` header, not the body.
+  // The event type is always in the `token-event` header; only some bodies repeat it.
   console.log(`Received Token.io event: ${event}`);
 
   switch (event) {
@@ -74,16 +74,16 @@ export async function POST(request: NextRequest) {
       );
       switch (payment.status) {
         case 'INITIATION_PROCESSING':
-          // TODO: mark payment as processing
+          // Your code: mark payment as processing
           break;
         case 'INITIATION_COMPLETED':
-          // TODO: mark payment accepted by the bank
+          // Your code: mark payment accepted by the bank
           break;
         case 'INITIATION_REJECTED':
-          // TODO: mark payment rejected, notify the customer
+          // Your code: mark payment rejected, notify the customer
           break;
-        case 'SUCCESS':
-          // TODO: funds confirmed — fulfil the order
+        case 'SETTLEMENT_COMPLETED':
+          // Your code: funds matched in your Token.io settlement account
           break;
         default:
           console.log(`Unhandled payment status: ${payment.status}`);
@@ -92,27 +92,27 @@ export async function POST(request: NextRequest) {
     }
 
     case 'TRANSFER_STATUS_CHANGED':
-      // TODO: Payments v1 transfer status change
+      // Your code: Payments v1 transfer status change
       break;
 
     case 'REFUND_STATUS_CHANGED':
-      // TODO: reconcile refund status
+      // Your code: reconcile refund status
       break;
 
     case 'VRP_STATUS_CHANGED':
-      // TODO: Variable Recurring Payment status change
+      // Your code: Variable Recurring Payment status change
       break;
 
     case 'VRP_CONSENT_STATUS_CHANGED':
-      // TODO: VRP consent / mandate lifecycle
+      // Your code: VRP consent / mandate lifecycle
       break;
 
     case 'VIRTUAL_ACCOUNT_CREDIT_RECEIVED':
-      // TODO: reconcile inbound funds on a virtual account
+      // Your code: reconcile inbound funds on a virtual account
       break;
 
     case 'PAYOUT_STATUS_CHANGED':
-      // TODO: settlement / payout tracking
+      // Your code: settlement / payout tracking
       break;
 
     default:

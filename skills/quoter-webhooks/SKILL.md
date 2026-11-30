@@ -25,7 +25,7 @@ metadata:
 Quoter does **not** use HMAC-SHA256, and it is **not** [Standard Webhooks](https://www.standardwebhooks.com/). It uses a legacy **MD5** shared-secret hash, and the **hash key is optional** — a Quoter webhook can be configured with **no verification at all**.
 
 - The signature is a **form field named `hash`**, not an HTTP header.
-- **Always set a hash key** in Quoter (Settings → Integrations). Without one, anyone who learns your endpoint URL can forge requests.
+- **Always set a hash key** in Quoter (Settings → Integrations). Quoter only sends an MD5 hash when one is set; without it, anyone who learns your endpoint URL can forge requests.
 - MD5 is cryptographically broken. Treat this as a low-assurance check and pair it with a network-level control (IP allowlist, a shared secret in the URL path, or fronting the endpoint with [Hookdeck](https://hookdeck.com)).
 
 ## Verification (core)
@@ -84,7 +84,9 @@ Quoter has **no dotted event names** (there is no `quote.published` / `quote.won
 | `Person` | A person (contact) is created or updated | Keep contacts in sync, enrich CRM records |
 | `Payment` | A payment is created or updated | Reconcile payments, update invoices |
 
-The object type is **not** included in the payload or an HTTP header — each integration is configured for a single object type and fires on both create and update. Because the request itself does not identify the object type, configure a **distinct target URL per object type** and add a hint your handler can read, e.g. `https://your-app.com/webhooks/quoter?object=quote`. The examples dispatch on this `object` query parameter. Since the same object fires on create *and* update, process idempotently keyed on the record's `id`.
+The object type is **not** included in the form fields or an HTTP header, and the "Applies To" options can cover more than one type on the same webhook. (With the XML format, the `data` document's root element is `<quote>` or `<transaction>`; JSON has no equivalent.) To tell deliveries apart, create **one webhook per object type**, each with its own target URL and a hint your handler can read, e.g. `https://your-app.com/webhooks/quoter?object=quote`. The examples dispatch on this `object` query parameter.
+
+Each type fires on both create *and* update, so the same record `id` arrives many times with different contents. Don't skip a delivery because you've seen its `id` before: make the processing itself idempotent (upsert the record), and if you need to tell repeats apart, compare the whole `data` string. Quoter's data flow diagram maps a Payment to "Transaction Data", so a Payment webhook carries the transaction record.
 
 ## Environment Variables
 

@@ -120,7 +120,7 @@ class TestStatsigWebhookEndpoint:
                         "eventName": "statsig::config_change",
                         "timestamp": 1671672194836,
                         "metadata": {
-                            "type": "Feature Gate",
+                            "type": "Gate",
                             "name": "my_feature_gate",
                             "description": "Enabled the gate for the beta segment",
                             "action": "updated",
@@ -148,7 +148,7 @@ class TestStatsigWebhookEndpoint:
         body = json.dumps(
             [
                 {
-                    "eventName": "my_feature_gate",
+                    "eventName": "statsig::gate_exposure",
                     "user": {"userID": "user-123"},
                     "timestamp": 1671672194836,
                     "metadata": {"gate": "my_feature_gate", "gateValue": "true"},

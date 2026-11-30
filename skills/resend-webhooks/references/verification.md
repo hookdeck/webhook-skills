@@ -240,6 +240,10 @@ Svix rejects requests older than 5 minutes by default. This prevents replay atta
 
 The `svix-signature` header may contain multiple signatures (space-separated), each prefixed with a version like `v1,`. Always check all signatures and accept if any match.
 
+### 6. Secret Rotation
+
+Rotating a webhook's signing secret (the Rotate Signing Secret API) signs deliveries with both the new and the previous secret for 24 hours, so `svix-signature` carries two `v1,` entries. Update `RESEND_WEBHOOK_SECRET` within that window; after it, only the new secret verifies.
+
 ## Debugging Verification Failures
 
 ### Error: "Missing required headers"

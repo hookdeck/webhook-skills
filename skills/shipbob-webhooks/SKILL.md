@@ -72,11 +72,11 @@ def verify(body: bytes, webhook_id, webhook_timestamp, webhook_signature, secret
 ## Common Event Types
 
 The topic arrives in the `x-webhook-topic` header (current API uses dotted names;
-legacy 1.0/2.0 used underscores like `order_shipped`).
+legacy 1.0/2.0 used underscores like `order_shipped` and reached end of support on 31 July 2026).
 
 | Topic | Triggered When | Read scope |
 |-------|----------------|------------|
-| `order.shipped` | An order's shipment ships | `orders_read` / `fulfillments_read` |
+| `order.shipped` | Labels for every shipment on the order are printed | `orders_read` |
 | `order.shipment.delivered` | A shipment is delivered | `orders_read` / `fulfillments_read` |
 | `order.shipment.tracking.updated` | Tracking info changes | `orders_read` / `fulfillments_read` |
 | `order.shipment.exception` | A shipment hits an exception | `orders_read` / `fulfillments_read` |
@@ -84,7 +84,7 @@ legacy 1.0/2.0 used underscores like `order_shipped`).
 | `wro.created` | A Warehouse Receiving Order is created | `receiving_read` |
 | `billing.charge.created` | A billing charge is created | `billing_read` |
 
-> **For the full topic list**, see [ShipBob's webhook documentation](https://developer.shipbob.com/2026-01/webhooks).
+> **For the full topic list**, see [ShipBob's webhook documentation](https://developer.shipbob.com/webhooks).
 
 ## Environment Variables
 
@@ -94,7 +94,7 @@ SHIPBOB_WEBHOOK_SECRET=whsec_xxxxx   # Signing secret from the webhook subscript
 
 ## Subscribing
 
-Subscribe via the API with `POST /2026-01/webhook` and a body of
+Subscribe via the API with `POST /2026-07/webhook` and a body of
 `{ "topics": ["order.shipped", ...], "url": "https://your.app/webhooks/shipbob" }`.
 Requires the `webhooks_write` scope plus the read scope for each topic (see the
 table above). See [references/setup.md](references/setup.md) for details.

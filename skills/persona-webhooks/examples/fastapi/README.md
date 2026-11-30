@@ -52,8 +52,7 @@ pytest test_webhook.py -v
 npx hookdeck-cli listen 8000 persona --path /webhooks/persona
 ```
 
-Then trigger events from the Persona Dashboard (create a test inquiry, or use
-**Dashboard → Webhooks → Recent events → Resend** to redeliver a past event).
+Then trigger events from the Persona Dashboard by creating a test inquiry in Sandbox.
 
 ## Endpoint
 

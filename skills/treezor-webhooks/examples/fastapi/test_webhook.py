@@ -83,7 +83,7 @@ class TestTreezorWebhook:
         assert response.status_code == 400
         assert "Invalid JSON" in response.json()["detail"]
 
-    def test_missing_signature_returns_400(self):
+    def test_missing_signature_returns_500(self):
         event = json.loads(build_event("payin.create", {"id": 123}))
         del event["object_payload_signature"]
         response = client.post(
@@ -91,10 +91,10 @@ class TestTreezorWebhook:
             content=json.dumps(event),
             headers={"Content-Type": "text/plain"},
         )
-        assert response.status_code == 400
+        assert response.status_code == 500
         assert "Invalid signature" in response.json()["detail"]
 
-    def test_invalid_signature_returns_400(self):
+    def test_invalid_signature_returns_500(self):
         event = json.loads(build_event("payin.create", {"id": 123}))
         event["object_payload_signature"] = "invalid"
         response = client.post(
@@ -102,7 +102,7 @@ class TestTreezorWebhook:
             content=json.dumps(event),
             headers={"Content-Type": "text/plain"},
         )
-        assert response.status_code == 400
+        assert response.status_code == 500
 
     def test_valid_signature_returns_200(self):
         body = build_event("payin.create", {"payinId": 123, "amount": "42.00", "currency": "EUR"})
@@ -123,7 +123,7 @@ class TestTreezorWebhook:
             "transfer.create",
             "transaction.create",
             "cardtransaction.create",
-            "card.create",
+            "card.createvirtual",
             "card.update",
             "wallet.create",
             "user.create",

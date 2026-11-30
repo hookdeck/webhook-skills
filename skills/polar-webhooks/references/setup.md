@@ -15,16 +15,18 @@ Webhook endpoints are configured per organization:
 4. **Format** — choose **Raw**. Only the Raw format sends the JSON payload with signature
    headers for verification. (Discord/Slack formats send channel messages, not verifiable
    payloads — if you paste a Discord or Slack webhook URL the format is auto-selected.)
-5. **Secret** — set a signing secret, or let Polar generate a random one. Copy it; you'll put it
-   in `POLAR_WEBHOOK_SECRET`. Polar secrets are plain strings — **not** `whsec_`-prefixed.
+5. **API Version** — the payload shape (defaults to `2026-10`). Match your SDK import.
 6. **Events** — subscribe to the specific event types you want to receive (e.g. `order.paid`,
    `subscription.created`, `subscription.revoked`).
-7. Save.
+7. Click **Create webhook**.
 
 ## Get Your Signing Secret
 
-The signing secret is the one you set (or that Polar generated) in step 5 above. You can view it
-again from the endpoint's settings. Store it as an environment variable:
+Polar generates the secret when it creates the endpoint; you can't set your own. Open the
+endpoint in **Settings → Webhooks** and click **Copy Secret**. It starts with `whsec_`, and the
+endpoint page shows whether it signs with Standard Webhooks (secrets generated on or after
+8 September 2026) or Polar's original scheme. **Reset Secret** generates a new one and stops the
+old one working immediately. Store it as an environment variable:
 
 ```bash
 POLAR_WEBHOOK_SECRET=your_webhook_signing_secret
@@ -55,8 +57,11 @@ Use the URL it prints as your endpoint URL in the Polar dashboard.
 **Polar CLI** (first-party):
 
 ```bash
-polar listen http://localhost:3000/
+polar webhook listen http://localhost:3000/webhooks/polar
 ```
+
+It prints the secret it signs with; use that as `POLAR_WEBHOOK_SECRET` while you develop.
+`polar webhook trigger order.created` sends a sample event through it.
 
 ## Test Your Endpoint
 

@@ -89,14 +89,17 @@ app.post('/webhooks/statsig',
     for (const item of items) {
       const meta = item.metadata || {};
 
-      if (meta.action) {
+      if (item.eventName === 'statsig::config_change') {
         // Config change — metadata: type / name / description / action
-        console.log(`Config change: ${meta.type} "${meta.name}" was ${meta.action}`);
-        // TODO: sync config state, audit log, notify a channel
+        console.log(`Config change: ${meta.type} "${meta.name}" ${meta.action ?? 'changed'}`);
+        // Your code: sync config state, audit log, notify a channel
+      } else if (/^statsig::.+_exposure$/.test(item.eventName)) {
+        // Exposure: statsig::gate_exposure, statsig::config_exposure, statsig::experiment_exposure
+        console.log(`Exposure event: ${item.eventName} (user: ${item.userID ?? 'unknown'})`);
+        // Your code: analytics, monitoring
       } else {
-        // Exposure event
-        console.log(`Exposure event: ${item.eventName} (user: ${item.user?.userID ?? 'unknown'})`);
-        // TODO: analytics, monitoring
+        // Custom event logged through the SDK or HTTP API, under its own name
+        console.log(`Custom event: ${item.eventName}`);
       }
     }
 

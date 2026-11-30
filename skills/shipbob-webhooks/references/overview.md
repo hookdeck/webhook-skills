@@ -24,20 +24,20 @@ Dispatch your handler off `x-webhook-topic`, then parse the (already verified)
 raw body for the event-specific payload.
 
 > Legacy API versions (1.0 / 2.0) used a `shipbob-topic` header with underscore
-> topic names (e.g. `order_shipped`). The current 2026-01 API uses `x-webhook-topic`
+> topic names (e.g. `order_shipped`). The dated APIs (2025-07, 2026-01 and the default 2026-07) use `x-webhook-topic`
 > with dotted names.
 
 ## Common Event Types
 
 > Topic names and the `x-webhook-topic` header were verified against ShipBob's
-> official 2026-01 webhooks documentation — its "Webhook Topics & Events" table
+> official webhooks documentation — its "Webhook Topics & Events" table
 > (which also lists the required read scope per topic) and its "Webhook Headers"
 > example. Legacy 1.0/2.0 versions used underscore topic names and are
 > documented separately by ShipBob.
 
 | Topic | Triggered When | Common Use Cases | Read scope |
 |-------|----------------|------------------|------------|
-| `order.shipped` | An order's shipment ships | Notify customer, mark order shipped | `orders_read` / `fulfillments_read` |
+| `order.shipped` | Labels for every shipment on the order are printed | Notify customer, mark order shipped | `orders_read` |
 | `order.shipment.delivered` | A shipment is delivered | Trigger review request, close order | `orders_read` / `fulfillments_read` |
 | `order.shipment.tracking.updated` | Tracking number/carrier/status changes | Update tracking UI | `orders_read` / `fulfillments_read` |
 | `order.shipment.exception` | A shipment hits a delivery exception | Alert support, flag for follow-up | `orders_read` / `fulfillments_read` |
@@ -77,4 +77,4 @@ An endpoint that keeps failing over a ~5 day window is automatically disabled.
 ## Full Event Reference
 
 For the complete list of topics and payloads, see
-[ShipBob's webhook documentation](https://developer.shipbob.com/2026-01/webhooks).
+[ShipBob's webhook documentation](https://developer.shipbob.com/webhooks).

@@ -65,19 +65,21 @@ app.post(
     // Signature verified — safe to parse
     const event = JSON.parse(rawBody);
 
-    // Only ACCOUNT.UPDATED and TRANSACTIONS.POSTED.CREATED are confirmed event
-    // names. Others (e.g. a CARD.* or DISPUTE.* family) follow the same
-    // <resource>.[<sub-resource>.]<action> format but must be confirmed against
-    // Synctera's docs / your own webhook config before you switch on them.
+    // event_resource is the changed resource as an escaped JSON string (absent on
+    // events fired with POST /v0/webhooks/trigger), so parse it a second time.
+    const resource = event.event_resource ? JSON.parse(event.event_resource) : null;
+
+    // Event types are <resource>.[<sub-resource>.]<action>; the full list is in
+    // Synctera's API reference (the event_type_explicit enum).
     switch (event.type) {
       case 'ACCOUNT.UPDATED':
-        console.log('Account updated:', event.account_id || event.id);
-        // TODO: sync account status/balance
+        console.log('Account updated:', resource?.id, 'event', event.id);
+        // Your code: sync account status
         break;
 
-      case 'TRANSACTIONS.POSTED.CREATED':
-        console.log('Transaction posted:', event.transaction_id || event.id);
-        // TODO: reconcile ledger / update balances
+      case 'TRANSACTION.POSTED.CREATED':
+        console.log('Transaction posted:', resource?.id, 'event', event.id);
+        // Your code: reconcile your ledger
         break;
 
       default:

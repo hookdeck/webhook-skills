@@ -63,22 +63,22 @@ app.post('/webhooks/quoter', express.urlencoded({ extended: false }), (req, res)
   // Quoter has no dotted event names and the request doesn't identify the
   // object type, so we read it from the ?object= query parameter (configure a
   // distinct target URL per object type, e.g. /webhooks/quoter?object=quote).
-  // Each object type fires on both create and update; there's no documented
-  // field to tell them apart, so process idempotently keyed on payload.id.
+  // Each object type fires on both create and update, so the same payload.id
+  // arrives with every change: upsert by id rather than skipping repeats.
   const objectType = req.query.object || 'unknown';
 
   switch (objectType) {
     case 'quote':
       console.log('Quote received:', payload.id ?? '(no id)');
-      // TODO: sync the quote (e.g. trigger fulfillment when accepted).
+      // Your code: sync the quote (e.g. trigger fulfillment when accepted).
       break;
     case 'person':
       console.log('Person received:', payload.id ?? '(no id)');
-      // TODO: sync the contact to your CRM.
+      // Your code: sync the contact to your CRM.
       break;
     case 'payment':
       console.log('Payment received:', payload.id ?? '(no id)');
-      // TODO: reconcile the payment.
+      // Your code: reconcile the payment.
       break;
     default:
       console.log('Quoter object received (unknown type):', payload.id ?? '(no id)');

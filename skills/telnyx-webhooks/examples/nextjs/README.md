@@ -6,10 +6,8 @@ Minimal Next.js App Router example for receiving Telnyx webhooks with **Ed25519*
 
 Telnyx signs every webhook with an **Ed25519** signature over `${telnyx-timestamp}|${raw_body}`,
 using the headers `telnyx-signature-ed25519` (base64) and `telnyx-timestamp` (unix seconds).
-The pinned `telnyx@7` SDK's `client.webhooks.unwrap()` is wired to the
-[Standard Webhooks](https://www.standardwebhooks.com/) library, which uses different headers and
-does not match Telnyx's real scheme — so this example verifies directly with
-[`tweetnacl`](https://www.npmjs.com/package/tweetnacl). See
+Telnyx's SDK can verify this too (`client.webhooks.unwrap()`), but this example verifies the
+signature directly with [`tweetnacl`](https://www.npmjs.com/package/tweetnacl), so it needs no Telnyx SDK. See
 [../../references/verification.md](../../references/verification.md).
 
 ## Prerequisites

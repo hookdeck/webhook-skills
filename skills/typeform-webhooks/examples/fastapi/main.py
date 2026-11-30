@@ -51,11 +51,11 @@ async def typeform_webhook(request: Request):
     # Handle the event based on its type
     if event_type == "form_response":
         print(f"Form submitted: {form_response.get('form_id')} token: {form_response.get('token')}")
-        # TODO: Process the submission — sync to CRM, notify, fulfill, etc.
+        # Your code: sync to CRM, notify, fulfill, etc.
 
-    elif event_type == "form_response_partial":
-        print(f"Partial submission: {form_response.get('form_id')} token: {form_response.get('token')}")
-        # TODO: Follow up on abandoned forms, track drop-off, etc.
+    # With partial responses enabled (event_types.form_response_partial), Typeform also sends
+    # partial submissions. Its docs don't print the event_type those deliveries carry, so log
+    # the value from your first partial delivery before adding a branch for it.
 
     else:
         print(f"Unhandled event type: {event_type}")

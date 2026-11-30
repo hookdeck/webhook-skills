@@ -29,15 +29,17 @@ POST /webhooks
 Content-Type: application/json
 
 {
+  "name": "Production receiver",
   "url": "https://api.example.com/webhooks/smile",
-  "events": ["ACCOUNT_CONNECTED", "TASK_FINISHED", "INCOMES_ADDED"],
+  "eventTypes": ["ACCOUNT_CONNECTED", "TASK_FINISHED", "INCOMES_ADDED"],
   "secret": "your_webhook_secret",
   "active": true,
   "includePayload": false
 }
 ```
 
-Use `"events": ["ALL_EVENTS"]` to subscribe to everything.
+`name`, `url`, `eventTypes`, `active` and `secret` are required. Use
+`"eventTypes": ["ALL_EVENTS"]` to subscribe to everything.
 
 ## The Signing Secret
 
@@ -49,8 +51,8 @@ header. Keep the secret out of source control:
 SMILE_WEBHOOK_SECRET=your_webhook_secret
 ```
 
-Each endpoint has its own secret, so you can rotate one endpoint without
-affecting others.
+Each webhook has its own secret, so a receiver that serves several webhooks
+needs the right secret for each.
 
 ## includePayload
 

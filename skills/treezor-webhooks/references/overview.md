@@ -13,26 +13,18 @@ yourself). Every body includes an HMAC signature field so you can verify authent
 
 ## Webhook Body Structure
 
-```json
-{
-  "webhook": "payin.create",
-  "webhook_id": "6f3b3f9e-1c2d-4a5b-8e7f-0a1b2c3d4e5f",
-  "webhook_created_at": "1690000000.0000",
-  "object": "payin",
-  "object_id": "123456",
-  "object_payload": { "payinId": "123456", "amount": "42.00", "currency": "EUR" },
-  "object_payload_signature": "base64-hmac-sha256-of-canonical-object_payload"
-}
-```
+Every webhook body has the same envelope. Treezor prints a full example for each event
+on the per-feature Events pages linked from its
+[events list](https://docs.treezor.com/guide/webhooks/events-descriptions.html).
 
 | Field | Description |
 |-------|-------------|
 | `webhook` | Event name in `object.action` form (e.g. `payin.create`) |
 | `webhook_id` | UUID v4 for this delivery — use it to **dedupe** (duplicates may reuse the same ID) |
-| `webhook_created_at` | Unix epoch timestamp — compare these to order events, not receipt time |
+| `webhook_created_at` | Unix time in units of 10^-4 seconds — compare these to order events, not receipt time |
 | `object` | Treezor object type (e.g. `payin`, `card`, `wallet`) |
 | `object_id` | ID of the affected object |
-| `object_payload` | The object's data — **this is what the signature covers** |
+| `object_payload` | The Treezor object (Payin, Card, User, ...), usually in an array — **this is what the signature covers** |
 | `object_payload_signature` | Base64 HMAC-SHA256 of the canonicalized `object_payload` |
 
 > ⚠️ **Only `object_payload` is signed.** Everything else in this table —
@@ -54,7 +46,7 @@ Events are `object.action`. The `webhook` field carries the full string.
 | `transfer.create` | Wallet-to-wallet transfer created | Update balances |
 | `transaction.create` | Ledger transaction recorded | Reconciliation, statements |
 | `cardtransaction.create` | Card authorization/settlement | Real-time spend notifications |
-| `card.create` | Card issued | Activate the card in your UI |
+| `card.createvirtual` | Virtual card created | Show the new card in your UI |
 | `card.update` | Card status/limits change | Reflect lock/unlock, limit changes |
 | `wallet.create` | Wallet opened | Provision an account for the user |
 | `user.create` | User created | Onboarding flows |

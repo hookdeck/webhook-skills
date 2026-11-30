@@ -62,8 +62,8 @@ Point your Recurly endpoint URL at the tunnel URL the CLI prints.
 3. The `recurly-signature` header is verified with HMAC-SHA256 over
    `` `${timestamp}.${rawBody}` `` (accepting any of multiple signatures during a
    24h key rotation). Verification lives in `app/webhooks/recurly/verify.ts`.
-4. Only after verification is the JSON parsed and dispatched by notification type
-   (the single top-level key).
+4. Only after verification is the JSON parsed and dispatched on
+   `object_type` + `event_type` (for example `subscription.created`).
 
 The route sets `runtime = 'nodejs'` because it uses `node:crypto`.
 
@@ -79,5 +79,5 @@ npm install recurly
 ```typescript
 import { Client } from 'recurly';
 const client = new Client(process.env.RECURLY_API_KEY!);
-const sub = await client.getSubscription('uuid-' + data.subscription.uuid);
+const sub = await client.getSubscription('uuid-' + notification.uuid);
 ```

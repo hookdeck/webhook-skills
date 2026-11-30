@@ -50,23 +50,23 @@ export async function POST(request: NextRequest) {
   switch (`${object_type}:${aspect_type}`) {
     case 'activity:create':
       console.log(`Activity created: ${object_id} (athlete ${owner_id})`);
-      // TODO: fetch the activity from the Strava REST API using object_id.
+      // Your code: fetch the activity from the Strava REST API using object_id.
       break;
 
     case 'activity:update':
       console.log(`Activity updated: ${object_id}`, updates);
-      // TODO: re-sync cached activity metadata (title/type/private).
+      // Your code: re-sync cached activity metadata (title/type/private).
       break;
 
     case 'activity:delete':
       console.log(`Activity deleted: ${object_id}`);
-      // TODO: remove the activity from your store.
+      // Your code: remove the activity from your store.
       break;
 
     case 'athlete:update':
       if (updates && updates.authorized === 'false') {
         console.log(`Athlete ${owner_id} deauthorized the app`);
-        // TODO: revoke tokens and stop syncing this athlete.
+        // Your code: revoke tokens and stop syncing this athlete.
       } else {
         console.log(`Athlete ${owner_id} updated`, updates);
       }

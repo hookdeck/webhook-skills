@@ -11,13 +11,14 @@ notes: >
   webhook registration — digest the raw body with no leading/trailing whitespace, NOT re-serialized
   JSON. This is NOT Standard Webhooks and has no timestamp in the signed content. Compare
   timing-safe and reject with 400. Event names are UPPER_SNAKE_CASE in the payload `type` field;
-  the unique event id is the `id` field. ~35 event types (many with _ADDED/_UPDATED variants):
+  the unique event id is the `id` field. 39 event types (many with _ADDED/_UPDATED variants):
   USER_CREATED, TASK_STARTED, TASK_FINISHED, ACCOUNT_CREATED, ACCOUNT_CONNECTED,
   ACCOUNT_DISCONNECTED, ACCOUNT_FAILED, ACCOUNT_SYNC_TASK_FINISHED, ARCHIVE_STARTED/ANALYZED/
   REVOKED/FAILED, INVITE_INVITED, INVITE_LINKED, IDENTITY_ADDED, RATING_ADDED, TRANSACTIONS_ADDED,
   DOCUMENTS_ADDED/UPDATED, EMPLOYMENTS_ADDED/UPDATED, INCOMES_ADDED/UPDATED, EINCOMES_ADDED/UPDATED,
   CONTRIBUTIONS_ADDED/UPDATED, LIABILITIES_ADDED/UPDATED, INSIGHT_ADDED, LINK_ADDED, RECORD_CREATED,
-  RECORD_COMPLETED, VERIFICATION_STARTED/COMPLETED. ALL_EVENTS subscribes to everything. Delivery
+  RECORD_COMPLETED, VERIFICATION_STARTED/COMPLETED, SHIELD_SESSION_PROFILING_STARTED/FINISHED, and
+  USER_SESSION_COMPLETED/RESET (Create Webhook enum only). ALL_EVENTS subscribes to everything. Delivery
   is at-least-once: non-2xx retried up to 2 times a few dozen seconds apart — dedupe on the event
   `id`. Optional includePayload flag inlines full data (max 300 list items) for TASK_FINISHED /
   ACCOUNT_SYNC_TASK_FINISHED. Webhooks created via portal.getsmileapi.com/webhooks or POST

@@ -35,7 +35,11 @@ Webhook endpoints are configured per channel:
 4. Click **Add endpoint**.
 5. Enter your handler URL and select the events you want to receive
    (e.g. `card_gate.order.updated`, `subscription.updated.v2`).
-6. Confirm to activate the endpoint. You can edit the URL and event selection later.
+6. Click **Add**. The endpoint is created active; you can edit, deactivate or
+   delete it from the same page.
+
+You can also manage v1 endpoints with the API (`POST`, `GET`, `PATCH` and `DELETE`
+on `/webhooks/endpoints`). Two identical URLs can't be configured for one channel.
 
 ## Delivery & Retries
 
@@ -45,12 +49,28 @@ Webhook endpoints are configured per channel:
 - Retried deliveries reuse the same `solidgate-event-id`, so deduplicate on that
   header to stay idempotent.
 
-## Test Mode vs Live Mode
+## Channels and Keys
 
-Solidgate provides separate test and live channels, each with their own webhook
-keys. Use your **test channel** credentials while integrating, then switch to the
-live channel keys for production. Because keys differ per environment, keep
-`SOLIDGATE_WEBHOOK_PUBLIC_KEY` / `SOLIDGATE_WEBHOOK_SECRET_KEY` environment-specific.
+Endpoints are identified by a URL and a channel, and keys are shown on each
+channel's details page in the Hub. Use the webhook keys from the same channel as
+the endpoint, and keep `SOLIDGATE_WEBHOOK_PUBLIC_KEY` /
+`SOLIDGATE_WEBHOOK_SECRET_KEY` specific to each environment.
+
+To rotate, get a new webhook key pair from the Hub. Solidgate documents no overlap
+period for v1 keys, so update your environment as soon as you rotate.
+
+## Debugging Deliveries
+
+**Developers → Webhook log** (API v1) records every delivery attempt with its
+attempt number, the body sent, and your endpoint's status, response time and
+response body. Filter by event, status, URL, event ID or notification ID.
+
+## Webhooks v2
+
+Billing 2.0 and other API v2 events use **Webhooks v2**, configured under
+**Developers** with the API version switched to **API v2**. A v2 endpoint starts
+inactive, has a single endpoint secret (`wsec_`) instead of a key pair, and signs
+with a different scheme. This skill covers v1.
 
 ## Local Testing
 

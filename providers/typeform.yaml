@@ -8,14 +8,16 @@ notes: >
   secret)). Note base64 encoding (not hex) — a common gotcha; verification requires the
   raw, unparsed request body. Secret is set per-webhook via the UI (form Connect >
   Webhooks > Edit > Add a Secret) or the Webhooks API (PUT
-  /forms/{form_id}/webhooks/{tag} with url, enabled, secret, verify_ssl, event_types).
+  /forms/{form_id}/webhooks/{tag} with url, enabled, secret, event_types; verify_ssl
+  is read-only since May 2026).
   Does NOT follow the Standard Webhooks spec. Payload has event_type, event_id, and a
   form_response object with an answers array (unanswered/logic-skipped fields omitted).
   Retries: 410/404 disables immediately; 429/408/503/423 retried every 2-3 min for 10
   hours; other failures retried ~5 times with growing intervals; auto-disabled at 100%
   failure rate over 24h. Endpoint must be https (no self-signed certs).
-  form_response_partial requires the partial-submit-points form feature (may be
-  plan-gated).
+  form_response_partial is an event_types subscription key (needs a form that
+  collects partial responses; adds partials to completed responses). The event_type a
+  partial delivery carries is not documented, so handlers don't switch on it.
 testScenario:
   events:
     - form_response

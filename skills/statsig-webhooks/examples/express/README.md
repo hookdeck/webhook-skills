@@ -33,12 +33,13 @@ Server runs on http://localhost:3000
 
 ### Using Hookdeck CLI
 
-```bash
-# Forward Statsig events to your local server (no account needed)
-npx hookdeck-cli listen 3000 statsig --path /webhooks/statsig
-```
+Create a source of the **Statsig** type in the Hookdeck dashboard (it answers
+Statsig's URL verification request), paste its URL into the Generic Webhook
+integration in Statsig, then forward the source to your local server:
 
-Paste the Hookdeck URL into the **destination URL** field of the Generic Webhook integration in Statsig.
+```bash
+npx hookdeck-cli listen 3000 <your-statsig-source-name> --path /webhooks/statsig
+```
 
 ### Trigger Test Events
 

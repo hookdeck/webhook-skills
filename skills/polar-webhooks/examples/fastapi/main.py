@@ -25,9 +25,12 @@ async def polar_webhook(request: Request):
     payload = await request.body()
 
     try:
-        # validate_event verifies the Standard Webhooks signature AND parses the
-        # payload into a typed event. Pass the secret as-is. `request.headers`
-        # carries webhook-id / webhook-timestamp / webhook-signature.
+        # validate_event verifies the signature AND parses the payload into a
+        # typed event. Pass the endpoint's whsec_ secret as-is: polar-sdk 1.x
+        # tries both of Polar's signing keys (Standard Webhooks for secrets
+        # generated on or after 8 September 2026, Polar's original scheme for
+        # older ones). `request.headers` carries webhook-id / webhook-timestamp /
+        # webhook-signature.
         event = validate_event(payload, dict(request.headers), webhook_secret)
     except PolarWebhookVerificationError:
         # Signature check failed -> the request is not from Polar. Reject it.
@@ -36,7 +39,7 @@ async def polar_webhook(request: Request):
         # Signature was valid, but the event type is newer than this SDK version
         # (the SDK documents this as safe to ignore). The event IS authentic, so
         # acknowledge it with a 2xx — an error would make Polar retry and, after 10
-        # consecutive failures, auto-disable the endpoint.
+        # consecutive failed events, disable the endpoint.
         print(f"Received a valid webhook with an unknown type: {exc}")
         return Response(content="Accepted", status_code=202)
     except PolarWebhookError:
@@ -47,35 +50,35 @@ async def polar_webhook(request: Request):
     # (an Order, Subscription, Customer, etc.).
     if event.type == "checkout.updated":
         print(f"Checkout updated: {event.data.id}")
-        # TODO: track conversion, react to a confirmed checkout
+        # Your code: track conversion, react to a confirmed checkout
 
     elif event.type == "order.created":
         print(f"Order created: {event.data.id}")
-        # TODO: record the order (check event.data.billing_reason)
+        # Your code: record the order (check event.data.billing_reason)
 
     elif event.type == "order.paid":
         print(f"Order paid: {event.data.id}")
-        # TODO: fulfill the purchase, grant access, send a receipt
+        # Your code: fulfill the purchase, grant access, send a receipt
 
     elif event.type == "order.refunded":
         print(f"Order refunded: {event.data.id}")
-        # TODO: reverse fulfillment, update accounting
+        # Your code: reverse fulfillment, update accounting
 
     elif event.type == "subscription.created":
         print(f"Subscription created: {event.data.id}")
-        # TODO: provision access, send a welcome email
+        # Your code: provision access, send a welcome email
 
     elif event.type == "subscription.canceled":
         print(f"Subscription canceled (cancels at period end): {event.data.id}")
-        # TODO: schedule retention, mark pending cancellation
+        # Your code: schedule retention, mark pending cancellation
 
     elif event.type == "subscription.revoked":
         print(f"Subscription revoked: {event.data.id}")
-        # TODO: revoke access to paid features
+        # Your code: revoke access to paid features
 
     elif event.type == "customer.state_changed":
         print(f"Customer state changed: {event.data.id}")
-        # TODO: sync entitlements from the customer state
+        # Your code: sync entitlements from the customer state
 
     else:
         print(f"Unhandled event type: {event.type}")

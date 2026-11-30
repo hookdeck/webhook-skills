@@ -1,10 +1,10 @@
 # How to Verify ShipStation Webhooks
 
-## Why There Is No Signature (V1)
+## Why There Is No Signature to Check (V1)
 
-The ShipStation **V1 API** (`ssapi.shipstation.com`) — the source this skill targets — does **not**
-sign webhook deliveries. There is **no HMAC, no signing secret, and no signature header**. So there
-is nothing to verify cryptographically.
+ShipStation's **V1 API** docs (`ssapi.shipstation.com`), the API this skill's handlers target, describe
+**no HMAC, no signing secret and no signature header** for webhook deliveries. So there is nothing
+documented to verify cryptographically.
 
 Instead, V1's trust model has two parts:
 
@@ -60,9 +60,8 @@ def verify_token(provided: str | None, expected: str | None) -> bool:
 
 ### 2. Authenticated resource fetch (with SSRF guard)
 
-> **Note:** `resource_url` hosts are reportedly numbered (`ssapi1.shipstation.com`, `ssapi2.shipstation.com`,
-> …), so the SSRF guard must match a **pattern**, not a fixed hostname — a strict `=== 'ssapi.shipstation.com'`
-> check rejects real deliveries.
+> **Note:** the SSRF guard below matches `ssapi.shipstation.com` and also allows a numbered
+> `ssapi<N>.shipstation.com` variant.
 
 **Node.js**
 
@@ -109,7 +108,7 @@ async def fetch_resource(resource_url: str, key: str, secret: str):
 
 ## Common Gotchas
 
-- **Do not expect a signature header.** V1 has none. Any code looking for `X-…-Signature` on a V1
+- **Do not expect a signature header.** The V1 docs describe none. Any code looking for `X-…-Signature` on a V1
   webhook is wrong — you're either on V2 (see below) or reading stale docs.
 - **Keep the endpoint URL (and its token) secret.** It is the only thing gating who can POST to you.
   Serve the endpoint over HTTPS so the token isn't exposed in transit.
@@ -131,16 +130,21 @@ async def fetch_resource(resource_url: str, key: str, secret: str):
 | Fetch intermittently fails with 429 | Exceeded 40 req/min per key | Back off using `X-Rate-Limit-Reset`; batch/queue fetches |
 | Body has no order data | Working as intended — V1 payloads are thin | Fetch `resource_url` for the data |
 
-## ShipStation API V2 (ShipEngine) — RSA-SHA256
+## ShipStation API v2 and ShipStation API (formerly ShipEngine): RSA-SHA256
 
-If you are on the newer **V2 API** (`api.shipstation.com/v2`, docs.shipstation.com), deliveries **are**
-signed with RSA-SHA256. Verify these headers instead:
+ShipStation's newer APIs sign every webhook with RSA-SHA256. Per ShipStation's
+[Webhook Validation guide](https://docs.shipstation.com/apis/docs/guides/webhooks-validation):
 
-- `x-shipengine-rsa-sha256-key-id` — key id to resolve against the JWKS
-- `x-shipengine-rsa-sha256-signature` — the RSA-SHA256 signature over the payload
-- `x-shipengine-timestamp` — delivery timestamp (reject stale)
+1. Read `x-shipengine-rsa-sha256-key-id`, `x-shipengine-rsa-sha256-signature` and
+   `x-shipengine-timestamp`. ShipStation suggests a 404 when they're missing.
+2. Check the timestamp is recent. ShipStation suggests rejecting one more than 5 minutes from now with a
+   400, allowing for clock skew.
+3. Keep the raw, unparsed body.
+4. Fetch the JWKS at `https://api.shipengine.com/jwks` and take the key whose `kid` matches the key-id
+   header. Cache it, and refetch when a delivery names a `kid` you don't have.
+5. Build `{timestamp}.{raw body}` (the timestamp header value, a literal dot, the body) and RSA-SHA256
+   verify the base64 signature with that key. ShipStation suggests a 401 when it fails.
 
-Fetch the public keys from the JWKS at `https://api.shipengine.com/jwks`, select the key by `key-id`,
-and verify the RSA-SHA256 signature over the raw body. ShipEngine gives a **10-second ack window** and
-retries roughly **2× ~30 minutes apart**. This skill targets V1; V2 is a different product with
-different events (`batch`, `track`, `rate`, `report_complete`, …).
+ShipStation allows **10 seconds** for a 2xx, then makes at most **two more attempts**, typically 30 minutes
+apart. Their resource types differ from V1's: `*_V2` names (`TRACK_EVENT_V2`, `LABEL_CREATED_V2`, ...)
+for v2 and `API_*` names (`API_TRACK`, `API_BATCH`, ...) for ShipStation API.

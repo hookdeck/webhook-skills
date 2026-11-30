@@ -57,47 +57,47 @@ async def shopline_webhook(request: Request):
     # Handle the event based on topic
     if topic == "orders/create":
         print(f"New order: {payload.get('id')}")
-        # TODO: Process new order, sync to fulfillment, etc.
+        # Your code: Process new order, sync to fulfillment, etc.
 
-    elif topic == "orders/update":
+    elif topic == "orders/updated":
         print(f"Order updated: {payload.get('id')}")
-        # TODO: Update order status, sync changes, etc.
+        # Your code: Update order status, sync changes, etc.
 
     elif topic == "orders/paid":
         print(f"Order paid: {payload.get('id')}")
-        # TODO: Trigger fulfillment, record payment, etc.
+        # Your code: Trigger fulfillment, record payment, etc.
 
     elif topic == "orders/cancelled":
         print(f"Order cancelled: {payload.get('id')}")
-        # TODO: Refund processing, inventory adjustment, etc.
+        # Your code: Refund processing, inventory adjustment, etc.
 
     elif topic == "products/create":
         print(f"New product: {payload.get('id')}")
-        # TODO: Sync to external catalog, etc.
+        # Your code: Sync to external catalog, etc.
 
     elif topic == "products/update":
         print(f"Product updated: {payload.get('id')}")
-        # TODO: Update external listings, etc.
+        # Your code: Update external listings, etc.
 
     elif topic == "products/delete":
         print(f"Product deleted: {payload.get('id')}")
-        # TODO: Remove from external catalog, etc.
+        # Your code: Remove from external catalog, etc.
 
     elif topic == "collect/create":
         print(f"Product added to collection: {payload.get('id')}")
-        # TODO: Re-sync merchandising / category feeds, etc.
+        # Your code: Re-sync merchandising / category feeds, etc.
 
     elif topic == "collect/delete":
         print(f"Product removed from collection: {payload.get('id')}")
-        # TODO: Re-sync merchandising / category feeds, etc.
+        # Your code: Re-sync merchandising / category feeds, etc.
 
     elif topic == "customers/create":
         print(f"New customer: {payload.get('id')}")
-        # TODO: Welcome email, CRM sync, etc.
+        # Your code: Welcome email, CRM sync, etc.
 
-    elif topic == "app/uninstalled":
-        print(f"App uninstalled from shop: {shop}")
-        # TODO: Cleanup shop data, etc.
+    elif topic == "apps/installed_uninstalled":
+        print(f"App installed or uninstalled on shop: {shop}")
+        # Your code: Cleanup shop data, etc.
 
     else:
         print(f"Unhandled topic: {topic}")

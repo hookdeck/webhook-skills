@@ -119,5 +119,5 @@ def verify_revolut_signature(raw_body: bytes, timestamp: str, signature_header: 
   make sure you accept any of the comma-separated signatures during the overlap.
 - **Wrong environment:** A sandbox signing secret cannot verify production
   traffic (and vice versa). Confirm the secret matches the host.
-- **Stale-timestamp rejections:** Check your server clock (NTP). The tolerance is
-  5 minutes against UTC.
+- **Stale-timestamp rejections:** Check your server clock (NTP). Revolut's official
+  example server rejects timestamps more than 5 minutes old.

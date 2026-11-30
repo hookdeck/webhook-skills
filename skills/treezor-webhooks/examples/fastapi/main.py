@@ -58,7 +58,7 @@ async def treezor_webhook(request: Request):
         event.get("object_payload_signature"),
         TREEZOR_WEBHOOK_SECRET,
     ):
-        raise HTTPException(status_code=400, detail="Invalid signature")
+        raise HTTPException(status_code=500, detail="Invalid signature")
 
     # Deliveries can be duplicated and arrive out of order.
     # Dedupe on webhook_id and compare webhook_created_at in real handlers.
@@ -73,43 +73,43 @@ async def treezor_webhook(request: Request):
 
     if event_name == "payin.create":
         print(f"Pay-in created: {object_id}")
-        # TODO: credit wallet, notify user
+        # Your code: credit wallet, notify user
     elif event_name == "payin.update":
         print(f"Pay-in updated: {object_id}")
-        # TODO: track settlement/refund state
+        # Your code: track settlement/refund state
     elif event_name == "payout.create":
         print(f"Payout created: {object_id}")
-        # TODO: confirm withdrawal initiated
+        # Your code: confirm withdrawal initiated
     elif event_name == "payout.update":
         print(f"Payout updated: {object_id}")
-        # TODO: track execution/rejection
+        # Your code: track execution/rejection
     elif event_name == "transfer.create":
         print(f"Transfer created: {object_id}")
-        # TODO: update balances
+        # Your code: update balances
     elif event_name == "transaction.create":
         print(f"Transaction created: {object_id}")
-        # TODO: reconciliation, statements
+        # Your code: reconciliation, statements
     elif event_name == "cardtransaction.create":
         print(f"Card transaction: {object_id}")
-        # TODO: real-time spend notification
-    elif event_name == "card.create":
-        print(f"Card issued: {object_id}")
-        # TODO: activate card in UI
+        # Your code: real-time spend notification
+    elif event_name == "card.createvirtual":
+        print(f"Virtual card created: {object_id}")
+        # Your code: activate card in UI
     elif event_name == "card.update":
         print(f"Card updated: {object_id}")
-        # TODO: reflect lock/unlock, limit changes
+        # Your code: reflect lock/unlock, limit changes
     elif event_name == "wallet.create":
         print(f"Wallet created: {object_id}")
-        # TODO: provision account for user
+        # Your code: provision account for user
     elif event_name == "user.create":
         print(f"User created: {object_id}")
-        # TODO: onboarding flow
+        # Your code: onboarding flow
     elif event_name == "user.update":
         print(f"User updated: {object_id}")
-        # TODO: sync profile changes
+        # Your code: sync profile changes
     elif event_name == "user.kycreview":
         print(f"KYC review: {object_id}")
-        # TODO: gate features on KYC level
+        # Your code: gate features on KYC level
     else:
         print(f"Unhandled event: {event_name}")
 

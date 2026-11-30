@@ -31,19 +31,16 @@ Server runs on http://localhost:3000
 
 ## Test with Hookdeck CLI
 
-1. Install Hookdeck CLI:
-   ```bash
-   ```
-
-2. Forward webhooks to your local server:
+1. Forward webhooks to your local server (no account needed):
    ```bash
    npx hookdeck-cli listen 3000 replicate --path /webhooks/replicate
    ```
 
-3. Use the provided Hookdeck URL when creating Replicate predictions:
+2. Use the provided Hookdeck URL when creating Replicate predictions:
    ```javascript
-   const prediction = await replicate.run("model/version", {
-     input: { /* ... */ },
+   const prediction = await replicate.predictions.create({
+     version: "d55b9f2d...",
+     input: { prompt: "call me later maybe" },
      webhook: "https://your-url.hookdeck.com",
      webhook_events_filter: ["start", "completed"]
    });

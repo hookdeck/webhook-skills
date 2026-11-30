@@ -65,37 +65,37 @@ export async function POST(request: NextRequest) {
   switch (eventType) {
     case 'card_gate.order.updated':
       console.log('Card order updated:', payload.order?.order_id, payload.order?.status);
-      // TODO: fulfil order, reconcile payment, send receipt
+      // Your code: fulfil order, reconcile payment, send receipt
       break;
 
     case 'card_gate.chargeback.received':
       console.log('Chargeback received:', payload.order?.order_id);
-      // TODO: revoke access, update accounting, open dispute workflow
+      // Your code: revoke access, update accounting, open dispute workflow
       break;
 
     case 'card_gate.fraud_alert.received':
       console.log('Fraud alert received:', payload.order?.order_id);
-      // TODO: flag customer, pre-empt chargeback
+      // Your code: flag customer, pre-empt chargeback
       break;
 
     case 'card_gate.prevention_alert.received':
       console.log('Prevention alert received:', payload.order?.order_id);
-      // TODO: auto-refund to avoid a chargeback
+      // Your code: auto-refund to avoid a chargeback
       break;
 
     case 'subscription.updated.v2':
       console.log('Subscription updated:', payload.subscription?.id, payload.subscription?.status);
-      // TODO: grant/revoke entitlements, run dunning
+      // Your code: grant/revoke entitlements, run dunning
       break;
 
     case 'alt_gate.order.updated':
       console.log('APM order updated:', payload.order?.order_id, payload.order?.status);
-      // TODO: fulfil APM order, reconcile
+      // Your code: fulfil APM order, reconcile
       break;
 
     case 'alt_gate.paypal_dispute.received':
       console.log('PayPal dispute received:', payload.order?.order_id);
-      // TODO: handle PayPal dispute
+      // Your code: handle PayPal dispute
       break;
 
     default:

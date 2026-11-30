@@ -52,7 +52,7 @@ async function validateRequestToken(token, secretKey) {
     signal: AbortSignal.timeout(5000),
   }).catch(() => null);                    // network error/timeout -> fail closed
   return res?.status === 200;              // 404 = unknown/expired/already validated
-}                                          // 401 = secret key missing/wrong (per Snipcart support)
+}                                          // anything else: not documented, so reject
 ```
 
 Only after a 200 should you `JSON.parse` the raw body and dispatch. Respond

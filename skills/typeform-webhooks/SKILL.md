@@ -73,25 +73,28 @@ def verify_typeform_signature(raw_body: bytes, signature_header: str, secret: st
 | Event Type | Triggered When | Common Use Cases |
 |------------|----------------|------------------|
 | `form_response` | A respondent completes and submits a form | CRM sync, notifications, lead capture, fulfillment |
-| `form_response_partial` | A respondent submits partial answers (requires the partial submit points form feature) | Abandoned-form follow-up, drop-off analytics |
+| `form_response_partial` | A respondent passes a Partial Submit Point (or stops, with "Collect answers after every question") | Abandoned-form follow-up, drop-off analytics |
 
-`form_response_partial` requires the partial-submit-points feature enabled on the
-form and may be plan-gated. The payload shape matches `form_response`.
+`form_response_partial` is a key in the webhook's `event_types` setting (the
+"Completed and Partial responses" trigger in the UI). Turning it on adds partial
+responses to completed ones; a webhook can't send partial responses alone. Typeform's
+docs don't print the `event_type` a partial delivery carries, so log it from your
+first partial delivery before routing on it.
 
 ## Payload Structure
 
 ```json
 {
-  "event_id": "01F...",
+  "event_id": "LtWXD3crgy",
   "event_type": "form_response",
   "form_response": {
     "form_id": "lT4Z3j",
     "token": "a3a12ec67a1365927098a606107fac15",
-    "landed_at": "2026-07-22T14:00:00Z",
-    "submitted_at": "2026-07-22T14:05:00Z",
-    "definition": { "id": "lT4Z3j", "title": "...", "fields": [ ] },
+    "landed_at": "2018-01-18T18:07:02Z",
+    "submitted_at": "2018-01-18T18:17:02Z",
+    "definition": { "id": "lT4Z3j", "title": "Webhooks example", "fields": [] },
     "answers": [
-      { "type": "email", "email": "user@example.com", "field": { "id": "abc", "type": "email" } }
+      { "type": "email", "email": "user1@example.com", "field": { "id": "SMEUb7VJz92Q", "type": "email" } }
     ]
   }
 }
@@ -133,7 +136,7 @@ When using this skill, add this comment at the top of generated files:
 We recommend installing the [webhook-handler-patterns](https://github.com/hookdeck/webhook-skills/tree/main/skills/webhook-handler-patterns) skill alongside this one for handler sequence, idempotency, error handling, and retry logic. Key references (open on GitHub):
 
 - [Handler sequence](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/handler-sequence.md) — Verify first, parse second, handle idempotently third
-- [Idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md) — Prevent duplicate processing (dedupe on `event_id`)
+- [Idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md) — Prevent duplicate processing (Typeform points to `form_response.token` for spotting re-sent entries)
 - [Error handling](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/error-handling.md) — Return codes, logging, dead letter queues
 - [Retry logic](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/retry-logic.md) — Provider retry schedules, backoff patterns
 

@@ -3,8 +3,10 @@
 Next.js App Router example for receiving Retell AI webhooks with signature
 verification.
 
-Retell's Node SDK has no webhook verify helper, so this example verifies the
-`X-Retell-Signature` header manually with Node's built-in `crypto` module. App
+Current versions of Retell's Node SDK (`retell-sdk` 6.x) export an async
+`Retell.verify(body, apiKey, signature)`. This example verifies the
+`X-Retell-Signature` header with Node's built-in `crypto` module instead, using
+the same algorithm, so it has no SDK dependency. App
 Router route handlers don't pre-parse the body, so `await request.text()` gives
 you the raw body needed for verification.
 

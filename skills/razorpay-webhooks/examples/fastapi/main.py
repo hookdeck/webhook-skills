@@ -18,9 +18,10 @@ razorpay_secret = os.environ.get("RAZORPAY_WEBHOOK_SECRET", "")
 def verify_razorpay_webhook(raw_body: bytes, signature_header: str, secret: str) -> bool:
     """Verify a Razorpay webhook signature.
 
-    Razorpay has no Python SDK helper for webhooks, so we verify manually:
     HMAC-SHA256 (hex) over the RAW request body, keyed with the webhook secret,
     compared against the X-Razorpay-Signature header using a timing-safe compare.
+    (The razorpay Python SDK's client.utility.verify_webhook_signature does the
+    same check but needs API keys for the client and raises on a mismatch.)
     """
     if not signature_header:
         return False
@@ -54,32 +55,32 @@ async def razorpay_webhook(request: Request):
     if event == "payment.authorized":
         payment = payload["payload"]["payment"]["entity"]
         print(f"Payment authorized: {payment['id']} ({payment['amount']} {payment['currency']})")
-        # TODO: Capture the payment or hold for review.
+        # Your code: Capture the payment or hold for review.
 
     elif event == "payment.captured":
         payment = payload["payload"]["payment"]["entity"]
         print(f"Payment captured: {payment['id']} ({payment['amount']} {payment['currency']})")
-        # TODO: Fulfil the order, grant access, send a receipt.
+        # Your code: Fulfil the order, grant access, send a receipt.
 
     elif event == "payment.failed":
         payment = payload["payload"]["payment"]["entity"]
         print(f"Payment failed: {payment['id']} ({payment.get('error_description', 'unknown error')})")
-        # TODO: Notify the customer, offer a retry.
+        # Your code: Notify the customer, offer a retry.
 
     elif event == "order.paid":
         order = payload["payload"]["order"]["entity"]
         print(f"Order paid: {order['id']} (amount_paid: {order['amount_paid']})")
-        # TODO: Mark the order complete, start fulfilment.
+        # Your code: Mark the order complete, start fulfilment.
 
     elif event == "refund.processed":
         refund = payload["payload"]["refund"]["entity"]
         print(f"Refund processed: {refund['id']} for payment {refund['payment_id']}")
-        # TODO: Update your ledger, notify the customer.
+        # Your code: Update your ledger, notify the customer.
 
     elif event == "subscription.charged":
         subscription = payload["payload"]["subscription"]["entity"]
         print(f"Subscription charged: {subscription['id']}")
-        # TODO: Extend access, issue an invoice.
+        # Your code: Extend access, issue an invoice.
 
     else:
         print(f"Unhandled event: {event}")

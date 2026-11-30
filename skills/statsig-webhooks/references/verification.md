@@ -8,7 +8,7 @@ integration's **signing secret**. This is the same Slack/Stripe-style scheme —
 
 | Header | Value |
 |--------|-------|
-| `X-Statsig-Request-Timestamp` | Unix epoch in **milliseconds**, e.g. `1671672194836` |
+| `X-Statsig-Request-Timestamp` | Request time; Statsig's example uses a 13-digit millisecond value, `1671672194836` |
 | `X-Statsig-Signature` | `v0=<hex>` — the version prefix is part of the value |
 
 The string that gets signed is the literal concatenation:
@@ -44,8 +44,8 @@ as shown below.
 4. Compute `v0=` + HMAC-SHA256(signing_secret, basestring).hex().
 5. Compare to `X-Statsig-Signature` with a **timing-safe** comparison.
 
-> **The timestamp is in milliseconds.** `X-Statsig-Request-Timestamp` is a
-> 13-digit millisecond epoch. Compare it against `Date.now()` (JS) or
+> **The timestamp is in milliseconds.** Statsig's example
+> `X-Statsig-Request-Timestamp` is a 13-digit millisecond epoch. Compare it against `Date.now()` (JS) or
 > `time.time() * 1000` (Python) — not against seconds.
 
 ## Implementation
@@ -112,8 +112,8 @@ def verify_statsig_request(raw_body: bytes, signature_header: str, timestamp_hea
 
 ## URL Validation Handshake
 
-Before any signed delivery arrives, Statsig validates the endpoint. When the
-Generic Webhook integration is saved, Statsig POSTs:
+Statsig's public docs don't describe this request, but when the Generic
+Webhook integration is saved, Statsig has been seen to POST:
 
 ```json
 { "data": { "event": "url_verification", "verification_code": "abc123" } }
@@ -125,10 +125,8 @@ The endpoint must respond `200` with a JSON body echoing the same value:
 { "verification_code": "abc123" }
 ```
 
-If the handshake is not answered, the webhook silently never registers: no
-events are delivered and nothing appears in any delivery log. Answer it before
-enforcing signature verification — the responder only echoes a value the caller
-supplied, so it is safe to serve unauthenticated.
+Answer it before enforcing signature verification: the responder only echoes
+a value the caller supplied, so it is safe to serve unauthenticated.
 
 ## Common Gotchas
 
@@ -156,6 +154,6 @@ supplied, so it is safe to serve unauthenticated.
 | All signatures fail, including from real Statsig | Body is being parsed/re-stringified before signing. Use the raw `Buffer`/`bytes`. |
 | Every request rejected as stale/future | Timestamp treated as seconds instead of milliseconds in the replay check. |
 | Off-by-one mismatch | Forgot the `v0=` prefix on the computed signature. |
-| Tests fail with "Cannot read property of undefined" | Header lookup is case-sensitive in your framework. Statsig sends lowercase over HTTP/2. |
-| Works in dev, fails in production | Production uses a different signing secret. Each integration has its own. |
-| No requests ever arrive, nothing in any log | The `url_verification` handshake was not answered when the integration was saved, so the webhook never registered. Add the responder and re-save. |
+| Tests fail with "Cannot read property of undefined" | Header lookup is case-sensitive in your framework. Read headers in lowercase. |
+| Works in dev, fails in production | The secret doesn't match the one on that project's Webhook integration card. |
+| No requests ever arrive | Check the integration's **Debug** tool for the requests Statsig made. If the `url_verification` request wasn't answered, add the responder and save the integration again. |

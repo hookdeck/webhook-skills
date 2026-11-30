@@ -89,16 +89,18 @@ async def statsig_webhook(request: Request):
     for item in items:
         meta = item.get("metadata") or {}
 
-        if meta.get("action"):
+        event_name = item.get("eventName") or ""
+        if event_name == "statsig::config_change":
             # Config change — metadata: type / name / description / action
-            print(f"Config change: {meta.get('type')} \"{meta.get('name')}\" was {meta.get('action')}")
-            # TODO: sync config state, audit log, notify a channel
+            print(f"Config change: {meta.get('type')} \"{meta.get('name')}\" {meta.get('action') or 'changed'}")
+            # Your code: sync config state, audit log, notify a channel
+        elif event_name.startswith("statsig::") and event_name.endswith("_exposure"):
+            # Exposure: statsig::gate_exposure, statsig::config_exposure, statsig::experiment_exposure
+            print(f"Exposure event: {event_name} (user: {item.get('userID')})")
+            # Your code: analytics, monitoring
         else:
-            # Exposure event
-            user = item.get("user") or {}
-            user_id = user.get("userID") if isinstance(user, dict) else user
-            print(f"Exposure event: {item.get('eventName')} (user: {user_id})")
-            # TODO: analytics, monitoring
+            # Custom event logged through the SDK or HTTP API, under its own name
+            print(f"Custom event: {event_name}")
 
     # Acknowledge quickly; process heavy work asynchronously
     return PlainTextResponse("OK", status_code=200)

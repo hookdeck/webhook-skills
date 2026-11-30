@@ -67,8 +67,8 @@ full order. Fetch the order from the Merchant API when you need details.
 
 The table above covers the order and payment events most integrations subscribe
 to. The complete set a webhook may be registered for is the `events` enum on the
-Merchant API's [Create a webhook](https://developer.revolut.com/docs/merchant/create-webhook)
-operation — 23 event types, grouped by the object whose status changed:
+Merchant API's [Create a webhook](https://developer.revolut.com/docs/api/merchant#create-webhook)
+operation — 26 event types, grouped by the object whose status changed:
 
 | Object | Event types |
 |--------|-------------|
@@ -77,10 +77,13 @@ operation — 23 event types, grouped by the object whose status changed:
 | `Subscription` | `SUBSCRIPTION_INITIATED`, `SUBSCRIPTION_FINISHED`, `SUBSCRIPTION_CANCELLED`, `SUBSCRIPTION_OVERDUE` |
 | `Payout` | `PAYOUT_INITIATED`, `PAYOUT_COMPLETED`, `PAYOUT_FAILED` |
 | `Dispute` | `DISPUTE_ACTION_REQUIRED`, `DISPUTE_UNDER_REVIEW`, `DISPUTE_WON`, `DISPUTE_LOST` |
+| `Disbursement` | `DISBURSEMENT_COMPLETED`, `DISBURSEMENT_DECLINED` |
+| `Disbursement refund` | `DISBURSEMENT_REFUND_COMPLETED` |
 
 Revolut documents these as names only — the reference does not describe each
-one's trigger, and the payload fields for the subscription, payout, and dispute
-families are not documented alongside the enum. Log the raw body for an event
+one's trigger. The Merchant API's OpenAPI spec gives one example payload per
+family: subscription events carry `subscription_id`, payout events `payout_id`,
+dispute events `dispute_id`, and disbursement events `id` and `reference`. Log the raw body for an event
 family before writing a handler against it, and keep a `default` branch so an
 unsubscribed or newly added type can't break the route.
 

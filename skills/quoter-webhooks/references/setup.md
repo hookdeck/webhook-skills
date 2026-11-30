@@ -10,7 +10,7 @@
 1. In Quoter, go to **Settings → Integrations**.
 2. Add / configure a webhook with the following:
    - **Target URL** — the endpoint that will receive the `POST` (e.g. `https://yourapp.com/webhooks/quoter`). The object type is not sent in the request, so append an object hint the handler can read, e.g. `https://yourapp.com/webhooks/quoter?object=quote`.
-   - **Applies To** — the object type this webhook fires for: **Quote**, **Person**, or **Payment**. Each URL handles one object type; add a separate webhook (with a matching `?object=` value) per object type you want to receive.
+   - **Applies To** — the object types this webhook fires for: **Quote**, **Person**, or **Payment**. The request doesn't say which type it carries, so select one type per webhook and add a separate webhook (with a matching `?object=` value) for each type you want to receive.
    - **Format** — **JSON** or **XML** for the `data` field. These examples assume **JSON**.
    - **Hash Key** — a shared secret used to compute the verification hash. **This field is optional in Quoter, but you should always set it** (see the security note below).
 
@@ -40,7 +40,7 @@ Quoter allows an **empty** hash key, which means webhooks are delivered with **n
 
 ## Test Mode vs Live Mode
 
-Quoter does not document a separate webhook test mode. To exercise your endpoint end to end, create or update a matching object (Quote, Person, or Payment) in Quoter and watch your endpoint receive the delivery.
+Quoter does not document a separate webhook test mode. To exercise your endpoint end to end, create or update a matching object (Quote, Person, or Payment) in Quoter and watch your endpoint receive the delivery. Then check **Settings → Integrations → Integration Requests Status**, which lists each attempt, shows the error for a failed one, and lets you retry it.
 
 ## Local Testing
 
