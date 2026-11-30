@@ -41,7 +41,8 @@ curl -X PATCH https://api.retellai.com/update-agent/{agent_id} \
   -d '{"webhook_url": "https://yourdomain.com/webhooks/retell"}'
 ```
 
-You can also filter which events an agent sends with the `webhook_events` field.
+You can also filter which events an agent sends with the `webhook_events` field,
+and change the 10-second default timeout with `webhook_timeout_ms`.
 
 ## Optional: IP Allowlist
 
@@ -54,11 +55,12 @@ traffic, allowlist:
 
 ## Test Your Webhook
 
-Retell doesn't have a "send test event" button — trigger a real call:
-
-1. Point your webhook at a local tunnel (see below).
-2. Place a test call to your agent (dashboard test call or the API).
-3. Watch `call_started` → `call_ended` → `call_analyzed` arrive in order.
+1. Point your webhook at a public URL (Retell refuses localhost and private IPs;
+   see below for a tunnel).
+2. In the agent's **Webhook settings**, press **Test** to send a sample request.
+   It's disabled when the URL uses dynamic variables only known during a call.
+3. Start a web call from the dashboard and watch `call_started`, `call_ended` and
+   `call_analyzed` arrive.
 
 ## Local Testing with Hookdeck
 

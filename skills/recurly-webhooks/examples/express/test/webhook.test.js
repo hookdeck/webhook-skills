@@ -23,11 +23,14 @@ function generateRecurlySignature(payload, secret, timestamp = '1659641851000') 
 describe('Recurly Webhook Endpoint', () => {
   const webhookSecret = process.env.RECURLY_WEBHOOK_SECRET;
 
+  // Recurly's documented "New subscription" JSON example.
   const newSubscriptionPayload = JSON.stringify({
-    new_subscription_notification: {
-      account: { account_code: '1', email: 'verena@example.com' },
-      subscription: { uuid: '8435b96eb70e5640a0eaf82d0e0d6d', state: 'active' },
-    },
+    id: 'ra8foq26o2dt',
+    object_type: 'subscription',
+    site_id: 'qc326l1hl8k9',
+    event_type: 'created',
+    event_time: '2022-07-26T22:01:56Z',
+    uuid: '63ab531e1d5b1d47eaf1ef44eeb853c3',
   });
 
   describe('POST /webhooks/recurly', () => {
@@ -55,12 +58,7 @@ describe('Recurly Webhook Endpoint', () => {
     it('should return 400 for a tampered payload', async () => {
       // Sign the original body, then send a modified one
       const signature = generateRecurlySignature(newSubscriptionPayload, webhookSecret);
-      const tampered = JSON.stringify({
-        new_subscription_notification: {
-          account: { account_code: '1', email: 'attacker@example.com' },
-          subscription: { uuid: 'tampered', state: 'active' },
-        },
-      });
+      const tampered = newSubscriptionPayload.replace('"created"', '"canceled"');
 
       const response = await request(app)
         .post('/webhooks/recurly')
@@ -103,19 +101,26 @@ describe('Recurly Webhook Endpoint', () => {
     });
 
     it('should handle different notification types', async () => {
-      const payloads = {
-        new_subscription_notification: { subscription: { uuid: 's1' } },
-        updated_subscription_notification: { subscription: { uuid: 's2' } },
-        canceled_subscription_notification: { subscription: { uuid: 's3' } },
-        expired_subscription_notification: { subscription: { uuid: 's4' } },
-        renewed_subscription_notification: { subscription: { uuid: 's5' } },
-        successful_payment_notification: { transaction: { uuid: 't1' } },
-        failed_payment_notification: { transaction: { uuid: 't2' } },
-        unknown_notification: { foo: 'bar' },
-      };
+      const events = [
+        ['subscription', 'created'],
+        ['subscription', 'updated'],
+        ['subscription', 'canceled'],
+        ['subscription', 'expired'],
+        ['subscription', 'renewed'],
+        ['payment', 'succeeded'],
+        ['payment', 'failed'],
+        ['gift_card', 'purchased'],
+      ];
 
-      for (const [type, inner] of Object.entries(payloads)) {
-        const body = JSON.stringify({ [type]: inner });
+      for (const [objectType, eventType] of events) {
+        const body = JSON.stringify({
+          id: 'ra8foq26o2dt',
+          object_type: objectType,
+          site_id: 'qc326l1hl8k9',
+          event_type: eventType,
+          event_time: '2022-07-26T22:01:56Z',
+          uuid: '63ab531e1d5b1d47eaf1ef44eeb853c3',
+        });
         const signature = generateRecurlySignature(body, webhookSecret);
 
         const response = await request(app)

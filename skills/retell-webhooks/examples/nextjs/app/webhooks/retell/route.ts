@@ -9,8 +9,8 @@ const FIVE_MINUTES_MS = 5 * 60 * 1000;
  *
  * Retell signs with HMAC-SHA256 using your Retell API key as the secret. The
  * X-Retell-Signature header is formatted "v={unix_ms_timestamp},d={hex_digest}"
- * where the digest is HMAC-SHA256 over (raw body + timestamp). The Retell Node
- * SDK has no verify helper, so we verify manually with crypto.
+ * where the digest is HMAC-SHA256 over (raw body + timestamp). retell-sdk 6.x also
+ * exports an async Retell.verify(); this example uses crypto with the same algorithm.
  */
 function verifyRetellSignature(
   rawBody: string,
@@ -65,7 +65,8 @@ export async function POST(request: NextRequest) {
   const id = call?.call_id || chat?.chat_id;
   console.log(`Received Retell webhook: ${event} (${id})`);
 
-  // Dedupe on `event` + call_id/chat_id here — Retell retries up to 3 times.
+  // Retell retries up to 3 times. Dedupe lifecycle events on `event` + call_id/chat_id;
+  // transfer events and transcript_updated repeat within a call, so key them differently.
 
   switch (event) {
     case 'call_started':

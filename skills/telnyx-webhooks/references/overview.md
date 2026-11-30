@@ -7,15 +7,16 @@ messaging (SMS/MMS), voice / Call Control, Verify, number orders, and more. When
 occurs, Telnyx makes an HTTP `POST` to the webhook URL you configured, with a JSON body
 describing the event.
 
-This skill focuses on **messaging webhooks**, but the signing scheme (Ed25519, described in
-[verification.md](verification.md)) is identical across all Telnyx products — only the
-`event_type` values and `payload` shape differ.
+This skill focuses on **messaging webhooks**. Telnyx products that document Ed25519 signing
+(messaging, Voice API, fax) share the scheme described in [verification.md](verification.md)
+and the account public key; only the `event_type` values and `payload` shape differ.
 
 Telnyx has two webhook API versions, configured per messaging profile / connection:
 
 - **v2 (recommended, signed)** — every request carries an Ed25519 signature in the
   `telnyx-signature-ed25519` and `telnyx-timestamp` headers. This skill targets v2.
-- **v1 (legacy, unsigned)** — no signature headers. Avoid for new integrations.
+- **v1 (legacy)** — an older payload format signed with HMAC-SHA256 in the
+  `X-Telnyx-Signature` header. This skill doesn't verify it; use v2 for new integrations.
 
 ## Common Event Types (Messaging)
 
@@ -71,9 +72,12 @@ Key fields:
 
 ## Delivery, Timeouts & Retries
 
-- Your endpoint must return a **2xx within 2000ms** or the delivery is considered failed.
-- Failed deliveries are retried with exponential backoff (up to ~6 attempts), then Telnyx
-  fails over to the configured **failover URL**.
+- Messaging endpoints must return a **2xx within 2 seconds** (API v2) or the attempt fails.
+- Telnyx makes up to 3 attempts per URL with exponential backoff, then tries the configured
+  **failover URL**. Telnyx's pages disagree on the total (6 on the webhooks page, 4 on the
+  receive-message tutorial).
+- Voice API retries `408`, `429` and `5xx` responses and not other `4xx`; its timeout is set per
+  connection with `webhook_timeout_secs`.
 - Because of retries, always process events **idempotently** using `data.id`.
 
 ## Full Event Reference

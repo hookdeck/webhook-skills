@@ -41,9 +41,9 @@ curl -X POST https://sandbox-merchant.revolut.com/api/webhooks \
 ```
 
 `events` is typed as an array of enum, so use the documented names verbatim. The
-six above are a common starting subset; the full 23-type list is in
+six above are a common starting subset; the full 26-type list is in
 [overview.md](overview.md#full-event-reference), mirroring the enum on the
-[Create a webhook](https://developer.revolut.com/docs/merchant/create-webhook)
+[Create a webhook](https://developer.revolut.com/docs/api/merchant#create-webhook)
 operation.
 
 The response includes the webhook `id` and a **`signing_secret`** that starts
@@ -58,8 +58,8 @@ with `wsk_`:
 }
 ```
 
-> Store `signing_secret` securely as `REVOLUT_SIGNING_SECRET`. It is only
-> returned on creation and on retrieval — treat it like a password.
+> Store `signing_secret` securely as `REVOLUT_SIGNING_SECRET`. The current
+> webhooks API includes it in every webhook response — treat it like a password.
 
 ## Get / Rotate the Signing Secret
 

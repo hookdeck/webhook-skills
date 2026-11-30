@@ -18,34 +18,73 @@ Every delivery contains three top-level objects:
 ```json
 {
   "action": {
-    "id": "5abbe4b7ddc1b351ef961414",
-    "idMemberCreator": "5abbe4b7ddc1b351ef961414",
-    "type": "createCard",
-    "date": "2026-07-22T10:00:00.000Z",
+    "id": "51f9424bcd6e040f3c002412",
+    "idMemberCreator": "4fc78a59a885233f4b349bd9",
     "data": {
-      "board": { "id": "...", "name": "My Board" },
-      "list": { "id": "...", "name": "To Do" },
-      "card": { "id": "...", "name": "New card", "idShort": 42 }
+      "board": {
+        "name": "Trello Development",
+        "id": "4d5ea62fd76aa1136000000c"
+      },
+      "card": {
+        "idShort": 1458,
+        "name": "Webhooks",
+        "id": "51a79e72dbb7e23c7c003778"
+      },
+      "voted": true
     },
-    "memberCreator": { "id": "...", "username": "alice", "fullName": "Alice" }
+    "type": "voteOnCard",
+    "date": "2013-07-31T16:58:51.949Z",
+    "memberCreator": {
+      "id": "4fc78a59a885233f4b349bd9",
+      "avatarHash": "00000000000000000000000000000000",
+      "fullName": "Example Member",
+      "initials": "EM",
+      "username": "examplemember"
+    }
   },
   "model": {
-    "id": "5abbe4b7ddc1b351ef961414",
-    "name": "My Board",
-    "desc": "",
-    "url": "https://trello.com/b/xxxxxxxx"
+    "id": "4d5ea62fd76aa1136000000c",
+    "name": "Trello Development",
+    "desc": "Trello board used by the Trello team to track work on Trello.  How meta!\n\nThe development of the Trello API is being tracked at https://trello.com/api\n\nThe development of Trello Mobile applications is being tracked at https://trello.com/mobile",
+    "closed": false,
+    "idOrganization": "4e1452614e4b8698470000e0",
+    "pinned": true,
+    "url": "https://trello.com/b/nC8QJJoZ/trello-development",
+    "prefs": {
+      "permissionLevel": "public",
+      "voting": "public",
+      "comments": "public",
+      "invitations": "members",
+      "selfJoin": false,
+      "cardCovers": true,
+      "canBePublic": false,
+      "canBeOrg": false,
+      "canBePrivate": false,
+      "canInvite": true
+    },
+    "labelNames": {
+      "yellow": "Infrastructure",
+      "red": "Bug",
+      "purple": "Repro'd",
+      "orange": "Feature",
+      "green": "Mobile",
+      "blue": "Verified"
+    }
   },
   "webhook": {
-    "id": "...",
-    "description": "My webhook",
-    "idModel": "5abbe4b7ddc1b351ef961414",
-    "callbackURL": "https://example.com/webhooks/trello",
+    "id": "5f5ea62fd76aa1136003300c",
+    "description": "My Webhook",
+    "idModel": "4d5ea62fd76aa1136000000c",
+    "callbackURL": "https://mysite.com/callback",
     "active": true,
     "consecutiveFailures": 0,
-    "firstConsecutiveFailDate": null
+    "firstConsecutiveFailDate": "null"
   }
 }
 ```
+
+This is the example from Trello's webhooks guide, a `voteOnCard` action on a board,
+with the member's name, initials, username and avatar hash replaced by placeholders.
 
 - **`action`** — what happened. `action.type` is the event name; `action.data`
   contains the affected board/list/card; `action.memberCreator` is who did it.
@@ -76,10 +115,12 @@ The event name lives at `action.type` in the payload — there is **no event hea
 
 ## Delivery, Retries, and Auto-Disable
 
-- Trello retries a failed delivery **3 times** with backoff (**30s, 60s, 120s**).
-- A successful (`200`) response appears to reset the failure counter (inferred from the `consecutiveFailures` field; not explicitly documented).
-- A webhook is **auto-disabled** after roughly **30 consecutive days** of failures
-  (more than ~1000 consecutive failures).
+- Trello retries a failed delivery **3 times** with backoff (**30s, 60s, 120s**), then
+  stops.
+- A webhook is **auto-disabled** only when it has failed for **30 days** *and* more than
+  **1,000 times** in a row. A single successful response resets both counts.
+- A **`410 Gone`** response deletes the webhook, and so does revoking or expiring the
+  token it belongs to (for OAuth 2.0 webhooks, revoking the member's grant).
 - Respond `200` quickly and do heavy work asynchronously.
 
 ## Full Event Reference

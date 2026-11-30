@@ -39,12 +39,13 @@ Server runs on http://localhost:8000
 ### Using Hookdeck CLI
 
 ```bash
-# Forward webhooks to localhost (provides the required HTTPS address)
+# Forward a RingCentral source in Hookdeck to localhost
 npx hookdeck-cli listen 8000 ringcentral --path /webhooks/ringcentral
 ```
 
-Use the Hookdeck HTTPS URL as the `deliveryMode.address` when creating your
-RingCentral subscription.
+First create a source of the RingCentral type in Hookdeck Event Gateway named
+`ringcentral`, so the CLI forwards that source. Use the source URL as the
+`deliveryMode.address` when creating your RingCentral subscription.
 
 ### Run the automated tests
 

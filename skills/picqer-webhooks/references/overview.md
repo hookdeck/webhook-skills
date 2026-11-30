@@ -20,13 +20,13 @@ header). These are the most commonly handled events:
 | Event | Triggered When | Common Use Cases |
 |-------|----------------|------------------|
 | `orders.created` | A new order is created | Sync order to ERP, trigger downstream flows |
-| `orders.completed` | An order is fully processed | Notify customer, close order in other systems |
+| `orders.completed` | Every product in an order has shipped | Notify customer, close order in other systems |
 | `orders.status_changed` | An order's status changes | Keep external order state in sync |
 | `picklists.created` | A picklist is created | Kick off picking workflows |
-| `picklists.closed` | A picklist is closed (picked) | Trigger packing / shipping |
+| `picklists.closed` | A picklist is closed | Trigger packing / shipping |
 | `picklists.shipments.created` | A shipment is created for a picklist | Send tracking info to the customer |
 | `products.created` | A product is created | Sync catalog to storefront |
-| `products.stock_changed` | A product's stock level changes | Update stock on your storefront |
+| `products.stock_changed` | A normal product's real stock changes | Track physical stock (use `products.free_stock_changed` for sellable stock) |
 | `purchase_orders.created` | A purchase order is created | Notify suppliers, sync procurement |
 | `returns.created` | A return is created | Start return handling / refunds |
 
@@ -50,13 +50,15 @@ For the authoritative, up-to-date list, see the
 
 Every webhook delivery has the same top-level shape:
 
+Picqer's own example (from its webhooks docs, `data` shortened here):
+
 ```json
 {
-  "idhook": 12345,
-  "name": "My hook",
-  "event": "orders.completed",
-  "event_triggered_at": "2026-07-22 10:30:00",
-  "data": { }
+  "idhook": 228,
+  "name": "Stock change notifications",
+  "event": "products.free_stock_changed",
+  "event_triggered_at": "2018-12-01 02:09:12",
+  "data": { "idproduct": 138 }
 }
 ```
 
@@ -65,12 +67,12 @@ Every webhook delivery has the same top-level shape:
 | `idhook` | The ID of the hook that produced this delivery |
 | `name` | The name you gave the hook when creating it |
 | `event` | The event type (dispatch on this) |
-| `event_triggered_at` | When the event fired (Picqer server time) |
+| `event_triggered_at` | When the event fired, as `YYYY-MM-DD HH:MM:SS` with no time zone |
 | `data` | The full resource that triggered the event (order, picklist, product, …) |
 
-Picqer does **not** send a dedicated idempotency key. To deduplicate retried
-deliveries, derive a key from the resource ID inside `data` (e.g. `data.idorder`,
-`data.idpicklist`) combined with `event` and `event_triggered_at`.
+Picqer does **not** send an event ID. Apply `data` as an upsert keyed on the
+resource ID (e.g. `data.idorder`, `data.idpicklist`) and skip a payload whose
+`event_triggered_at` is older than the one you stored.
 
 ## Delivery, Retries & Timeouts
 
@@ -78,12 +80,15 @@ deliveries, derive a key from the resource ID inside `data` (e.g. `data.idorder`
 - Failed deliveries are retried **15 times over ~17 hours**.
 - A hook is **automatically deactivated after 5 complete failures within 24 hours**.
 - Picqer's API rate limit is normally **500 requests/minute** (dynamic); exceeding
-  it returns HTTP `429` with Picqer error code `28`.
+  it returns HTTP `429` with Picqer error code `28`. This applies to your API
+  calls, not to webhook deliveries.
 
-Because deliveries are retried, handlers must be **idempotent**. Picqer sends no
-idempotency key, so deduplicate on the resource ID inside `data` (e.g.
-`data.idorder`) plus `event` and `event_triggered_at` to avoid processing the
-same event twice.
+Because deliveries are retried, handlers must be **idempotent**. Don't dedupe on
+the resource ID plus `event_triggered_at` alone: the timestamp is to the second,
+so two real changes to one object in the same second would look like one.
+
+`purchase_orders.receipts.created` is deprecated; Picqer says to use
+`receipts.completed` instead.
 
 ## Full Documentation
 

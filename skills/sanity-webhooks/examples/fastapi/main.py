@@ -61,26 +61,29 @@ async def sanity_webhook(request: Request):
     # Optional: deduplicate retries using the idempotency-key header.
     idempotency_key = request.headers.get("idempotency-key")
 
+    # The operation travels in a header: "create", "update" or "delete".
+    operation = request.headers.get("sanity-operation")
+
     # Sanity has no fixed event names — dispatch on the document `_type`
     # (from the default payload or your GROQ projection).
     doc_type = doc.get("_type")
     doc_id = doc.get("_id")
 
     if doc_type == "post":
-        print(f"Post changed: {doc_id} (idempotency-key: {idempotency_key})")
-        # TODO: Revalidate /blog/[slug], purge CDN cache, etc.
+        print(f"Post {operation}: {doc_id} (idempotency-key: {idempotency_key})")
+        # Your code: Revalidate /blog/[slug], purge CDN cache, etc.
     elif doc_type == "author":
         print(f"Author changed: {doc_id}")
-        # TODO: Revalidate author pages.
+        # Your code: Revalidate author pages.
     elif doc_type == "product":
         print(f"Product changed: {doc_id}")
-        # TODO: Revalidate storefront, reindex search, etc.
+        # Your code: Revalidate storefront, reindex search, etc.
     elif doc_type == "category":
         print(f"Category changed: {doc_id}")
-        # TODO: Rebuild navigation, revalidate listings.
+        # Your code: Rebuild navigation, revalidate listings.
     elif doc_type == "page":
         print(f"Page changed: {doc_id}")
-        # TODO: Revalidate the page route.
+        # Your code: Revalidate the page route.
     else:
         print(f"Unhandled document type: {doc_type}")
 

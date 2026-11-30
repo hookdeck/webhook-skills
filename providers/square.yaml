@@ -3,7 +3,7 @@ displayName: Square
 docs:
   webhooks: https://developer.squareup.com/docs/webhooks/overview
   verification: https://developer.squareup.com/docs/webhooks/step3validate
-  events: https://developer.squareup.com/docs/webhooks/subscribe-events
+  events: https://developer.squareup.com/docs/webhooks/v2webhook-events-tech-ref
 notes: >
   Payments and commerce platform. Verify with the x-square-hmacsha256-signature header:
   HMAC-SHA256 (base64) computed over the concatenation of the notification URL and the

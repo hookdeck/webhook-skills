@@ -20,45 +20,54 @@ webhook-signature header = `v1,${signature}`
 ```
 
 Where `body` is the **raw** request body (exact bytes received) and `key` is the HMAC key
-derived from your secret (see the base64 gotcha below).
+derived from your secret (see the two signing eras below).
 
 The `webhook-signature` header may contain multiple space-separated signatures (e.g. during
 secret rotation). Verification passes if **any** one matches.
 
-## The base64 secret gotcha
+## Two signing eras
 
-The Standard Webhooks spec expects the signing key to be **base64-decoded** from the secret
-before use. Polar's dashboard secrets are plain strings (user-set or randomly generated, not
-`whsec_`-prefixed), so the SDKs **base64-encode your secret first**, then the underlying
-Standard Webhooks library base64-decodes it back — meaning the effective HMAC key is the raw
-UTF-8 bytes of your dashboard secret.
+Polar secrets start with `whsec_`. The HMAC key depends on when the endpoint's secret was
+generated, and the endpoint page in the dashboard shows which scheme applies:
+
+- **On or after 8 September 2026, 00:00 UTC: Standard Webhooks.** The key is the part after
+  `whsec_`, base64-decoded. Pass the secret to a Standard Webhooks library as-is.
+- **Before that, or a secret you set yourself: Polar's original scheme.** The key is the UTF-8
+  bytes of the whole `whsec_…` string. Base64-encode the secret before passing it to a Standard
+  Webhooks library.
+
+To move an older endpoint to Standard Webhooks, regenerate its secret (**Reset Secret**) and
+update your handler. The old secret stops working immediately.
 
 Practical consequences:
 
-- **Using the SDK:** pass your dashboard secret as-is. The SDK handles the base64 dance.
-- **Verifying manually:** either (a) HMAC directly with the raw secret bytes as the key, or
-  (b) base64-encode the secret and feed it to a Standard Webhooks library. Both produce the same
-  result. The manual examples below use approach (a).
+- **Using the SDK:** pass the secret as-is. Polar SDKs 1.0.0-alpha.19 and later try both keys.
+  The 0.x Node SDK (`@polar-sh/sdk/webhooks`) only handles the original scheme, so upgrade it.
+- **Verifying manually:** try both keys, as the example below does.
 
 ## Implementation
 
 ### SDK Verification (recommended)
 
-**Node.js (`@polar-sh/sdk`):**
+**Node.js (`@polar-sh/sdk` 1.x):**
+
+Import from the module matching your endpoint's API version (`2026-10` here).
 
 ```javascript
-const { validateEvent, WebhookVerificationError } = require('@polar-sh/sdk/webhooks');
+const { webhooks } = require('@polar-sh/sdk/2026-10');
 
 try {
-  const event = validateEvent(
+  const event = await webhooks.validateEvent(
     rawBody,                         // Buffer or string of the raw HTTP body
     req.headers,                     // the request headers object
-    process.env.POLAR_WEBHOOK_SECRET // dashboard secret, as-is
+    process.env.POLAR_WEBHOOK_SECRET // whsec_ secret, as-is
   );
   // event.type, event.data
 } catch (err) {
-  if (err instanceof WebhookVerificationError) {
+  if (err instanceof webhooks.PolarWebhookVerificationError) {
     // invalid signature
+  } else if (err instanceof webhooks.PolarWebhookUnknownTypeError) {
+    // authentic, but an event type this SDK version doesn't model -> acknowledge with 2xx
   }
 }
 ```
@@ -95,8 +104,8 @@ except PolarWebhookError:
 
 ### Manual Verification (fallback)
 
-Use when no SDK is available. This mirrors exactly what the SDK does. The HMAC key is the raw
-UTF-8 bytes of the dashboard secret.
+Use when no SDK is available. Like the SDKs, it tries both of Polar's keys: the base64-decoded
+part after `whsec_` (Standard Webhooks) and the UTF-8 bytes of the whole secret (original scheme).
 
 ```python
 import hmac, hashlib, base64, time
@@ -113,14 +122,22 @@ def verify_polar_signature(body: bytes, headers, secret: str, tolerance: int = 3
         return False
 
     signed_content = f"{webhook_id}.{webhook_timestamp}.".encode() + body
-    expected = base64.b64encode(
-        hmac.new(secret.encode("utf-8"), signed_content, hashlib.sha256).digest()
-    ).decode()
+
+    keys = [secret.encode("utf-8")]  # Polar's original scheme
+    if secret.startswith("whsec_"):
+        try:
+            keys.append(base64.b64decode(secret[len("whsec_"):], validate=True))  # Standard Webhooks
+        except ValueError:
+            pass
+    expected = [
+        base64.b64encode(hmac.new(key, signed_content, hashlib.sha256).digest()).decode()
+        for key in keys
+    ]
 
     # Header is a space-separated list of `v1,<sig>` entries
     for part in webhook_signature.split(" "):
         _, _, sig = part.partition(",")
-        if hmac.compare_digest(sig, expected):  # timing-safe
+        if any(hmac.compare_digest(sig, e) for e in expected):  # timing-safe
             return True
     return False
 ```
@@ -130,7 +147,9 @@ def verify_polar_signature(body: bytes, headers, secret: str, tolerance: int = 3
 - **Raw body required.** Verify against the exact bytes received. In Express use
   `express.raw({ type: 'application/json' })`; in Next.js use `await request.text()`; in FastAPI
   use `await request.body()`. Never `JSON.parse`/`json.loads` before verifying.
-- **Base64-encode the secret** (or let the SDK do it). Polar secrets are not `whsec_`-prefixed.
+- **Use the right key for the secret's era** (or let the SDK try both). Standard Webhooks
+  secrets (from 8 September 2026) go to a Standard Webhooks library as-is; older ones must be
+  base64-encoded first.
 - **Timestamp tolerance.** Standard Webhooks rejects messages outside a ~5-minute window to
   prevent replay. Ensure your server clock is accurate.
 - **Header casing.** HTTP headers are case-insensitive; most frameworks lowercase them
@@ -143,5 +162,7 @@ def verify_polar_signature(body: bytes, headers, secret: str, tolerance: int = 3
 |---------|--------------|
 | Always fails, valid-looking payload | Body was parsed/re-serialized before verifying — use the raw body |
 | Fails with SDK, passes manually (or vice-versa) | Double base64-encoding the secret — pass it as-is to the SDK |
+| Fails only on a new endpoint | 0.x Node SDK or a manual verifier that only uses the original key — upgrade to SDK 1.x or try both keys |
+| Fails after resetting the secret | The old secret stops working immediately — deploy the new one |
 | Intermittent failures | Server clock drift beyond the timestamp tolerance |
 | Missing headers | Endpoint format is Discord/Slack instead of Raw |

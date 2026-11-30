@@ -78,7 +78,8 @@ def verify_shopline_webhook(raw_body: bytes, hmac_header: str, secret: str) -> b
 ```
 
 > **Important**: SHOPLINE expects a `200` response within **5 seconds**. It
-> retries up to **19 times over 48 hours**, then auto-removes the subscription.
+> retries up to **19 times over 48 hours**. If every retry fails and no other
+> delivery of that topic succeeded meanwhile, it cancels the subscription.
 > Process slow work asynchronously and acknowledge quickly.
 
 > **For complete handlers with route wiring, event dispatch, and tests**, see:
@@ -93,7 +94,7 @@ SHOPLINE topics use Shopify-style `resource/action` slash format:
 | Topic | Description |
 |-------|-------------|
 | `orders/create` | New order placed |
-| `orders/update` | Order modified |
+| `orders/updated` | Order modified |
 | `orders/paid` | Order payment received |
 | `orders/cancelled` | Order cancelled |
 | `products/create` | New product added |
@@ -102,9 +103,12 @@ SHOPLINE topics use Shopify-style `resource/action` slash format:
 | `collect/create` | Product added to a collection |
 | `collect/delete` | Product removed from a collection |
 | `customers/create` | New customer registered |
-| `app/uninstalled` | App removed from store |
+| `apps/installed_uninstalled` | App installed or uninstalled |
+| `customers/redact` | Delete a customer's data (mandatory for App Store apps) |
+| `merchants/redact` | Delete a store's data, 48 hours after uninstall (mandatory for App Store apps) |
 
-> **For the full topic reference**, see the [SHOPLINE Webhooks overview](https://developer.shopline.com/docs/apps/api-instructions-for-use/webhooks/overview/).
+> **For the full topic reference** (134 topics in API version v20260901), see the per-topic pages under
+> [developer.shopline.com/docs/webhook](https://developer.shopline.com/docs/webhook/order/order-created). Each page's **Event Identification** value is the topic.
 
 ## Important Headers
 
@@ -115,7 +119,7 @@ SHOPLINE topics use Shopify-style `resource/action` slash format:
 | `X-Shopline-Shop-Domain` | Store domain (e.g. `my-store.myshopline.com`) |
 | `X-Shopline-Shop-Id` | Store ID |
 | `X-Shopline-Merchant-Id` | Merchant ID |
-| `X-Shopline-API-Version` | API version of the payload (e.g. `v20230901`) |
+| `X-Shopline-API-Version` | API version of the payload (e.g. `v20260901`) |
 | `X-Shopline-Webhook-Id` | Delivery ID — stable across retries; use for idempotency |
 
 ## Environment Variables

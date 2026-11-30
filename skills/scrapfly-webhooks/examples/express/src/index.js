@@ -70,7 +70,7 @@ app.post('/webhooks/scrapfly',
     if (resourceType === 'screenshot') {
       console.log(`Screenshot received: ${req.body.length} bytes (binary, ${jobId})`);
       // req.body is a Buffer of the rendered image. Persist it to storage
-      // (S3, disk, ImgIX, etc.) keyed on jobId / webhookId. Do not call
+      // (S3, disk, ImgIX, etc.) keyed on jobId (X-Scrapfly-Webhook-Id names the webhook, not the delivery). Do not call
       // JSON.parse here. The synchronous Screenshot API response exposes
       // metadata in headers like X-Scrapfly-Screenshot-Url, but the
       // webhook delivery only carries the image bytes — fetch the metadata
@@ -100,7 +100,7 @@ app.post('/webhooks/scrapfly',
           url: payload?.result?.url,
           status: payload?.result?.status_code,
         });
-        // TODO: Persist HTML / extracted fields, enqueue parsing, ...
+        // Your code: persist HTML / extracted fields, enqueue parsing, ...
         break;
 
       case 'extraction':
@@ -111,7 +111,7 @@ app.post('/webhooks/scrapfly',
           content_type: payload?.content_type,
           data: payload?.data,
         });
-        // TODO: Save structured data, trigger downstream enrichment
+        // Your code: save structured data, trigger downstream enrichment
         break;
 
       default: {

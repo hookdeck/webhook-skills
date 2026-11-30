@@ -15,31 +15,29 @@ Replicate uses webhooks to notify your application about prediction status chang
 
 ## Event Payload Structure
 
-All Replicate webhook events follow this structure:
+The request body is the prediction object itself, with the same structure the
+[get a prediction](https://replicate.com/docs/reference/http#predictions.get) API returns.
+There is no `type` field and no wrapper: the `webhook_events_filter` value that triggered a
+delivery is never sent, so read the phase from `status`, `output` and `logs`. A training's
+webhook carries the training object instead.
+
+Replicate's example of an unfinished prediction:
 
 ```json
 {
-  "type": "start|output|logs|completed",
-  "data": {
-    "id": "prediction_id",
-    "status": "starting|processing|succeeded|failed|canceled",
-    "input": {
-      // Your original input parameters
-    },
-    "output": null, // or prediction results
-    "logs": "", // cumulative log output
-    "error": null, // error message if failed
-    "created_at": "2024-01-01T00:00:00.000Z",
-    "started_at": "2024-01-01T00:00:01.000Z",
-    "completed_at": null, // or completion timestamp
-    "urls": {
-      "get": "https://api.replicate.com/v1/predictions/...",
-      "cancel": "https://api.replicate.com/v1/predictions/.../cancel"
-    },
-    "metrics": {
-      "predict_time": 0.5 // time in seconds
-    }
-  }
+  "id": "ufawqhfynnddngldkgtslldrkq",
+  "version": "5c7d5dc6dd8bf75c1acaa8565735e7986bc5b66206b55cca93cb72c9bf15ccaa",
+  "created_at": "2022-04-26T22:13:06.224088Z",
+  "started_at": null,
+  "completed_at": null,
+  "status": "starting",
+  "input": {
+    "text": "Alice"
+  },
+  "output": null,
+  "error": null,
+  "logs": null,
+  "metrics": {}
 }
 ```
 
@@ -49,12 +47,13 @@ You can control which events trigger webhook requests using `webhook_events_filt
 
 - **Default behavior**: Sends requests for new outputs and prediction completion
 - **Custom filtering**: Specify exact events you want to receive
-- **Rate limiting**: Events are throttled to max once per 500ms (except `start` and `completed`)
+- **Rate limiting**: `output` and `logs` requests are sent at most once every 500ms; `start` and `completed` are always sent
 
 Example configuration:
 ```javascript
-const prediction = await replicate.run(model, {
-  input: { /* ... */ },
+const prediction = await replicate.predictions.create({
+  version: "d55b9f2d...",
+  input: { prompt: "call me later maybe" },
   webhook: "https://example.com/webhooks/replicate",
   webhook_events_filter: ["start", "completed"] // Only receive start and completed events
 });
@@ -66,7 +65,11 @@ const prediction = await replicate.run(model, {
 2. **processing** → Model is actively running
 3. **succeeded** → Completed successfully with output
 4. **failed** → Error occurred during processing
-5. **canceled** → Prediction was manually canceled
+5. **canceled** → Prediction was canceled, or passed its deadline after starting
+6. **aborted** → Prediction passed its deadline before it started running
+
+Only the terminal webhook (`succeeded`, `failed` or `canceled`) is retried. Webhooks for one
+prediction can arrive out of order, so ignore anything after a terminal status.
 
 ## Full Event Reference
 

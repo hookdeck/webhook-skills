@@ -3,7 +3,7 @@ name: synctera-webhooks
 description: >
   Receive and verify Synctera webhooks. Use when setting up Synctera webhook
   handlers, debugging Synctera-Signature verification, or handling banking
-  events like ACCOUNT.UPDATED or TRANSACTIONS.POSTED.CREATED.
+  events like ACCOUNT.UPDATED or TRANSACTION.POSTED.CREATED.
 license: MIT
 metadata:
   author: hookdeck
@@ -17,7 +17,7 @@ metadata:
 
 - How do I receive Synctera webhooks?
 - How do I verify Synctera webhook signatures (`Synctera-Signature`)?
-- How do I handle `ACCOUNT.UPDATED` or `TRANSACTIONS.POSTED.CREATED` events?
+- How do I handle `ACCOUNT.UPDATED` or `TRANSACTION.POSTED.CREATED` events?
 - Why is my Synctera webhook signature verification failing?
 - How do I generate a Synctera webhook signing secret?
 
@@ -60,18 +60,22 @@ function verifySynctera(rawBody, signatureHeader, timestamp, secret, toleranceSe
 
 ## Common Event Types
 
-Event names use the format `<resource>.[<sub-resource>.]<action>`. Wildcards like `CUSTOMER.*` auto-subscribe to all current and future events under a resource. The three-segment `TRANSACTIONS.POSTED.CREATED` shows the optional sub-resource case.
+Event names use the format `<resource>.[<sub-resource>.]<action>`. Wildcards like `CUSTOMER.*` subscribe to all current and future events under a resource. The full list is the `event_type_explicit` enum in Synctera's API reference ([Create a webhook](https://docs.synctera.com/v2/reference/createwebhook)).
 
-> **Only `ACCOUNT.UPDATED` and `TRANSACTIONS.POSTED.CREATED` are verified names.** The others below are *illustrative* of the format only — confirm the exact spelling against Synctera's docs or your own webhook config before subscribing or switching on them. Do not treat this as an authoritative catalog.
+| Event | Triggered When |
+|-------|----------------|
+| `ACCOUNT.UPDATED` | An account changes, such as its status |
+| `TRANSACTION.PENDING.CREATED` | A pending transaction, such as a hold, is created |
+| `TRANSACTION.PENDING.UPDATED` | A pending transaction's amount or status changes |
+| `TRANSACTION.POSTED.CREATED` | A transaction posts to an account |
+| `CARD.CREATED` | A card is created |
+| `CARD.UPDATED` | A card's status, fulfillment or details change |
+| `CUSTOMER.KYC_OUTCOME.UPDATED` | A customer's KYC outcome changes |
+| `STATEMENT.CREATED` | A statement is generated |
 
-| Event | Verified? | Triggered When |
-|-------|-----------|----------------|
-| `ACCOUNT.UPDATED` | ✅ verified | An account changed (status, balance limits, etc.) |
-| `TRANSACTIONS.POSTED.CREATED` | ✅ verified | A posted transaction was recorded (note plural `TRANSACTIONS`, three segments) |
-| `CARD.CREATED` | illustrative | A card was issued (confirm name) |
-| `CARD.UPDATED` | illustrative | A card changed — status, activation (confirm name) |
-| `DISPUTE.CREATED` | illustrative | A dispute was opened (confirm name) |
-| `CUSTOMER.*` | illustrative | Any customer event (wildcard form) |
+Synctera's webhooks guide spells the posted-transaction event `TRANSACTIONS.POSTED.CREATED` in one paragraph; the event type is `TRANSACTION.POSTED.CREATED`. `DISPUTE.CREATED` and `DISPUTE.UPDATED` are documented in the disputes guides but missing from the API enum.
+
+Each request body has `id` (the event ID, stable across retries), `type`, `webhook_id`, `event_time`, `metadata` and `event_resource`, the changed resource as an **escaped JSON string**. Parse it a second time.
 
 > **For the full event reference**, see [references/overview.md](references/overview.md) and Synctera's [Webhooks guide](https://docs.synctera.com/docs/webhooks-guide).
 

@@ -93,6 +93,15 @@ environment rather than blindly trusting the inbound `merchant` header — the
 examples in this skill also check that the `merchant` header equals your configured
 public key, so a request signed for a different merchant is rejected.
 
+## Webhooks v2 is different
+
+Everything above is Webhooks v1. Solidgate's Webhooks v2 endpoints (Billing 2.0,
+customers, invoices, routing and other API v2 events) send no `merchant` header and
+sign with Base64 of the raw HMAC-SHA256 digest of the body (no hex step), using the
+endpoint secret (`wsec_`). During a v2 secret rotation the old and new secrets are
+both valid, so try the previous secret before rejecting. See
+[Solidgate's v2 webhook signatures](https://api-docs.solidgate.com/api/v2/webhook-signatures).
+
 ## Debugging Verification Failures
 
 | Symptom | Likely cause |

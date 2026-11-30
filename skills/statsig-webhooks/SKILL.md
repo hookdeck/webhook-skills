@@ -22,8 +22,8 @@ metadata:
   experiment, or dynamic config `created` / `updated` events)
 - Handling Statsig's JSON **batch** payloads (arrays) and the config-change
   `{ "data": [...] }` envelope
-- Answering the **`url_verification` handshake** so the webhook actually
-  registers (a missed handshake fails silently — no events, no log entries)
+- Answering the **`url_verification` request** Statsig has been seen to send
+  when the integration is saved
 
 ## Essential Code (USE THIS)
 
@@ -33,14 +33,15 @@ literal string `v0:{timestamp}:{raw_body}`, and the result is sent as
 `X-Statsig-Signature: v0=<hex>`. Use the **raw request body** — parsing JSON
 before verifying will change byte ordering and break the signature.
 
-> **Note:** Statsig's `X-Statsig-Request-Timestamp` is a Unix timestamp in
-> **milliseconds** (13 digits), not seconds.
+> **Note:** Statsig's example basestring uses a 13-digit
+> `X-Statsig-Request-Timestamp` (`1671672194836`), a Unix time in
+> **milliseconds**, not seconds.
 
-### URL Validation Handshake (answer this or the webhook never registers)
+### URL Verification Request
 
-When you save the Generic Webhook integration, Statsig POSTs a validation
-request to the destination URL and registers the webhook only if the endpoint
-echoes the code back:
+Statsig's public docs don't describe it, but when the Generic Webhook
+integration is saved, Statsig has been seen to POST a verification request to
+the destination URL and to expect the code echoed back:
 
 ```json
 { "data": { "event": "url_verification", "verification_code": "abc123" } }
@@ -52,11 +53,10 @@ Respond `200` with a JSON body carrying the **same value**:
 { "verification_code": "abc123" }
 ```
 
-A missed handshake fails **silently**: the webhook never registers, no event is
-ever delivered, and nothing appears in any delivery log. Answer it before
-enforcing signature verification — it only echoes a value the caller supplied,
-the same way an unauthenticated URL-check ping is answered for providers like
-Mailchimp. The Express handler below includes the responder.
+Answer it before enforcing signature verification: it only echoes a value the
+caller supplied. If no events arrive after you enable the integration, open
+its **Debug** tool, which lists the requests Statsig made to the webhook. The
+Express handler below includes the responder.
 
 ### Statsig Signature Verification (JavaScript)
 
@@ -123,11 +123,15 @@ app.post('/webhooks/statsig',
 
     for (const item of items) {
       const meta = item.metadata || {};
-      if (meta.action) {
-        // Config change: type e.g. "Feature Gate", action e.g. "created" | "updated"
-        console.log(`Config change: ${meta.type} "${meta.name}" was ${meta.action}`);
-      } else {
+      if (item.eventName === 'statsig::config_change') {
+        // Config change: type e.g. "Gate" | "Experiment", action e.g. "created" | "updated"
+        console.log(`Config change: ${meta.type} "${meta.name}" ${meta.action ?? 'changed'}`);
+      } else if (/^statsig::.+_exposure$/.test(item.eventName)) {
+        // statsig::gate_exposure, statsig::config_exposure, statsig::experiment_exposure
         console.log(`Exposure event: ${item.eventName}`);
+      } else {
+        // Custom events keep the name they were logged with
+        console.log(`Custom event: ${item.eventName}`);
       }
     }
 
@@ -180,11 +184,12 @@ you subscribe to under **Event Filtering**:
 
 | Subscription | Shape | Example |
 |--------------|-------|---------|
-| **Exposures** | A top-level JSON array of event objects | `[ { "eventName": "statsig::gate_exposure", "user": { ... }, "metadata": { "gate": "my_gate", ... } } ]` |
-| **Config Changes** | An object wrapping a `data` array | `{ "data": [ { "eventName": "...", "metadata": { "type": "Feature Gate", "name": "my_gate", "description": "...", "action": "updated" } } ] }` |
+| **Exposures** (and custom events) | A top-level JSON array of event objects | `[ { "eventName": "statsig::gate_exposure", "user": { ... }, "metadata": { "gate": "a_gate", ... } } ]` |
+| **Config Changes** | An object wrapping a `data` array | `{ "data": [ { "eventName": "statsig::config_change", "metadata": { "type": "Gate", "name": "layout_v2", "description": "...", "action": "created" } } ] }` |
 
 Config-change `metadata` carries `type`, `name`, `description`, and `action`
-(e.g. `"created"`, `"updated"`). Normalize both shapes by reading
+(e.g. `"created"`, `"updated"`). Runtime events carry `timeUUID`, a UUID for
+the event, which makes a good deduplication key; config changes carry no ID. Normalize both shapes by reading
 `Array.isArray(payload) ? payload : payload.data`.
 
 ## Important Headers
@@ -192,7 +197,7 @@ Config-change `metadata` carries `type`, `name`, `description`, and `action`
 | Header | Description |
 |--------|-------------|
 | `X-Statsig-Signature` | HMAC-SHA256 hex signature, formatted as `v0=<hex>` |
-| `X-Statsig-Request-Timestamp` | Unix epoch in **milliseconds**, used in the signing basestring |
+| `X-Statsig-Request-Timestamp` | Request time (13-digit milliseconds in Statsig's example), used in the signing basestring |
 
 ## Environment Variables
 
@@ -202,13 +207,17 @@ STATSIG_WEBHOOK_SECRET=your_signing_secret   # Webhook integration card → Proj
 
 ## Local Development
 
+Create a source of the **Statsig** type in the Hookdeck dashboard (so the
+URL verification request is answered for you), paste its URL into the Generic
+Webhook integration in **Project Settings → Integrations**, then forward that
+source to your local server:
+
 ```bash
-# Forward Statsig events to your local server (no account required)
-npx hookdeck-cli listen 3000 statsig --path /webhooks/statsig
+npx hookdeck-cli listen 3000 <your-statsig-source-name> --path /webhooks/statsig
 ```
 
-Then paste the Hookdeck URL into the **destination URL** field of the Generic
-Webhook integration in **Project Settings → Integrations**.
+The integration's **Debug** tool can also send example requests built from
+recently logged events.
 
 ## Reference Materials
 

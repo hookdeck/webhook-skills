@@ -13,6 +13,10 @@ load_dotenv()
 
 app = FastAPI(title="Svix Webhook Handler")
 
+# Map each event type your sender documents to a handler, for example
+# HANDLERS["<event type from your sender>"] = handle_that_event
+HANDLERS = {}
+
 
 @app.get("/health")
 async def health_check():
@@ -71,24 +75,15 @@ async def svix_webhook(
     if not isinstance(event, dict):
         raise HTTPException(status_code=400, detail="Invalid JSON")
 
-    # Events are defined by the upstream sender; envelope is { type, data }.
-    event_type = event.get("type", "unknown")
-    event_data = event.get("data", {})
-
+    # Svix defines no event types and doesn't add one to the body: the sender
+    # does. Most senders use a top-level `type`, `event_type` or `eventType`
+    # key; check your sender's docs and keep the one it uses.
+    event_type = event.get("type") or event.get("event_type") or event.get("eventType")
     print(f"Received Svix webhook: {event_type}")
 
-    if event_type == "invoice.paid":
-        print(f"Invoice paid: {event_data.get('id')}")
-        # TODO: fulfil the order / issue a receipt
-    elif event_type == "user.created":
-        print(f"User created: {event_data.get('id')}")
-        # TODO: provision resources for the new user
-    elif event_type == "user.updated":
-        print(f"User updated: {event_data.get('id')}")
-        # TODO: sync the updated user record
-    elif event_type == "message.sent":
-        print(f"Message sent: {event_data.get('id')}")
-        # TODO: update delivery status
+    handler = HANDLERS.get(event_type)
+    if handler:
+        handler(event)
     else:
         print(f"Unhandled event type: {event_type}")
 

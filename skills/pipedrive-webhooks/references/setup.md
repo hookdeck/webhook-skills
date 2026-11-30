@@ -2,25 +2,27 @@
 
 ## Prerequisites
 
-- A Pipedrive account (admin access to create webhooks).
-- A **publicly accessible HTTPS** endpoint (self-signed certificates are not
-  supported). For local development, use a tunnel — see below.
+- A Pipedrive account. Regular users can create webhooks under their own
+  permission level; admins can manage webhooks for every user.
+- A **publicly accessible** endpoint, ideally HTTPS (Pipedrive strongly
+  recommends it and doesn't support self-signed certificates). The URL must not
+  redirect. For local development, use a tunnel — see below.
 - Credentials you choose for HTTP Basic Auth (`http_auth_user` /
   `http_auth_password`). Treat the password like a secret.
 
 ## Option A: Create a Webhook in the Dashboard
 
-1. Go to **Settings → Tools and apps → Webhooks** (or **Company settings →
-   Webhooks**).
+1. Go to **Settings → Tools and apps → (Tools) → Webhooks**.
 2. Click **Create new webhook**.
 3. Fill in:
    - **Event action** — `create`, `change`, `delete`, or `*` (all).
    - **Event object** — the entity (`deal`, `person`, `activity`, …) or `*` (all).
-   - **Endpoint URL** — your HTTPS URL, e.g. `https://your-app.com/webhooks/pipedrive`.
+   - **Endpoint URL** — your URL, e.g. `https://your-app.com/webhooks/pipedrive`.
    - **HTTP Auth username / password** — set both. Pipedrive will send these as
      Basic Auth on every delivery. Store the same values in your app as
      `PIPEDRIVE_WEBHOOK_USER` and `PIPEDRIVE_WEBHOOK_PASSWORD`.
-   - **Version** — choose **2.0** (default).
+   - **Permission level** — the user the webhook is authorized as. It only fires
+     for objects that user can see.
 4. Save. Pipedrive begins delivering matching events immediately.
 
 ## Option B: Create a Webhook via the API
@@ -82,7 +84,7 @@ For Option B you need an API token:
 
 ## Local Development
 
-Pipedrive requires a public HTTPS URL, so expose your local server with a tunnel.
+Pipedrive needs a public URL, so expose your local server with a tunnel.
 Using the Hookdeck CLI (no account required, creates a guest account on first run):
 
 ```bash
@@ -94,5 +96,7 @@ Use the printed HTTPS URL as your `subscription_url` when creating the webhook.
 ## Keep the Webhook Alive
 
 - Return a `2XX` status quickly — Pipedrive treats anything else as a failure.
-- **10 first-attempt failures** → 30-minute suspension.
+- Answer within **10 seconds**; slower counts as a failure.
+- **10 first-attempt failures** → 30-minute suspension, and events sent during
+  it are lost.
 - **No successful delivery for 3 consecutive days** → the webhook is auto-deleted.

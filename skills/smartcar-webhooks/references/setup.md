@@ -9,33 +9,34 @@
 
 ## Get Your Application Management Token
 
-The **Application Management Token** (AMT, sometimes called the Management API
-Token / MAT) is the single secret used to verify webhook signatures **and** to
-answer the VERIFY challenge — it keys every HMAC.
+The **Application Management Token** (AMT) is the single secret used to verify
+webhook signatures **and** to answer the VERIFY challenge. It keys every HMAC.
+It isn't your OAuth client secret or an API access token.
 
 1. Go to the [Smartcar Dashboard](https://dashboard.smartcar.com).
-2. Select your application.
-3. Open **Configuration → Management API Token** (or **Webhooks → Management
-   Token**).
-4. Copy the token and store it as `SMARTCAR_MANAGEMENT_TOKEN` in your
-   environment. Treat it like a password — anyone with it can forge valid
-   signatures.
+2. Select your application and open **Configuration**.
+3. Copy the Application Management Token and store it as
+   `SMARTCAR_MANAGEMENT_TOKEN` in your environment. Treat it like a password:
+   anyone with it can forge valid signatures.
 
 ## Register Your Webhook
 
-1. In the Dashboard, go to **Webhooks → Create Webhook**.
-2. Enter your **Callback URI** — the public HTTPS URL of your receiver (e.g.
-   `https://your-app.com/webhooks/smartcar`).
-3. Choose the signals to monitor (e.g. battery state of charge, odometer,
-   location) and the change conditions.
-4. Save. Smartcar immediately sends a one-time **`VERIFY`** event to your
-   Callback URI.
+1. In the Dashboard, open [Integrations](https://dashboard.smartcar.com/integrations)
+   and create a new integration of type webhook.
+2. Choose the trigger signals (e.g. battery state of charge, plug state,
+   odometer) and the signals to include in every payload.
+3. Enter your **Callback URI**, the public HTTPS URL of your receiver (e.g.
+   `https://your-app.com/webhooks/smartcar`). You can optionally set a separate
+   callback URI for `VEHICLE_ERROR` events.
+4. Save. Smartcar sends a **`VERIFY`** event to your Callback URI.
 
 ### The VERIFY Handshake (Activation)
 
 Your endpoint **must** answer the `VERIFY` event within **15 seconds** or the
 webhook stays inactive:
 
+- Check the request's `SC-Signature` (VERIFY requests are signed like every
+  webhook).
 - Read `data.challenge` from the request body.
 - Compute `HMAC-SHA256(challenge)` keyed with your Application Management Token,
   hex-encoded (use `smartcar.hashChallenge` / `smartcar.hash_challenge`).
@@ -48,31 +49,39 @@ See [verification.md](verification.md) for code.
 ## Subscribe Vehicles
 
 A webhook only delivers `VEHICLE_STATE` / `VEHICLE_ERROR` events for vehicles
-that are subscribed to it. Subscribe a vehicle via the API:
+that are subscribed to it. Smartcar offers three ways:
 
-```
-POST https://api.smartcar.com/v2.0/vehicles/{vehicleId}/webhooks/{webhookId}
-Authorization: Bearer <vehicle access token>
-```
+- **Auto-enrollment:** tick "Automatically subscribe all vehicles" when you
+  create the webhook. Every connected vehicle, and every new one, is subscribed
+  straight away.
+- **Dashboard:** subscribe or unsubscribe one vehicle from its page under
+  [Vehicles](https://dashboard.smartcar.com/vehicles).
+- **API:** the Management API's subscription endpoints. See
+  [Subscribing vehicles](https://smartcar.com/docs/integrations/webhooks/subscribing-vehicles).
 
-Unsubscribe with the corresponding `DELETE`. See
-[Subscribing vehicles](https://smartcar.com/docs/integrations/webhooks/subscribing-vehicles).
+A newly subscribed vehicle gets a `VEHICLE_STATE` event whose `triggers[].code`
+is `FIRST_DELIVERY`, carrying its current values.
 
-## Test Mode vs Live Mode
+## Testing
 
-Smartcar distinguishes **test** and **live** modes; each event carries its mode
-in `meta.mode` (`"TEST"` / `"LIVE"`) and `data.vehicle.mode`. Use test-mode
-vehicles and simulated data while developing, then switch to live vehicles in
-production. The `SC-Signature` verification and VERIFY handshake are identical in
-both modes.
+Subscribe a simulated vehicle from the Dashboard's Vehicle Simulator to your
+webhook and change its state to trigger deliveries, or send test
+`VEHICLE_STATE` and `VEHICLE_ERROR` events from the Dashboard. The Dashboard's
+**Logs** tab shows each delivery attempt with its status code and response
+time.
 
 ## Local Development
 
-Expose your local server with the Hookdeck CLI (no account required — it creates
-a guest account and a public tunnel with a request inspector):
+Smartcar waits for the `VERIFY` answer from the URL you register, so that URL
+must return the hashed challenge. Two options:
 
-```bash
-npx hookdeck-cli listen 3000 smartcar --path /webhooks/smartcar
-```
+- Create a source with the **Smartcar** source type in Hookdeck Event Gateway,
+  with your AMT as its webhook signing secret. The source answers `VERIFY`.
+  Register its URL in the Dashboard and forward its events to your machine:
 
-Use the printed HTTPS URL as your Callback URI in the Dashboard while testing.
+  ```bash
+  hookdeck listen 3000 <your-smartcar-source-name> --path /webhooks/smartcar
+  ```
+
+- Or expose your server with a tunnel that passes its response back (Smartcar's
+  docs use ngrok), so your own handler answers `VERIFY`.

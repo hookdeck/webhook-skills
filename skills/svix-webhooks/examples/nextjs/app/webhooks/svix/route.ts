@@ -6,7 +6,18 @@ import { Webhook } from 'svix';
 
 export const dynamic = 'force-dynamic';
 
-type SvixEvent = { type: string; data: Record<string, unknown> };
+// Svix defines no event types and doesn't add one to the body: the sender does.
+// Most senders use a top-level `type`, `event_type` or `eventType` key.
+type SvixEvent = {
+  type?: string;
+  event_type?: string;
+  eventType?: string;
+  [key: string]: unknown;
+};
+
+// Map each event type your sender documents to a handler, for example
+// handlers['<event type from your sender>'] = (event) => { ... };
+const handlers: Record<string, (event: SvixEvent) => void> = {};
 
 export async function POST(request: Request) {
   const secret = process.env.SVIX_WEBHOOK_SECRET;
@@ -51,25 +62,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
-  // Events are defined by the upstream sender; envelope is { type, data }.
-  console.log(`Received Svix webhook: ${event.type}`);
+  // Check your sender's docs and keep the key it uses.
+  const eventType = event?.type ?? event?.event_type ?? event?.eventType;
+  console.log(`Received Svix webhook: ${eventType}`);
 
-  switch (event.type) {
-    case 'invoice.paid':
-      console.log('Invoice paid:', { id: event.data.id });
-      break;
-    case 'user.created':
-      console.log('User created:', { id: event.data.id });
-      break;
-    case 'user.updated':
-      console.log('User updated:', { id: event.data.id });
-      break;
-    case 'message.sent':
-      console.log('Message sent:', { id: event.data.id });
-      break;
-    default:
-      console.log('Unhandled event type:', event.type);
+  const handle =
+    eventType && Object.hasOwn(handlers, eventType) ? handlers[eventType] : undefined;
+  if (handle) {
+    handle(event);
+  } else {
+    console.log('Unhandled event type:', eventType);
   }
 
-  return NextResponse.json({ success: true, type: event.type }, { status: 200 });
+  return NextResponse.json({ success: true, type: eventType ?? null }, { status: 200 });
 }

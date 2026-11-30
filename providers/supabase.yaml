@@ -6,8 +6,10 @@ docs:
   events: https://supabase.com/docs/guides/auth/auth-hooks
 notes: >
   Open-source Postgres backend platform (database, auth, storage, edge
-  functions). NOT a Hookdeck first-class source type — use a generic
-  WEBHOOK/HTTP source. Do not confuse with Supabase Realtime/Queues
+  functions). Hookdeck's SUPABASE source type is for Database Webhooks
+  and checks a header the user sets on the webhook; Auth Hooks must point at
+  the user's own endpoint, because Supabase Auth acts on the reply body and a
+  tunnel or gateway answers the request itself. Do not confuse with Supabase Realtime/Queues
   (websocket/in-database, not webhooks), Firebase, or Neon. Supabase emits
   outbound HTTP through TWO surfaces with DIFFERENT security models; the
   skill must cover both and must not conflate them.

@@ -40,7 +40,7 @@ Server runs on http://localhost:8000 — endpoint `POST /webhooks/pipedrive`.
 
 ## Test locally with a tunnel
 
-Pipedrive requires a public HTTPS URL. Expose your local server with the Hookdeck
+Pipedrive needs a public URL. Expose your local server with the Hookdeck
 CLI (no account required):
 
 ```bash

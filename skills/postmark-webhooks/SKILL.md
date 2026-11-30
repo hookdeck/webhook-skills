@@ -117,13 +117,6 @@ app.post('/webhooks/postmark', express.json(), (req, res) => {
       // Process incoming email
       break;
 
-    case 'SMTP API Error':
-      // Postmark publishes no sample payload for this webhook: check these
-      // names against a real delivery
-      console.log(`SMTP API error: ${event.Email} - ${event.Error}`);
-      // Handle API error, maybe retry
-      break;
-
     default:
       console.log(`Unknown event type: ${recordType}`);
   }
@@ -136,16 +129,17 @@ app.post('/webhooks/postmark', express.json(), (req, res) => {
 
 | Event | RecordType | Description | Key Fields |
 |-------|------------|-------------|------------|
-| Bounce | `Bounce` | Hard/soft bounce or blocked email | Email, Type, TypeCode, Description |
+| Bounce | `Bounce` | Hard/soft bounce, transient failure or block | Email, Type, TypeCode, Description |
 | Spam Complaint | `SpamComplaint` | Recipient marked as spam | Email, BouncedAt |
 | Open | `Open` | Email opened (requires open tracking) | Recipient, ReceivedAt, Platform, UserAgent |
 | Click | `Click` | Link clicked (requires click tracking) | Recipient, ReceivedAt, OriginalLink |
 | Delivery | `Delivery` | Successfully delivered | Recipient, DeliveredAt, Details |
 | Subscription Change | `SubscriptionChange` | Unsubscribe/resubscribe | Recipient, ChangedAt, SuppressionReason |
 | Inbound | None | Incoming email received | From, FromFull, Subject, TextBody, HtmlBody |
-| SMTP API Error | `SMTP API Error` | SMTP API call failed | Email, Error, ErrorCode, MessageID |
 
-Inbound payloads have no `RecordType`, so identify them by `FromFull`. Postmark publishes no sample payload for SMTP API Error, so check that row's `RecordType` and fields against a real delivery.
+Inbound payloads have no `RecordType`, so identify them by `FromFull`. Postmark also documents SMTP API Error notifications (enabled per server with `EnableSmtpApiErrorHooks`) but not their payload or `RecordType`; its Bounce API lists `SMTPApiError` (TypeCode 100007) as a bounce type. Log one before you rely on its fields.
+
+Don't deduplicate on `MessageID` alone: one email produces several events (a Delivery per recipient, Opens, a Click per link) with the same `MessageID`. Use the `X-PM-Webhook-Trace-Id` header, which stays the same across retries of one event.
 
 ## Environment Variables
 

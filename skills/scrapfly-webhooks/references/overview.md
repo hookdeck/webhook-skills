@@ -14,7 +14,8 @@ The `X-Scrapfly-Webhook-Resource-Type` header tells you which product the delive
 |---------------|----------------|------------------|
 | `scrape` | An async Scrape API job finishes | Save HTML / extracted fields, kick off downstream parsing |
 | `extraction` | An async Extraction API job finishes | Persist structured data, enqueue follow-up enrichment |
-| `screenshot` | An async Screenshot API job finishes | Store image URL, notify users, generate thumbnails |
+| `screenshot` | An async Screenshot API job finishes | Store the image (the body is the image bytes), notify users |
+| `crawl` | A Crawler API event fires | See Crawler Events below |
 
 The body of a `scrape` / `extraction` / `screenshot` webhook is the full JSON response of the corresponding synchronous API call with a `context` overlay added:
 
@@ -51,32 +52,46 @@ The Crawler API is a separate product that delivers **lifecycle events** rather 
 | Event | Default? | Triggered When |
 |-------|----------|----------------|
 | `crawler_started` | Yes | Crawl job started |
-| `crawler_stopped` | Yes | The crawl stopped (budget/limit reached) |
+| `crawler_stopped` | Yes | The crawl ended without succeeding (`state.stop_reason`: seed URL failed, crawler error, or credit budget) |
 | `crawler_cancelled` | Yes | The crawl was cancelled |
-| `crawler_finished` | Yes | The crawl ran to completion |
+| `crawler_finished` | Yes | The crawl completed after visiting at least one URL (the success signal) |
 | `crawler_url_visited` | Opt-in | A URL was fetched successfully |
 | `crawler_url_discovered` | Opt-in | A new URL was added to the queue |
 | `crawler_url_skipped` | Opt-in | A URL was skipped (deduped, filtered) |
 | `crawler_url_failed` | Opt-in | A URL fetch failed |
+| `crawler_search_ready` | Opt-in | Search index published for a `search=true` crawl |
+| `crawler_search_failed` | Opt-in | Search index for a `search=true` crawl could not be published |
+| `crawler_updated` | Opt-in | An auto-refresh run changed at least one page |
 
 By default Scrapfly only delivers the four lifecycle events: `crawler_started`, `crawler_stopped`, `crawler_cancelled`, `crawler_finished`. The per-URL events (`crawler_url_visited`, `crawler_url_discovered`, `crawler_url_skipped`, `crawler_url_failed`) are high-volume and must be enabled explicitly via the `webhook_events` parameter when submitting the crawl job.
 
-Example Crawler payload:
+Example Crawler payload (`crawler_started`, from Scrapfly's crawler webhook docs):
 
 ```json
 {
-  "event": "crawler_url_visited",
-  "payload": {
-    "crawler_uuid": "550e8400-e29b-41d4-a716-446655440000",
-    "url": "https://web-scraping.dev/page",
-    "status_code": 200,
-    "depth": 1,
-    "state": {
-      "urls_visited": 42,
-      "urls_to_crawl": 158,
-      "api_credit_used": 420
+    "event": "crawler_started",
+    "payload": {
+        "crawler_uuid": "60cf1121-9de4-43fc-a0c6-7dda1721a65b",
+        "project": "default",
+        "env": "LIVE",
+        "seed_url": "https://web-scraping.dev/products",
+        "action": "started",
+        "state": {
+            "duration": 1,
+            "urls_visited": 0,
+            "urls_extracted": 0,
+            "urls_failed": 0,
+            "urls_skipped": 0,
+            "urls_to_crawl": 0,
+            "api_credit_used": 0,
+            "stop_reason": null,
+            "start_time": 1762939798,
+            "stop_time": 1762939799
+        },
+        "links": {
+            "status": "https://api.scrapfly.io/crawl/60cf1121-9de4-43fc-a0c6-7dda1721a65b/status"
+        }
     }
-  }
 }
 ```
 
@@ -86,18 +101,18 @@ Example Crawler payload:
 |--------|-------------|
 | `X-Scrapfly-Webhook-Signature` | HMAC-SHA256 of the raw body, **uppercase hex** |
 | `X-Scrapfly-Webhook-Signature-Lowercase` | Same signature in lowercase hex |
-| `X-Scrapfly-Webhook-Id` | Unique webhook delivery ID — use for idempotency |
+| `X-Scrapfly-Webhook-Id` | Identifies the webhook (the same on every delivery from it); not an idempotency key |
 | `X-Scrapfly-Webhook-Name` | Name of the webhook configured in the dashboard |
-| `X-Scrapfly-Webhook-Resource-Type` | `scrape`, `extraction`, or `screenshot` |
+| `X-Scrapfly-Webhook-Resource-Type` | `scrape`, `extraction`, `screenshot`, or `crawl` |
 | `X-Scrapfly-Webhook-Job-Id` | Job UUID returned at enqueue time — reconciliation key |
-| `X-Scrapfly-Webhook-Env` | Environment label (`test` or `live`) |
+| `X-Scrapfly-Webhook-Env` | Environment label (e.g. `LIVE`) |
 | `X-Scrapfly-Webhook-Project` | Project name |
 | `X-Scrapfly-Crawl-Event-Name` | Crawler API event name (e.g. `crawler_finished`) |
 | `X-Scrapfly-Log-Uuid` / `X-Scrapfly-Log-Url` | Pointers to the Scrapfly log entry for the delivery |
 
 ## Delivery & Retries
 
-Scrapfly delivery is **at-least-once**. Use `X-Scrapfly-Webhook-Job-Id` as your idempotency key — duplicates carry the same job UUID.
+Scrapfly says retries can deliver the same event twice. Use `X-Scrapfly-Webhook-Job-Id` as the idempotency key for scrape, extraction and screenshot jobs (one delivery per job). For crawler events, every event of a crawl shares `payload.crawler_uuid`, and per-URL events repeat the event name, so key on `crawler_uuid` + event name, plus the URL for per-URL events.
 
 Retry schedule on non-2xx responses (or timeout):
 
@@ -111,7 +126,7 @@ Retry schedule on non-2xx responses (or timeout):
 | 6 | 1 h |
 | 7 | 1 d |
 
-After **100 consecutive failures** Scrapfly automatically **disables** the webhook — no further deliveries are attempted until you re-enable it in the dashboard. Because of this, handlers should:
+After a run of consecutive failures (**50** per the Scrape API page, **100** per the Extraction, Screenshot and Crawler pages) Scrapfly automatically **disables** the webhook — no further deliveries are attempted until you re-enable it in the dashboard. Because of this, handlers should:
 
 - Return 2xx as soon as the signature is verified and the job is enqueued.
 - Surface processing errors out-of-band (logs, alerts, dead-letter queue) rather than 5xx-ing back to Scrapfly.

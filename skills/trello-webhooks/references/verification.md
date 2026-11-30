@@ -4,7 +4,7 @@
 
 Your webhook endpoint is a public URL. Anyone who discovers it can POST fake events.
 Verifying the `x-trello-webhook` signature proves the request was signed with your
-OAuth 1.0 application secret and that the body was not tampered with in transit.
+Trello app's secret and that the body was not tampered with in transit.
 
 ## How It Works
 
@@ -20,8 +20,11 @@ and sends it in the **`x-trello-webhook`** header.
 - **Encoding**: **base64**.
 - **Signed content**: the **raw request body** immediately followed by the **exact
   `callbackURL`** you used when the webhook was created (no separator).
-- **Secret**: your Power-Up's **OAuth 1.0 application secret** (the "OAuth1.0 secret"
-  on the API Key tab).
+- **Secret**: your Power-Up's **application secret**, on the **Trello Auth** tab of the
+  [apps administration page](https://trello.com/apps/admin) (it doubles as the OAuth 1.0
+  secret). For webhooks created with an OAuth 2.0 access token, the key is your
+  **OAuth 2.0 client secret** from the app's **OAuth 2.0** tab; the scheme is otherwise
+  identical.
 - Trello does **not** implement the Standard Webhooks spec — there is no `webhook-id`,
   `webhook-timestamp`, or `webhook-signature` header.
 
@@ -82,7 +85,8 @@ framework wires this up.
 - **Use the raw body.** Verify the exact bytes received. Re-serialized JSON (different
   key order or whitespace) produces a different signature.
 - **base64, not hex.** The digest is base64-encoded.
-- **Use the OAuth 1.0 application secret**, not the API key and not an API token.
+- **Use the application secret** (or, for OAuth 2.0 webhooks, the OAuth 2.0 client
+  secret), not the API key and not an API token.
 - **Handle the HEAD request.** Do not require a signature on `HEAD` — creation would
   fail.
 - **Timing-safe compare.** Use `crypto.timingSafeEqual` / `hmac.compare_digest`, and

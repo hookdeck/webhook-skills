@@ -63,27 +63,27 @@ export async function POST(request: NextRequest) {
   switch (event) {
     case 'create.deal':
       console.log('Deal created:', body.data?.id);
-      // TODO: sync new deal, notify sales, etc.
+      // Your code: sync new deal, notify sales, etc.
       break;
 
     case 'change.deal':
       console.log('Deal changed:', body.data?.id, 'changed fields:', body.previous);
-      // TODO: react to stage/value/owner changes
+      // Your code: react to stage/value/owner changes
       break;
 
     case 'delete.deal':
       console.log('Deal deleted:', meta.entity_id);
-      // TODO: remove records, audit trail
+      // Your code: remove records, audit trail
       break;
 
     case 'change.person':
       console.log('Person changed:', body.data?.id);
-      // TODO: keep contact records in sync
+      // Your code: keep contact records in sync
       break;
 
     case 'create.activity':
       console.log('Activity created:', body.data?.id);
-      // TODO: trigger reminders, calendar sync
+      // Your code: trigger reminders, calendar sync
       break;
 
     default:

@@ -4,8 +4,8 @@
 
 - A Strava API application (create one at <https://www.strava.com/settings/api>).
   Note its **Client ID** and **Client Secret**.
-- A publicly reachable HTTPS callback URL (use the [Hookdeck CLI](#local-development)
-  or a tunnel during development).
+- A publicly reachable callback URL of 255 characters or fewer (use a
+  [Hookdeck source](#local-development) or a tunnel during development).
 - A **verify token** — any random string you choose. You will store it in your
   app and Strava will echo it back during validation.
 
@@ -70,24 +70,31 @@ curl -G https://www.strava.com/api/v3/push_subscriptions \
 ## Step 4 — Delete a Subscription
 
 ```bash
-curl -X DELETE "https://www.strava.com/api/v3/push_subscriptions/$STRAVA_SUBSCRIPTION_ID" \
-  -d client_id=$STRAVA_CLIENT_ID \
-  -d client_secret=$STRAVA_CLIENT_SECRET
+curl -X DELETE "https://www.strava.com/api/v3/push_subscriptions/$STRAVA_SUBSCRIPTION_ID?client_id=$STRAVA_CLIENT_ID&client_secret=$STRAVA_CLIENT_SECRET"
 ```
 
 A successful delete returns `204 No Content`.
 
 ## Local Development
 
-Expose your local server with the Hookdeck CLI (no account required):
+Create a **Strava** source in Hookdeck Event Gateway first. It answers Strava's
+validation `GET` itself, so that request doesn't reach your local handler; a
+source of another type may not answer it in the JSON format Strava requires.
+Then forward the source to your machine, where `strava` is the source's name:
 
 ```bash
 npx hookdeck-cli listen 3000 strava --path /webhooks/strava
 ```
 
-Use the printed HTTPS URL as your `callback_url` when creating the subscription.
-Strava will immediately issue the validation `GET`; watch the Hookdeck request
-inspector to confirm your endpoint echoed `hub.challenge` with a `200`.
+Use the source URL as your `callback_url` when creating the subscription. To test
+your own `GET` handler instead, run the troubleshooting request from Strava's docs
+against it directly:
+
+```bash
+curl -X GET 'http://localhost:3000/webhooks/strava?hub.verify_token=test&hub.challenge=15f7d1a91c1f40f8a748fd134752feb3&hub.mode=subscribe'
+```
+
+Set `STRAVA_VERIFY_TOKEN=test` for that request, or change the token in the URL.
 
 ## Testing Events
 
@@ -100,7 +107,7 @@ events come from real athlete actions.
 
 | Symptom | Cause |
 |---------|-------|
-| `{"errors":[{"resource":"PushSubscription","field":"callback url","code":"not verifiable"}]}` | Your endpoint didn't return `200` with the correct `hub.challenge` JSON in time |
+| Subscription creation returns an error | Your endpoint didn't return `200` with the correct `hub.challenge` JSON within 2 seconds (Strava's most common cause) |
 | Subscription creation rejected | A subscription already exists (one per app) — view/delete it first |
-| Validation `GET` never arrives | `callback_url` unreachable, not HTTPS, or over 255 chars |
+| Validation `GET` never arrives | `callback_url` unreachable or over 255 chars |
 | `hub.verify_token` mismatch → `403` | `STRAVA_VERIFY_TOKEN` differs from the `verify_token` you POSTed |

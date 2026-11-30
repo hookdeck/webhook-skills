@@ -48,32 +48,35 @@ app.post(
     // Optional: deduplicate retries using the idempotency-key header.
     const idempotencyKey = req.headers['idempotency-key'];
 
+    // The operation travels in a header: 'create', 'update' or 'delete'.
+    const operation = req.headers['sanity-operation'];
+
     // Sanity has no fixed event names — dispatch on the document `_type`
     // (from the default payload or your GROQ projection).
     switch (doc._type) {
       case 'post':
-        console.log('Post changed:', doc._id, `(idempotency-key: ${idempotencyKey})`);
-        // TODO: Revalidate /blog/[slug], purge CDN cache, etc.
+        console.log(`Post ${operation}:`, doc._id, `(idempotency-key: ${idempotencyKey})`);
+        // Your code: Revalidate /blog/[slug], purge CDN cache, etc.
         break;
 
       case 'author':
         console.log('Author changed:', doc._id);
-        // TODO: Revalidate author pages.
+        // Your code: Revalidate author pages.
         break;
 
       case 'product':
         console.log('Product changed:', doc._id);
-        // TODO: Revalidate storefront, reindex search, etc.
+        // Your code: Revalidate storefront, reindex search, etc.
         break;
 
       case 'category':
         console.log('Category changed:', doc._id);
-        // TODO: Rebuild navigation, revalidate listings.
+        // Your code: Rebuild navigation, revalidate listings.
         break;
 
       case 'page':
         console.log('Page changed:', doc._id);
-        // TODO: Revalidate the page route.
+        // Your code: Revalidate the page route.
         break;
 
       default:

@@ -7,7 +7,7 @@ description: >
   like PAYMENT_STATUS_CHANGED, REFUND_STATUS_CHANGED, VRP_STATUS_CHANGED, and
   VIRTUAL_ACCOUNT_CREDIT_RECEIVED. Note: Token.io does NOT use HMAC or Standard
   Webhooks — it signs the raw body with an ASYMMETRIC Ed25519 signature in the
-  token-signature header, verified with your member's Ed25519 public key.
+  token-signature header, verified with the Token.io Ed25519 public key.
 license: MIT
 metadata:
   author: hookdeck
@@ -33,11 +33,11 @@ webhooks are **not** HMAC and **not** [Standard Webhooks](https://www.standardwe
 Every delivery is signed with an **asymmetric Ed25519 signature**:
 
 - **`token-signature`** — the Ed25519 signature of the **raw POST body**, base64url encoded.
-- **`token-event`** — the event type, e.g. `PAYMENT_STATUS_CHANGED` (a **separate header**, not a body field).
+- **`token-event`** — the event type, e.g. `PAYMENT_STATUS_CHANGED` (a **separate header**; only Payments v2 and low-balance bodies repeat it as `eventType`).
 
-You verify with your member's **Ed25519 _public_ key** from the Token Dashboard
+You verify with the **Token.io Ed25519 _public_ key** from the Token Dashboard
 (**Settings → Member Information**), which is base64url-encoded (no padding).
-There is no shared secret — Token holds the private key, you hold the public key.
+There is no shared secret: Token.io signs with its private key and you verify with its public key.
 
 ```
 Token.io ──POST body + token-signature + token-event──▶ your endpoint
@@ -62,7 +62,7 @@ const crypto = require('crypto');
 
 // token-signature: Ed25519 signature of the RAW body, base64url.
 // token-event:     the event type (e.g. PAYMENT_STATUS_CHANGED).
-// publicKeyB64url: your member's Ed25519 public key from the Token Dashboard
+// publicKeyB64url: the Token.io Ed25519 public key from the Token Dashboard
 //                  (Settings → Member Information), base64url, no padding.
 function verifyTokenWebhook(rawBody, signatureHeader, publicKeyB64url) {
   if (!signatureHeader || !publicKeyB64url) return false;
@@ -88,7 +88,7 @@ Always verify against the **raw body** — parse JSON only after the signature c
 
 ## Common Event Types
 
-The event type arrives in the **`token-event`** header (not the body). Subscribe
+The event type arrives in the **`token-event`** header. Subscribe
 to the ones you need via `PUT /webhook/config` (see [references/setup.md](references/setup.md)).
 
 | Event (`token-event`) | Fires When | Common Use Cases |
@@ -102,23 +102,27 @@ to the ones you need via `PUT /webhook/config` (see [references/setup.md](refere
 | `PAYOUT_STATUS_CHANGED` | A payout changes status | Settlement tracking |
 
 Token.io also emits `SETTLEMENT_RULE_PAYOUT_EXECUTION_FAILED`,
+`SETTLEMENT_ACCOUNT_LOW_BALANCE`, `VRP_CONSENT_INACTIVITY_WARNING`,
 `BANK_AIS_OUTAGE_STATUS_CHANGED`, and `BANK_SIP_OUTAGE_STATUS_CHANGED`. See
 [references/overview.md](references/overview.md) for the full list and payloads.
 
 ### Payment status values
 
-`PAYMENT_STATUS_CHANGED` carries a `payment` object whose `status` is one of
-`INITIATION_PROCESSING`, `INITIATION_COMPLETED`, `INITIATION_REJECTED` (and
-later `SUCCESS`). The raw ISO 20022 bank status is in `bankPaymentStatus` — use
-`status` for your logic and keep `bankPaymentStatus` for audit/debugging.
+`PAYMENT_STATUS_CHANGED` carries a `payment` object with a Token.io `status`,
+such as `INITIATION_PROCESSING`, `INITIATION_COMPLETED` or `INITIATION_REJECTED`,
+and `SETTLEMENT_IN_PROGRESS` / `SETTLEMENT_COMPLETED` when a Token.io settlement
+account is the beneficiary. `INITIATION_COMPLETED` confirms the initiation, not
+that funds arrived. The raw bank status is in `bankPaymentStatus` — use `status`
+for your logic and keep `bankPaymentStatus` for audit/debugging. Full list:
+[Payment status](https://docs.token.io/products/tpp/sip/sip-v2/sip-v2-payment-status).
 
 ## Environment Variables
 
 ```bash
-# Your member's Ed25519 PUBLIC key (base64url, no padding) from the Token
+# The Token.io Ed25519 PUBLIC key (base64url, no padding) from the Token
 # Dashboard → Settings → Member Information. NOT a shared secret, and NOT a
 # PEM/DER-wrapped key — this is the raw 32-byte key as ~43 base64url chars.
-TOKEN_WEBHOOK_PUBLIC_KEY=L3OIceAp0ZGy7xUrkeY6Lk4fB2DvtAsm0m7Wa1DSdvo
+TOKEN_WEBHOOK_PUBLIC_KEY=your_tokenio_ed25519_public_key_base64url
 ```
 
 ## Local Development

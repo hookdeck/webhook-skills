@@ -35,6 +35,13 @@ then take the **hex** digest, then **Base64-encode that hex string** (you encode
 the hex text, not the raw digest bytes). Use the exact raw request body — never
 re-serialize the JSON, or verification fails.
 
+This is the **Webhooks v1** scheme, used for card payments, alternative payments,
+Billing 1.0 subscriptions and taxes. Solidgate's separate **Webhooks v2** (Billing
+2.0, customers, invoices, routing and other API v2 events, with UPPER_SNAKE names
+like `INVOICE_UPDATED`) signs differently: Base64 of the raw HMAC-SHA256 digest of
+the body, using the endpoint secret (`wsec_`), with no `merchant` header. Don't
+reuse v1 code for v2 endpoints.
+
 Node (matches `@solidgate/node-sdk`'s internal signing):
 
 ```javascript
@@ -81,7 +88,7 @@ the `solidgate-event-id` header for idempotency).
 | `card_gate.order.updated` | Card payment order status changed (approved, declined, refunded) |
 | `card_gate.chargeback.received` | A chargeback was opened on a card order |
 | `card_gate.fraud_alert.received` | Fraud alert (TC40/SAFE) received for a card order |
-| `card_gate.prevention_alert.received` | Prevention alert (RDR/Ethoca) received |
+| `card_gate.prevention_alert.received` | Prevention alert (RDR/Ethoca) received, for a card or a PayPal order (inspect the body to tell them apart) |
 | `subscription.updated.v2` | Subscription state changed (the `.v2` suffix is real) |
 | `alt_gate.order.updated` | Alternative payment method order status changed |
 | `alt_gate.paypal_dispute.received` | A PayPal dispute was opened |
@@ -109,7 +116,9 @@ npx hookdeck-cli listen 3000 solidgate --path /webhooks/solidgate
 
 Return a `2xx` within **30 seconds**. Solidgate retries up to **8 times** with
 backoff at 15m, 30m, 1h, 2h, 4h, 8h, 16h, 24h. Use the `solidgate-event-id`
-header to deduplicate retried deliveries.
+header to deduplicate retried deliveries, and keep processed IDs for up to a week.
+Delivery order isn't guaranteed: use `solidgate-event-created-at` to work out the
+sequence.
 
 ## Reference Materials
 

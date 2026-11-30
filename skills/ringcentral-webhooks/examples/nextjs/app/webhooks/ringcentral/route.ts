@@ -33,7 +33,7 @@ export function eventCategory(eventFilter: string | undefined): string {
 }
 
 export async function POST(request: NextRequest) {
-  // 1. Validation-Token handshake (subscription create/renew).
+  // 1. Validation-Token handshake (sent when the subscription is created).
   //    Echo the token back in the response header and return 200 fast.
   const validationToken = request.headers.get('validation-token');
   if (validationToken) {
@@ -61,33 +61,33 @@ export async function POST(request: NextRequest) {
   switch (category) {
     case 'instant-message':
       console.log('Inbound instant message (SMS):', payload.body);
-      // TODO: Reply to SMS, route to an agent, etc.
+      // Your code: Reply to SMS, route to an agent, etc.
       break;
 
     case 'message-store':
       console.log('Message store change:', payload.body?.changes);
-      // TODO: Fetch the new message, log voicemail/fax, etc.
+      // Your code: Fetch the new message, log voicemail/fax, etc.
       break;
 
     case 'presence':
       console.log('Presence change for extension', payload.ownerId);
-      // TODO: Update agent availability, dashboards, etc.
+      // Your code: Update agent availability, dashboards, etc.
       break;
 
     case 'telephony-session':
       console.log('Telephony session event:', payload.body);
-      // TODO: Screen-pop, call logging, analytics, etc.
+      // Your code: Screen-pop, call logging, analytics, etc.
       break;
 
     case 'extension':
       console.log('Extension change:', payload.body);
-      // TODO: Sync provisioning, update directory, etc.
+      // Your code: Sync provisioning, update directory, etc.
       break;
 
     default:
       console.log(`Unhandled event filter: ${eventFilter}`);
   }
 
-  // 4. Acknowledge fast — respond within a few seconds or risk blacklisting.
+  // 4. Acknowledge fast: a URL that fails to return 200 can get its subscription blacklisted.
   return NextResponse.json({ status: 'ok' });
 }

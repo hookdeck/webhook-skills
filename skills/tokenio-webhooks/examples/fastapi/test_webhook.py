@@ -130,7 +130,7 @@ class TestTokenWebhookEndpoint:
             "INITIATION_PROCESSING",
             "INITIATION_COMPLETED",
             "INITIATION_REJECTED",
-            "SUCCESS",
+            "SETTLEMENT_COMPLETED",
         ],
     )
     def test_handles_each_payment_status(self, status):

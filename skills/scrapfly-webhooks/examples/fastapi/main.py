@@ -90,7 +90,7 @@ async def scrapfly_webhook(
             f"(binary, {x_scrapfly_webhook_job_id})"
         )
         # raw_body is the rendered image bytes. Persist it to storage
-        # (S3, disk, etc.) keyed on job_id / webhook_id. Do not call
+        # (S3, disk, etc.) keyed on job_id (X-Scrapfly-Webhook-Id names the webhook, not the delivery). Do not call
         # json.loads here. The synchronous Screenshot API response
         # exposes metadata in headers like X-Scrapfly-Screenshot-Url;
         # the webhook delivery only carries the image bytes.
@@ -112,7 +112,7 @@ async def scrapfly_webhook(
         # payload["context"] only carries `webhook` and `job` sub-objects.
         result = payload.get("result", {})
         print(f"Scrape result: url={result.get('url')} status={result.get('status_code')}")
-        # TODO: Persist HTML / extracted fields, enqueue parsing
+        # Your code: persist HTML / extracted fields, enqueue parsing
     elif resource_type == "extraction":
         # Extraction body shape (from a real capture):
         #   { content_type, data: { ... }, context: { webhook, job } }
@@ -121,7 +121,7 @@ async def scrapfly_webhook(
             f"Extraction result: content_type={payload.get('content_type')} "
             f"data={payload.get('data')}"
         )
-        # TODO: Save structured data, trigger enrichment
+        # Your code: save structured data, trigger enrichment
     else:
         # Crawler API uses lifecycle events in the body.
         event = x_scrapfly_crawl_event_name or payload.get("event")

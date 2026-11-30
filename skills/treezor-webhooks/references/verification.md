@@ -153,9 +153,10 @@ is why the Node and Python code above re-create it explicitly.
 2. **Diff the canonical string** against a byte-accurate `json_encode` of the same
    payload. Look for missing slash escapes, spaces after `:`/`,`, or un-escaped
    accented characters.
-3. **Confirm the environment secret.** Sandbox and Production use different
-   `webhook_secret` values.
+3. **Confirm the environment secret.** Check you're using the `webhook_secret` your
+   Account Manager gave you for this environment; the docs don't say whether Sandbox
+   and Production share one.
 4. **Check you parsed, not double-encoded.** `object_payload` should be the parsed
    object; passing the already-stringified value into `JSON.stringify` double-encodes it.
-5. **Return 5xx on failure while debugging** so Treezor retries and you get more
+5. **Return 5xx on a mismatch**, as Treezor asks, so it retries and you get more
    samples — but never process an unverified webhook.

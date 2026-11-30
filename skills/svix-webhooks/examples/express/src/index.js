@@ -59,27 +59,23 @@ app.post('/webhooks/svix',
       return res.status(400).json({ error: 'Invalid JSON' });
     }
 
-    // Events are defined by the upstream sender; envelope is { type, data }.
-    console.log(`Received Svix webhook: ${event.type}`);
+    // Svix defines no event types and doesn't add one to the body: the sender
+    // does. Most senders use a top-level `type`, `event_type` or `eventType`
+    // key; check your sender's docs and keep the one it uses.
+    const eventType = event?.type ?? event?.event_type ?? event?.eventType;
+    console.log(`Received Svix webhook: ${eventType}`);
 
-    switch (event.type) {
-      case 'invoice.paid':
-        console.log('Invoice paid:', { id: event.data?.id });
-        break;
-      case 'user.created':
-        console.log('User created:', { id: event.data?.id });
-        break;
-      case 'user.updated':
-        console.log('User updated:', { id: event.data?.id });
-        break;
-      case 'message.sent':
-        console.log('Message sent:', { id: event.data?.id });
-        break;
-      default:
-        console.log('Unhandled event type:', event.type);
+    // Map each event type your sender documents to a handler, for example
+    // handlers['<event type from your sender>'] = (event) => { ... };
+    const handlers = {};
+    const handle = Object.hasOwn(handlers, eventType) ? handlers[eventType] : undefined;
+    if (handle) {
+      handle(event);
+    } else {
+      console.log('Unhandled event type:', eventType);
     }
 
-    res.status(200).json({ success: true, type: event.type });
+    res.status(200).json({ success: true, type: eventType ?? null });
   }
 );
 

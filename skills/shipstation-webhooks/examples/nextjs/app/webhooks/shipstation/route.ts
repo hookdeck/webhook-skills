@@ -8,7 +8,7 @@ import {
 } from './verify';
 
 export async function POST(request: NextRequest) {
-  // 1. Verify the secret token from the query string (V1 has no signature)
+  // 1. Verify the secret token from the query string (the V1 docs describe no signature)
   const token = request.nextUrl.searchParams.get('token');
   if (!verifyToken(token, process.env.SHIPSTATION_WEBHOOK_SECRET)) {
     return NextResponse.json(
@@ -38,20 +38,20 @@ export async function POST(request: NextRequest) {
     case 'ORDER_NOTIFY':
     case 'ITEM_ORDER_NOTIFY':
       console.log('New order(s) imported:', resourceUrl);
-      // TODO: sync orders into your system
+      // Your code: sync orders into your system
       break;
     case 'SHIP_NOTIFY':
     case 'ITEM_SHIP_NOTIFY':
       console.log('Order(s) shipped:', resourceUrl);
-      // TODO: send tracking notifications, mark fulfilled
+      // Your code: send tracking notifications, mark fulfilled
       break;
     case 'FULFILLMENT_SHIPPED':
       console.log('Fulfillment shipped:', resourceUrl);
-      // TODO: update fulfillment status
+      // Your code: update fulfillment status
       break;
     case 'FULFILLMENT_REJECTED':
       console.log('Fulfillment rejected:', resourceUrl);
-      // TODO: handle rejected fulfillment
+      // Your code: handle rejected fulfillment
       break;
     default:
       console.log(`Unhandled resource_type: ${resourceType}`);
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
     );
     if (resource) {
       console.log('Fetched resource for', resourceType);
-      // TODO: process `resource` idempotently (dedupe on order/shipment id)
+      // Your code: process `resource` idempotently (dedupe on order/shipment id)
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error';

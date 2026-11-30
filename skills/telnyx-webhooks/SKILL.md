@@ -31,7 +31,7 @@ Telnyx Webhook API **v2** signs every event with an **Ed25519** public-key signa
 
 The signed message is `` `${telnyx-timestamp}|${raw_body}` `` (timestamp, a literal `|`, then the **raw** request body — never re-serialized JSON). Verify it with your account's **base64 public key** from Mission Control → Account Settings → Keys & Credentials → Public Key (per-account, not per-profile). Enforce a timestamp tolerance (5 minutes) to block replays.
 
-> **SDK note:** The `telnyx@7` (Node) and `telnyx` (Python) SDKs expose `client.webhooks.unwrap()`, but the pinned versions wire it to the [Standard Webhooks](https://www.standardwebhooks.com/) library, which expects `webhook-id` / `webhook-signature` / `webhook-timestamp` headers — **not** Telnyx's Ed25519 scheme — so it rejects genuine Telnyx webhooks. Verify manually with a maintained Ed25519 library instead (below). See [references/verification.md](references/verification.md).
+> **SDK note:** Current Telnyx SDKs verify this scheme. Node `telnyx` and Python `telnyx[webhooks]` expose `client.webhooks.unwrap()`, which checks the Ed25519 signature against `TELNYX_PUBLIC_KEY` and throws on a mismatch (the Node SDK also rejects a `telnyx-timestamp` more than 5 minutes off). The examples here verify with a plain Ed25519 library instead, which needs no Telnyx SDK and works the same in every framework. See [references/verification.md](references/verification.md).
 
 Node (`tweetnacl`):
 
@@ -96,9 +96,10 @@ TELNYX_PUBLIC_KEY=eu2zvPjhY6odxV34Z/EsRiERvTodkev4Fq0SlK90Izg=
 
 ## Delivery & Retries
 
-- Return a **2xx within 2000ms** or Telnyx treats the delivery as failed.
-- On failure Telnyx retries with exponential backoff (up to ~6 attempts) and then fails over to the configured **failover URL**.
-- Configure the webhook URL, failover URL, and Webhook API version (**v1** legacy/unsigned vs **v2** signed) per messaging profile or per connection/app in Mission Control.
+- Messaging: return a **2xx within 2 seconds** (API v2). Telnyx makes up to 3 attempts per URL with exponential backoff, then tries the **failover URL** if one is set.
+- Voice API: `408`, `429` and `5xx` responses are retried and other `4xx` responses aren't; the timeout is set per connection (`webhook_timeout_secs`, 0 to 30 seconds).
+- Retry timing and failover are product-specific, so check the product's page before relying on one schedule.
+- Set the Webhook API version per messaging profile or connection. **v2** signs with Ed25519, which this skill verifies; **v1** signs with HMAC-SHA256 in `X-Telnyx-Signature`, which this code doesn't check.
 
 ## Local Development
 

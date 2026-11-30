@@ -13,8 +13,7 @@ load_dotenv()
 
 app = FastAPI()
 
-# V1 resource_url hosts are reportedly numbered (ssapi1/ssapi2.shipstation.com),
-# so match a pattern rather than a single fixed hostname.
+# Only fetch ShipStation V1 API hosts: ssapi.shipstation.com, or a numbered ssapiN variant.
 SHIPSTATION_HOST_RE = re.compile(r"ssapi\d*\.shipstation\.com")
 
 # ShipStation V1 events (the resource_type field on every delivery)
@@ -29,7 +28,7 @@ EVENTS = {
 
 
 def verify_token(provided: str | None, expected: str | None) -> bool:
-    """ShipStation V1 has NO signature. Compare the ?token= query param against
+    """ShipStation's V1 docs describe no signature. Compare the ?token= query param against
     the configured secret, timing-safe."""
     if not provided or not expected:
         return False
@@ -79,16 +78,16 @@ async def shipstation_webhook(request: Request):
     # 3. Dispatch on the event type
     if resource_type in ("ORDER_NOTIFY", "ITEM_ORDER_NOTIFY"):
         print(f"New order(s) imported: {resource_url}")
-        # TODO: sync orders into your system
+        # Your code: sync orders into your system
     elif resource_type in ("SHIP_NOTIFY", "ITEM_SHIP_NOTIFY"):
         print(f"Order(s) shipped: {resource_url}")
-        # TODO: send tracking notifications, mark fulfilled
+        # Your code: send tracking notifications, mark fulfilled
     elif resource_type == "FULFILLMENT_SHIPPED":
         print(f"Fulfillment shipped: {resource_url}")
-        # TODO: update fulfillment status
+        # Your code: update fulfillment status
     elif resource_type == "FULFILLMENT_REJECTED":
         print(f"Fulfillment rejected: {resource_url}")
-        # TODO: handle rejected fulfillment
+        # Your code: handle rejected fulfillment
     else:
         print(f"Unhandled resource_type: {resource_type}")
 
@@ -98,7 +97,7 @@ async def shipstation_webhook(request: Request):
         resource = await fetch_resource(resource_url)
         if resource is not None:
             print(f"Fetched resource for {resource_type}")
-            # TODO: process `resource` idempotently (dedupe on order/shipment id)
+            # Your code: process `resource` idempotently (dedupe on order/shipment id)
     except Exception as err:
         print(f"Resource fetch failed: {err}")
 

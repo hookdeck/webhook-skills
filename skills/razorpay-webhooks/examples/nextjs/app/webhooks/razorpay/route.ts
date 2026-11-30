@@ -50,42 +50,42 @@ export async function POST(request: NextRequest) {
     case 'payment.authorized': {
       const payment = payload.payload.payment.entity;
       console.log(`Payment authorized: ${payment.id} (${payment.amount} ${payment.currency})`);
-      // TODO: Capture the payment or hold for review.
+      // Your code: Capture the payment or hold for review.
       break;
     }
 
     case 'payment.captured': {
       const payment = payload.payload.payment.entity;
       console.log(`Payment captured: ${payment.id} (${payment.amount} ${payment.currency})`);
-      // TODO: Fulfil the order, grant access, send a receipt.
+      // Your code: Fulfil the order, grant access, send a receipt.
       break;
     }
 
     case 'payment.failed': {
       const payment = payload.payload.payment.entity;
       console.log(`Payment failed: ${payment.id} (${payment.error_description || 'unknown error'})`);
-      // TODO: Notify the customer, offer a retry.
+      // Your code: Notify the customer, offer a retry.
       break;
     }
 
     case 'order.paid': {
       const order = payload.payload.order.entity;
       console.log(`Order paid: ${order.id} (amount_paid: ${order.amount_paid})`);
-      // TODO: Mark the order complete, start fulfilment.
+      // Your code: Mark the order complete, start fulfilment.
       break;
     }
 
     case 'refund.processed': {
       const refund = payload.payload.refund.entity;
       console.log(`Refund processed: ${refund.id} for payment ${refund.payment_id}`);
-      // TODO: Update your ledger, notify the customer.
+      // Your code: Update your ledger, notify the customer.
       break;
     }
 
     case 'subscription.charged': {
       const subscription = payload.payload.subscription.entity;
       console.log(`Subscription charged: ${subscription.id}`);
-      // TODO: Extend access, issue an invoice.
+      // Your code: Extend access, issue an invoice.
       break;
     }
 

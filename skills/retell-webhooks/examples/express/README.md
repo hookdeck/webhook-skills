@@ -2,8 +2,10 @@
 
 Minimal example of receiving Retell AI webhooks with signature verification.
 
-Retell's Node SDK has no webhook verify helper, so this example verifies the
-`X-Retell-Signature` header manually with Node's built-in `crypto` module.
+Current versions of Retell's Node SDK (`retell-sdk` 6.x) export an async
+`Retell.verify(body, apiKey, signature)`. This example verifies the
+`X-Retell-Signature` header with Node's built-in `crypto` module instead, using
+the same algorithm, so it has no SDK dependency.
 
 ## Prerequisites
 

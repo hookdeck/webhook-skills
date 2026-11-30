@@ -52,9 +52,9 @@ A notification body looks like:
 
 | Field | Description |
 |-------|-------------|
-| `uuid` | Unique notification ID (use for idempotency) |
+| `uuid` | Unique notification ID. RingCentral's own examples reuse one value across different events, so key idempotency on `event` + `uuid` |
 | `event` | The event filter that triggered this notification |
-| `timestamp` | When the event occurred (ISO 8601) |
+| `timestamp` | When the notification was sent (ISO 8601) |
 | `subscriptionId` | The subscription that produced the notification |
 | `ownerId` | Extension/account that owns the resource |
 | `body` | Event-specific payload |
@@ -66,11 +66,11 @@ Dispatch your handler by matching substrings of the `event` filter (e.g.
 
 | Header | Direction | Description |
 |--------|-----------|-------------|
-| `Validation-Token` | request → echoed in response | Sent on subscribe/renew; echo it back to complete the handshake |
+| `Validation-Token` | request → echoed in response | Sent when the subscription is created; echo it back to complete the handshake |
 | `Verification-Token` | request | Your configured token, present on every notification |
 
 ## Full Event Reference
 
 For the complete list of event filters and payloads, see:
 - [RingCentral Notifications Guide](https://developers.ringcentral.com/guide/notifications/webhooks/creating-webhooks)
-- [Event Filters Reference](https://developers.ringcentral.com/guide/notifications/manual/event-filters)
+- [Event Filters Reference](https://developers.ringcentral.com/guide/notifications/event-filters)

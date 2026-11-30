@@ -37,27 +37,39 @@ The event type is delivered in the payload's top-level `type` field.
 
 ## Event Payload Structure
 
-All Square event notifications share the same top-level envelope:
+All Square event notifications share the same top-level envelope. This is the
+example Square prints in
+[Format of an event notification](https://developer.squareup.com/docs/webhooks/step2subscribe#format-of-an-event-notification):
 
 ```json
 {
-  "merchant_id": "6SSW7HV8K2ST5",
-  "type": "payment.updated",
-  "event_id": "6a8f5f28-54a1-4eb0-a98a-3111513fd4fc",
-  "created_at": "2020-02-06T21:27:34.308Z",
+  "merchant_id": "{MERCHANT_ID}",
+  "type": "customer.created",
+  "event_id": "edce24d3-bf56-46b4-b5ea-40266mnaa5a84",
+  "created_at": "2021-05-17T22:46:29Z",
   "data": {
-    "type": "payment",
-    "id": "KkAkhdMsgzn59SM8A89WgKwekxLZY",
+    "type": "customer",
+    "id": "{CUSTOMER_ID}",
     "object": {
-      "payment": {
-        "id": "KkAkhdMsgzn59SM8A89WgKwekxLZY",
-        "status": "COMPLETED",
-        "amount_money": { "amount": 100, "currency": "USD" }
+      "customer": {
+        "created_at": "2021-05-17T22:46:28.856Z",
+        "creation_source": "THIRD_PARTY",
+        "email_address": "customer@mysite.com",
+        "family_name": "Customer",
+        "given_name": "MyFirst",
+        "id": "{CUSTOMER_ID}",
+        "preferences": {
+          "email_unsubscribed": false
+        },
+        "updated_at": "2021-05-17T22:46:29Z",
+        "version": 0
       }
     }
   }
 }
 ```
+
+An event tied to a location also carries `location_id`.
 
 Key fields:
 
@@ -97,5 +109,7 @@ Retried deliveries additionally include `square-retry-number` and
 
 ## Full Event Reference
 
-For the complete list of event types and payloads, see
-[Square's webhook documentation](https://developer.squareup.com/docs/webhooks/overview).
+For the complete list of event types, see Square's
+[Webhook Events Reference](https://developer.squareup.com/docs/webhooks/v2webhook-events-tech-ref);
+each event's page in the [API reference](https://developer.squareup.com/reference/square/webhooks)
+prints a full example payload.

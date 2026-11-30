@@ -17,14 +17,19 @@ notes: >
   client_key, event, create_time (int64 epoch seconds), user_openid (absent on
   portability.download.ready), content (a serialized JSON string — parse separately).
   Delivery is best-effort at-least-once with retries up to 72h (exponential backoff);
-  endpoints must be idempotent. Only four events exist (verified): authorization.removed,
-  video.upload.failed, video.publish.completed (NOT .complete; there is no
-  video.publish.failed), portability.download.ready. Configure the HTTPS callback URL and
-  subscribed events in the developer portal; no official webhook SDK, so verify manually.
+  endpoints must be idempotent; any status other than 200 counts as a failure. Nine events
+  are documented: authorization.removed, portability.download.ready, video.upload.failed and
+  video.publish.completed (Share Video API, deprecated in favour of Content Posting) on the
+  Webhooks - Events page, and post.publish.failed, post.publish.complete,
+  post.publish.inbox_delivered, post.publish.publicly_available and
+  post.publish.no_longer_publicaly_available (TikTok's spelling) on the Content Posting API's
+  Get Post Status page, which prints no example bodies. Configuring the HTTPS callback URL in
+  the developer portal subscribes the app to every event; no official webhook SDK, so verify
+  manually.
 testScenario:
   events:
     - authorization.removed
     - video.publish.completed
     - portability.download.ready
 catalog:
-  summary: Verify TikTok for Developers webhook signatures (`TikTok-Signature`, HMAC-SHA256 hex over `<timestamp>.<body>`), handle authorization.removed, video.upload.failed, video.publish.completed, and portability.download.ready events
+  summary: Verify TikTok for Developers webhook signatures (`TikTok-Signature`, HMAC-SHA256 hex over `<timestamp>.<body>`), handle authorization.removed, Content Posting post.publish.*, and portability.download.ready events

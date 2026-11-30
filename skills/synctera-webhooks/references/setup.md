@@ -35,10 +35,23 @@ is what you pass to the HMAC verification.**
 
 ### Rotating the Secret
 
-Calling `POST /v0/webhook_secrets` again starts a **rolling secret** period. During
-rotation, the `Synctera-Signature` header may contain **two** `.`-delimited
-signatures (one per active secret). Verify the body against **each** candidate and
-accept if any matches — the example handlers already do this.
+Replace the secret with `PUT /v0/webhook_secrets`:
+
+```bash
+curl -X PUT https://api.synctera.com/v0/webhook_secrets \
+  -H "Authorization: Bearer $SYNCTERA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "is_rolling_secret": true }'
+```
+
+With `is_rolling_secret: true`, the old secret stays valid for 24 hours and the
+`Synctera-Signature` header holds **two** `.`-delimited signatures (one per
+secret). Verify the body against **each** candidate and accept if any matches —
+the example handlers already do this. With `false`, the old secret expires
+immediately. `DELETE /v0/webhook_secrets?old_secret_only=true` deletes the old
+secret before the 24 hours are up. (The rotation example in Synctera's guide
+sends the request to `/v0/webhooks/secret`; the text and API reference say
+`/v0/webhook_secrets`.)
 
 ## Step 2: Register a Webhook Endpoint
 
@@ -50,16 +63,17 @@ curl -X POST https://api.synctera.com/v0/webhooks \
   -H "Content-Type: application/json" \
   -d '{
     "url": "https://yourapp.com/webhooks/synctera",
-    "enabled_events": ["ACCOUNT.UPDATED", "TRANSACTIONS.POSTED.CREATED", "CUSTOMER.*"],
+    "enabled_events": ["ACCOUNT.UPDATED", "TRANSACTION.POSTED.CREATED", "CUSTOMER.*"],
     "is_enabled": true,
     "description": "Primary webhook endpoint",
-    "metadata": {}
+    "metadata": "primary"
   }'
 ```
 
-> `ACCOUNT.UPDATED` and `TRANSACTIONS.POSTED.CREATED` are verified event names;
-> the `CUSTOMER.*` wildcard illustrates the format. Confirm any other names
-> against Synctera's docs before subscribing.
+> `CUSTOMER.*` is a wildcard: it subscribes to every customer event, including
+> types Synctera adds later. The full list of types is the `event_type_explicit`
+> enum on the [Create a webhook](https://docs.synctera.com/v2/reference/createwebhook)
+> API reference.
 
 Fields:
 
@@ -69,7 +83,7 @@ Fields:
 | `enabled_events` | Array of event types (supports wildcards like `CUSTOMER.*`) |
 | `is_enabled` | `true` to start receiving deliveries |
 | `description` | Human-readable label |
-| `metadata` | Optional key/value object |
+| `metadata` | Optional string (up to 1,024 characters) copied into every request body |
 
 ## Step 3: Send a Test Event
 
@@ -79,18 +93,19 @@ Trigger a mock delivery without changing real resources:
 curl -X POST https://api.synctera.com/v0/webhooks/trigger \
   -H "Authorization: Bearer $SYNCTERA_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{ "event_type": "ACCOUNT.UPDATED" }'
+  -d '{ "event": "ACCOUNT.UPDATED" }'
 ```
 
 ## Sandbox vs Production
 
-Synctera provides separate sandbox and production environments. Generate a
-separate signing secret and register endpoints in each — secrets are not shared
-across environments. Use sandbox for local development and testing.
+Synctera's sandbox (`https://api-sandbox.synctera.com`) has no real-world
+financial impact. Create a secret and register endpoints there for local
+development and testing. Mock events from `POST /v0/webhooks/trigger` carry no
+`event_resource`, so test parsing with real sandbox events too.
 
 ## Delivery Requirements
 
-- Respond **200 within 5 seconds** or the delivery is retried.
+- Respond **200 within 5 seconds**; a timeout or any 4xx or 5xx is retried.
 - Retries use exponential backoff for up to ~55 hours.
 - Events are retained for 60 days.
 

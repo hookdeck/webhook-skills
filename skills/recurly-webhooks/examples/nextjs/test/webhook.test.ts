@@ -32,11 +32,14 @@ function post(body: string, headers: Record<string, string>): Request {
   });
 }
 
+// Recurly's documented "New subscription" JSON example.
 const newSubscriptionPayload = JSON.stringify({
-  new_subscription_notification: {
-    account: { account_code: '1', email: 'verena@example.com' },
-    subscription: { uuid: '8435b96eb70e5640a0eaf82d0e0d6d', state: 'active' },
-  },
+  id: 'ra8foq26o2dt',
+  object_type: 'subscription',
+  site_id: 'qc326l1hl8k9',
+  event_type: 'created',
+  event_time: '2022-07-26T22:01:56Z',
+  uuid: '63ab531e1d5b1d47eaf1ef44eeb853c3',
 });
 
 describe('Recurly signature verification', () => {
@@ -53,7 +56,7 @@ describe('Recurly signature verification', () => {
 
   it('rejects a tampered payload', () => {
     const header = generateRecurlySignature(newSubscriptionPayload, WEBHOOK_SECRET);
-    const tampered = JSON.stringify({ new_subscription_notification: { subscription: { uuid: 'x' } } });
+    const tampered = newSubscriptionPayload.replace('"created"', '"canceled"');
     expect(verifyRecurlySignature(tampered, header, WEBHOOK_SECRET)).toBe(false);
   });
 
@@ -89,19 +92,26 @@ describe('POST /webhooks/recurly', () => {
   });
 
   it('handles different notification types', async () => {
-    const types = [
-      'new_subscription_notification',
-      'updated_subscription_notification',
-      'canceled_subscription_notification',
-      'expired_subscription_notification',
-      'renewed_subscription_notification',
-      'successful_payment_notification',
-      'failed_payment_notification',
-      'unknown_notification',
+    const events = [
+      ['subscription', 'created'],
+      ['subscription', 'updated'],
+      ['subscription', 'canceled'],
+      ['subscription', 'expired'],
+      ['subscription', 'renewed'],
+      ['payment', 'succeeded'],
+      ['payment', 'failed'],
+      ['gift_card', 'purchased'],
     ];
 
-    for (const type of types) {
-      const body = JSON.stringify({ [type]: { subscription: { uuid: 's' }, transaction: { uuid: 't' } } });
+    for (const [objectType, eventType] of events) {
+      const body = JSON.stringify({
+        id: 'ra8foq26o2dt',
+        object_type: objectType,
+        site_id: 'qc326l1hl8k9',
+        event_type: eventType,
+        event_time: '2022-07-26T22:01:56Z',
+        uuid: '63ab531e1d5b1d47eaf1ef44eeb853c3',
+      });
       const header = generateRecurlySignature(body, WEBHOOK_SECRET);
       const res = await POST(post(body, { 'recurly-signature': header }) as any);
       expect(res.status).toBe(200);

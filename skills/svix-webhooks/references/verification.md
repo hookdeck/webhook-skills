@@ -28,7 +28,7 @@ Notes:
 - **Raw body only.** The signature covers the exact received bytes. Verify before
   any JSON parse/re-serialize (which reorders keys and breaks the signature).
 - **Base64-decoded key.** The HMAC key is the bytes *after* `whsec_`, base64-decoded — not the literal `whsec_...` string.
-- **Timestamp tolerance.** Svix rejects timestamps more than **5 minutes** off (past *or* future) to block replays.
+- **Timestamp tolerance.** The Svix libraries reject timestamps more than **5 minutes** off (past *or* future) to block replays.
 - **Multiple signatures.** During secret rotation Svix sends several `v1,` entries. Accept the message if **any** entry matches; strip the `v1,` prefix before comparing.
 - **Header aliases.** Some Standard Webhooks senders use `webhook-id` / `webhook-timestamp` / `webhook-signature`. Same format — accept both.
 

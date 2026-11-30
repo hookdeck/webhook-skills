@@ -93,21 +93,21 @@ async def telnyx_webhook(
             "Inbound message: "
             f"id={payload.get('id')} from={sender.get('phone_number')} text={payload.get('text')!r}"
         )
-        # TODO: process the inbound SMS/MMS.
+        # Your code: process the inbound SMS/MMS.
     elif event_type == "message.sent":
         print(f"Message sent to carrier: id={payload.get('id')}")
-        # TODO: record that the message left Telnyx.
+        # Your code: record that the message left Telnyx.
     elif event_type == "message.finalized":
         recipients = payload.get("to") or []
         print(
             "Message finalized: "
             f"id={payload.get('id')} to={[(r.get('phone_number'), r.get('status')) for r in recipients]}"
         )
-        # TODO: update delivery status (delivered / failed).
+        # Your code: update delivery status (delivered / failed).
     else:
         print(f"Unhandled event type: {event_type}")
 
-    # Acknowledge fast: Telnyx expects a 2xx within 2000ms or it retries.
+    # Acknowledge fast: messaging webhooks need a 2xx within 2 seconds or Telnyx retries.
     return {"received": True}
 
 

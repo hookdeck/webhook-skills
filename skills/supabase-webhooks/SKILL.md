@@ -181,21 +181,32 @@ rotation. The `webhook-signature` header is already a space-delimited list of
 
 ## Local Development
 
-`--path` **replaces** the forwarded request path, so run one tunnel per surface:
+Database Webhooks are fire-and-forget, so a Hookdeck tunnel works for them:
 
 ```bash
 # No install, no account required — creates a guest account on first run
-
-# Database Webhooks (Express/Next.js on 3000; use 8000 for FastAPI)
+# (Express/Next.js on 3000; use 8000 for FastAPI)
 npx hookdeck-cli listen 3000 supabase --path /webhooks/supabase
-
-# Auth Hooks — a separate source, because --path replaces the request path
-npx hookdeck-cli listen 3000 supabase-auth-hook --path /webhooks/supabase/auth-hook
 ```
 
-Paste the first tunnel URL into the Dashboard (Integrations → Webhooks) and the
-second as the Auth Hook URI (Authentication → Hooks). One tunnel for both would
-route Auth Hooks into the Database Webhook handler and get a `401`.
+Paste the tunnel URL into the Dashboard (Integrations → Webhooks).
+
+**Don't put a tunnel or queue in front of Auth Hooks.** Supabase Auth acts on
+your handler's JSON reply (the claims, the decision, allow or reject), and a
+tunnel or gateway answers the request itself, so that reply never reaches
+Supabase. Run a local Supabase stack and point the hook straight at your
+handler through `host.docker.internal`, which lets the Auth container reach
+your machine:
+
+```toml supabase/config.toml
+[auth.hook.send_email]
+enabled = true
+uri = "http://host.docker.internal:3000/webhooks/supabase/auth-hook"
+secrets = "env(SUPABASE_AUTH_HOOK_SECRET)"
+```
+
+In a hosted project, the Auth Hook URI (Authentication → Hooks) must be your
+deployed endpoint.
 
 ## Reference Materials
 

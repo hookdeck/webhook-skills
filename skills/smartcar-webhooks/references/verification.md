@@ -21,8 +21,10 @@ timestamp component. The header value is a plain hex HMAC of the body.
 
 ## The VERIFY Challenge
 
-Separately from per-payload signatures, when you create (or re-verify) a webhook
-Smartcar POSTs a one-time `VERIFY` event:
+When you create a webhook, change its callback URL or click **Verify this
+webhook** in the Dashboard, Smartcar POSTs a `VERIFY` event. It carries the same
+`SC-Signature` header as every webhook, so check that first: Smartcar's docs say
+never to hash a challenge from an unverified request.
 
 ```json
 { "eventType": "VERIFY", "data": { "challenge": "3a5c8f72-..." }, "meta": { ... } }
@@ -35,13 +37,15 @@ You must respond within **15 seconds** with `200`,
 { "challenge": "<hex HMAC-SHA256 of data.challenge, keyed with the AMT>" }
 ```
 
-Until this succeeds the webhook never delivers vehicle data. The same
-`hashChallenge` primitive underlies both the challenge response and per-payload
-verification (the signature is just the HMAC of the whole body).
+Until this succeeds the webhook never delivers vehicle data. The same HMAC
+primitive underlies both the challenge response and per-payload verification
+(the signature is the HMAC of the whole raw body). The Dashboard's Verify
+webhook modal shows the challenge it sent, the answer it expected and the body
+your server returned.
 
 ## Implementation
 
-### SDK Verification (recommended)
+### SDK helpers
 
 Smartcar ships official Node and Python SDKs with two helpers:
 
@@ -49,41 +53,24 @@ Smartcar ships official Node and Python SDKs with two helpers:
 - `verifyPayload(amt, signature, body)` / `verify_payload(amt, signature, body)`
   → boolean
 
-**Node** (`smartcar@^10`):
-
-```javascript
-const smartcar = require('smartcar');
-const AMT = process.env.SMARTCAR_MANAGEMENT_TOKEN;
-
-// VERIFY handshake
-const hmac = smartcar.hashChallenge(AMT, event.data.challenge);
-// -> respond 200 { challenge: hmac }
-
-// Data-event verification. NOTE: the Node SDK computes the HMAC over
-// JSON.stringify(body) internally, so pass the *parsed* event object,
-// not the raw string.
-const ok = smartcar.verifyPayload(AMT, req.headers['sc-signature'], event);
-```
-
-**Python** (`smartcar>=6`):
+**Python** (`smartcar>=6`): `verify_payload` hashes the string you pass, so pass
+the raw decoded body.
 
 ```python
 import smartcar
 amt = os.environ["SMARTCAR_MANAGEMENT_TOKEN"]
 
-# VERIFY handshake
+ok = smartcar.verify_payload(amt, request.headers.get("sc-signature", ""), raw_body)
+# then, for VERIFY:
 hmac = smartcar.hash_challenge(amt, event["data"]["challenge"])
 # -> respond 200 {"challenge": hmac}
-
-# Data-event verification. The Python SDK hashes the *raw body string* you pass.
-ok = smartcar.verify_payload(amt, request.headers["sc-signature"], raw_body)
 ```
 
-> **Node vs Python difference:** the Node SDK's `verifyPayload` re-serializes the
-> parsed object (`hashChallenge(amt, JSON.stringify(body)) === signature`), so
-> you pass the object. The Python SDK's `verify_payload` hashes the string you
-> give it, so pass the raw decoded body. Getting this backwards causes silent
-> verification failures.
+**Node** (`smartcar@^10`): `verifyPayload` computes
+`hashChallenge(amt, JSON.stringify(body))`, so it takes a parsed object and only
+matches when re-serializing reproduces Smartcar's bytes exactly. Smartcar's docs
+say to verify the raw body before parsing, so in Node use the manual check below
+and keep `hashChallenge` for the `VERIFY` answer.
 
 ### Manual Verification (fallback / byte-exact)
 
@@ -127,15 +114,17 @@ The VERIFY challenge response is the same primitive:
 ## Common Gotchas
 
 - **Use the raw body.** Verify before parsing JSON. Re-serializing a parsed
-  object can change key order or whitespace and break the HMAC. When using the
-  Node SDK, its `verifyPayload` re-serializes for you — pass the object; for
-  byte-exact control use the manual helper above.
+  object can change key order or whitespace and break the HMAC, which is why the
+  Node examples don't use the SDK's `verifyPayload`.
+- **Verify `VERIFY` too.** Check `SC-Signature` before hashing the challenge.
 - **Hex, not base64.** `SC-Signature` is hex-encoded. Decoding as base64 fails.
 - **The key is the Application Management Token**, not your client secret or a
   vehicle access token.
 - **Answer VERIFY within 15 seconds** or the webhook never activates. Return the
   hashed challenge, not the raw challenge.
 - **401, not 200, on bad signatures.** Never process an unverified payload.
+- **Rotating the AMT.** Create a new token in the Dashboard, accept both tokens
+  while you switch, then drop the old one.
 - **Header casing.** HTTP headers are case-insensitive; frameworks lowercase
   them (`sc-signature`). Read it case-insensitively.
 

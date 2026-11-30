@@ -16,7 +16,7 @@ imported or shipped. Unlike most webhook providers, ShipStation V1 sends a **thi
 
 You then `GET` the `resource_url` using HTTP Basic auth (your API key as the username, API secret as
 the password) to retrieve the actual data. This authenticated fetch-back is the core of the trust
-model, because V1 provides **no signature** to verify.
+model, because the V1 docs describe **no signature** to verify.
 
 ## Common Event Types
 
@@ -27,12 +27,12 @@ the `resource_type` field on every delivery:
 |-------------------------|----------------|------------------|
 | `ORDER_NOTIFY` | A new order is imported into ShipStation | Sync orders into your OMS/ERP, notify ops |
 | `ITEM_ORDER_NOTIFY` | A new order is imported (item-level notification) | Reconcile line items, inventory allocation |
-| `SHIP_NOTIFY` | An order is marked shipped / a label is created | Send tracking emails, mark orders fulfilled |
+| `SHIP_NOTIFY` | An outbound shipping label is created (not returns, fulfillment-provider shipments or Mark as Shipped) | Send tracking emails, mark orders fulfilled |
 | `ITEM_SHIP_NOTIFY` | An order is shipped (item-level notification) | Per-item fulfillment updates, partial shipments |
 | `FULFILLMENT_SHIPPED` | An external fulfillment is marked shipped | Update marketplace/3PL fulfillment status |
 | `FULFILLMENT_REJECTED` | An external fulfillment is rejected | Handle rejected fulfillments, alert ops |
 
-There are no other V1 event types.
+There are no other V1 event types. ShipStation API v2 and ShipStation API (formerly ShipEngine) use different resource types; see below.
 
 ## Event Payload Structure
 
@@ -59,13 +59,13 @@ ShipStation V1 retry behavior is **not documented**. Treat deliveries as at-leas
 handler **idempotent** (e.g. dedupe on the fetched resource's order/shipment ID) so a resent webhook
 does not double-process.
 
-## ShipStation API V2 (ShipEngine) — Different Product
+## ShipStation API v2 and ShipStation API (formerly ShipEngine)
 
-The newer **ShipStation API V2** (`api.shipstation.com/v2`, docs.shipstation.com) is built on
-ShipEngine and is unrelated to the V1 events above. It sends **full payloads**, uses different event
-types (`batch`, `track`, `rate`, `report_complete`, `carrier_connected`, …), and signs deliveries
-with **RSA-SHA256** headers. This skill targets **V1**; see
-[verification.md](verification.md) for a short V2 outline.
+ShipStation's newer APIs use the same thin `{resource_url, resource_type}` body (tracking events add a
+`data` object) with different resource types: `*_V2` names such as `TRACK_EVENT_V2` and
+`LABEL_CREATED_V2` for ShipStation API v2, and `API_*` names such as `API_TRACK` and `API_BATCH` for
+ShipStation API (formerly ShipEngine). They sign deliveries with **RSA-SHA256** headers. This skill's
+handlers target **V1**; see [verification.md](verification.md) for the signature steps.
 
 ## Full Event Reference
 

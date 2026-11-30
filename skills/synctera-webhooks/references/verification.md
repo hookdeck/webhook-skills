@@ -104,6 +104,8 @@ def verify_synctera(raw_body: bytes, signature_header: str, timestamp: str,
 - **Use a timing-safe comparison** (`crypto.timingSafeEqual` /
   `hmac.compare_digest`) and guard against length mismatches.
 - **Respond within 5 seconds** with a 200, or Synctera retries.
+- **Rotation endpoint:** replace the secret with `PUT /v0/webhook_secrets` and
+  `is_rolling_secret: true` to get the 24-hour overlap.
 
 ## Debugging Verification Failures
 

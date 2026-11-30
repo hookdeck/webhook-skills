@@ -32,11 +32,13 @@ signature arrives in the `X-Retell-Signature` header formatted as
 
 The **Python SDK** ships a verify helper (`client.verify(body, api_key, signature)` —
 positional params, so the keyword form used in the FastAPI example also works).
-The **Node SDK has no verify helper**, so Node handlers verify manually.
+Current Node SDK releases export an async `Retell.verify(body, apiKey, signature)`;
+the snippet below verifies manually with the same algorithm and no SDK dependency.
 
-> Verified against `retell-sdk` **5.56.0 (PyPI)** and **5.46.0 (npm)**: the Python
-> package exposes `retell.lib.webhook_auth.verify`, re-exported as `client.verify`;
-> the npm package has no webhook/verify export. Check your installed version — the
+> Checked against `retell-sdk` **6.2.25** on PyPI and npm: the Python package
+> exposes `retell.lib.webhook_auth.verify`, re-exported as `client.verify`; the npm
+> package exports `verify` and the static, async `Retell.verify`. The 5.x npm
+> releases had no verify export. Check your installed version — the
 > helper's presence and argument order have moved between releases.
 
 ```javascript
@@ -82,20 +84,30 @@ is_valid = client.verify(raw_body.decode("utf-8"),
 | Event | Triggered When | Common Use Cases |
 |-------|----------------|------------------|
 | `call_started` | A call begins | Track live calls, update dashboards |
-| `call_ended` | A call finishes (audio done) | Persist call record, trigger follow-ups |
+| `call_ended` | A call ends, transfers or errors (no `call_analysis`) | Persist call record, trigger follow-ups |
 | `call_analyzed` | Post-call analysis completes | Store transcript, sentiment, summary |
-| `transcript_updated` | Transcript changes mid-call | Live captions, real-time monitoring |
-| `transfer_started` | An agent transfer begins | Log routing, notify agents |
-| `transfer_bridged` | Transfer connected | Update call state |
-| `transfer_cancelled` | Transfer cancelled | Revert routing state |
-| `transfer_ended` | Transfer completed | Reconcile call legs |
+| `transcript_updated` | Each turn, plus a final update at the end | Live captions, real-time monitoring |
+| `transfer_started` | A transfer is initiated | Log routing, notify agents |
+| `transfer_bridged` | A transfer bridges successfully | Update call state |
+| `transfer_cancelled` | A transfer is cancelled or fails to connect | Revert routing state |
+| `transfer_ended` | The transfer leg ends | Reconcile call legs |
 | `chat_started` | A chat session begins | Track chat sessions |
 | `chat_ended` | A chat session ends | Persist chat record |
 | `chat_analyzed` | Post-chat analysis completes | Store chat summary, sentiment |
 
-Payloads carry an `event` field plus a `call` object (voice/transfer events) or a
-`chat` object (chat events). Dedupe on `event` + `call.call_id` (or `chat.chat_id`) —
-Retell retries up to 3 times if it doesn't get a 2xx within 10 seconds.
+Voice agents send `call_started`, `call_ended` and `call_analyzed` by default and
+chat agents send the three `chat_*` events; add the rest with the agent's
+`webhook_events` field. Payloads carry an `event` field plus the call object in
+`call` (chat events carry the chat object; no chat example is printed in Retell's
+docs). Retell retries up to 3 times if it doesn't get a 2xx within 10 seconds
+(`webhook_timeout_ms` changes the timeout). Dedupe lifecycle events on `event` +
+`call_id` (or `chat_id`); transfer events and `transcript_updated` repeat within a
+call, so key those differently.
+
+Two other Retell webhooks use the same signature: the per-number inbound webhook
+(`call_inbound`, `chat_inbound`), which must answer with JSON that picks the agent
+or rejects the call, and alert rules (`alert_triggered`, `alert_resolved`), which
+are never retried.
 
 See [references/overview.md](references/overview.md) for full payload structure.
 

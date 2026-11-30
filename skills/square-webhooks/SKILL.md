@@ -85,7 +85,7 @@ Square delivers the event type in the body's `type` field (not a header).
 | `order.updated` | An order was updated |
 | `customer.created` | A new customer was created |
 
-> **For the full event reference**, see [Square Webhook Events](https://developer.squareup.com/docs/webhooks/overview).
+> **For the full event reference**, see [Square Webhook Events](https://developer.squareup.com/docs/webhooks/v2webhook-events-tech-ref).
 
 ## Environment Variables
 

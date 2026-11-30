@@ -30,12 +30,13 @@ For **messaging**:
    (e.g. `https://your-app.com/webhooks/telnyx`).
 3. Set the **Webhook Failover URL** (optional but recommended) to a backup endpoint.
 4. Set the **Webhook API Version** to **v2** — this enables signed (Ed25519) webhooks.
-   (v1 is the legacy, *unsigned* format; avoid it for new integrations.)
+   (v1 is the legacy format, signed with HMAC-SHA256 in `X-Telnyx-Signature` rather than
+   Ed25519; this skill's code doesn't verify it.)
 5. Save.
 
 For **Call Control / voice** and other products, the webhook URL, failover URL, and API
 version are configured on the corresponding **connection** or **application** instead of the
-messaging profile — but the public key and signing scheme are the same.
+messaging profile. Products that document Ed25519 signing use the same account public key.
 
 ## Choose Events
 

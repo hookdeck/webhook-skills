@@ -147,7 +147,7 @@ describe('POST /webhooks/tokenio', () => {
       'INITIATION_PROCESSING',
       'INITIATION_COMPLETED',
       'INITIATION_REJECTED',
-      'SUCCESS',
+      'SETTLEMENT_COMPLETED',
     ];
     for (const status of statuses) {
       const body = { payment: { ...samplePayment.payment, status } };

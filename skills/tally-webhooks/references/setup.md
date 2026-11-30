@@ -47,6 +47,9 @@ configured.
 - Your endpoint must respond with a **2XX** status within a **10-second** timeout.
 - If a delivery fails (non-2XX or timeout), Tally retries on this schedule:
   **5 minutes → 30 minutes → 1 hour → 6 hours → 1 day**.
+- If all 5 retries fail, the event is dropped (`deliveryStatus` `DROPPED` in the API) and the form
+  owner and creator get one email. List delivery events with `GET /webhooks/{webhookId}/events`
+  and retry one with `POST /webhooks/{webhookId}/events/{eventId}`.
 - Acknowledge fast (return 200 immediately) and process slow work asynchronously so you stay
   inside the timeout and avoid unnecessary retries.
 

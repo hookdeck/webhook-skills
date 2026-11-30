@@ -61,19 +61,19 @@ async def pipedrive_webhook(request: Request):
     # 4. Dispatch on the event type
     if event == "create.deal":
         print(f"Deal created: {data.get('id')}")
-        # TODO: sync new deal, notify sales, etc.
+        # Your code: sync new deal, notify sales, etc.
     elif event == "change.deal":
         print(f"Deal changed: {data.get('id')} changed fields: {previous}")
-        # TODO: react to stage/value/owner changes
+        # Your code: react to stage/value/owner changes
     elif event == "delete.deal":
         print(f"Deal deleted: {meta.get('entity_id')}")
-        # TODO: remove records, audit trail
+        # Your code: remove records, audit trail
     elif event == "change.person":
         print(f"Person changed: {data.get('id')}")
-        # TODO: keep contact records in sync
+        # Your code: keep contact records in sync
     elif event == "create.activity":
         print(f"Activity created: {data.get('id')}")
-        # TODO: trigger reminders, calendar sync
+        # Your code: trigger reminders, calendar sync
     else:
         print(f"Unhandled event: {event}")
 

@@ -8,14 +8,13 @@ Postmark webhooks are HTTP callbacks that notify your application in real-time w
 
 | Event | Triggered When | Common Use Cases |
 |-------|----------------|------------------|
-| `Bounce` | Email permanently fails delivery | Update contact lists, handle invalid addresses |
+| `Bounce` | Receiving server returns a bounce (hard, soft, transient and other types) | Update contact lists, handle invalid addresses |
 | `SpamComplaint` | Recipient marks email as spam | Remove from mailing lists, protect sender reputation |
 | `Open` | Email is opened by recipient | Track engagement rates, measure campaign effectiveness |
 | `Click` | Link in email is clicked | Monitor CTR, track user behavior |
 | `Delivery` | Email successfully delivered | Confirm delivery, update status |
 | `SubscriptionChange` | User unsubscribes/resubscribes | Manage subscription preferences |
 | Inbound (no `RecordType`) | Incoming email received | Process replies, parse email content, automate responses |
-| `SMTP API Error` | SMTP API call fails | Handle API errors, retry failed operations |
 
 ## Event Payload Structure
 
@@ -78,17 +77,9 @@ Inbound payloads have no `RecordType`, so identify them by `FromFull`. Postmark 
 - `Attachments` - Array of attachment metadata
 - `MessageStream` - Always "inbound"
 
-### SMTP API Error Event Fields
+### SMTP API Errors
 
-Postmark publishes no sample payload for this webhook, so check these names against a real delivery.
-
-- `Error` - Error message from the API
-- `ErrorCode` - Numeric error code
-- `MessageID` - ID of the failed message
-- `Email` - Recipient email address
-- `From` - Sender email address
-- `Subject` - Email subject that failed
-- `ServerID` - Postmark server ID
+Postmark can notify you when it rejects a message sent over SMTP, for example to a suppressed recipient, once `EnableSmtpApiErrorHooks` is set on the server with the Account API. It doesn't document the payload, its `RecordType` or which webhook URL receives it. The Bounce API lists `SMTPApiError` (TypeCode 100007) as a bounce type, so check a real delivery before relying on any field. See [SMTP API Error](https://postmarkapp.com/developer/webhooks/smtp-api-error).
 
 ## Authentication Methods
 
@@ -111,7 +102,7 @@ Postmark does NOT use signature verification. Instead, authentication options in
 
 Postmark provides several testing methods:
 
-1. **Test Button** - Send sample webhook from dashboard
+1. **Verify webhook** - On save, Postmark sends a test request for each enabled event type and needs a 200; each event page also has a curl command with a sample body
 2. **RequestBin** - Capture and inspect webhook payloads
 3. **Hookdeck CLI** - Local tunnel for development
 

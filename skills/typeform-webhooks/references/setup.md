@@ -30,8 +30,7 @@ curl -X PUT "https://api.typeform.com/forms/{form_id}/webhooks/{tag}" \
   -d '{
     "url": "https://your-app.com/webhooks/typeform",
     "enabled": true,
-    "secret": "your_generated_secret",
-    "verify_ssl": true
+    "secret": "your_generated_secret"
   }'
 ```
 
@@ -40,7 +39,10 @@ curl -X PUT "https://api.typeform.com/forms/{form_id}/webhooks/{tag}" \
 | `url` | Your HTTPS endpoint. |
 | `enabled` | `true` to activate delivery. |
 | `secret` | Signing secret used to compute the `Typeform-Signature` header. |
-| `verify_ssl` | `true` to require a valid SSL certificate on your endpoint. |
+| `event_types` | Optional. `{"form_response": true, "form_response_partial": true}` adds partial responses. |
+
+`verify_ssl` is now read-only: Typeform derives it from the URL scheme and ignores it
+in requests. New webhook URLs must use `https`.
 
 To manage webhooks programmatically from Node, the official
 [`@typeform/api-client`](https://www.npmjs.com/package/@typeform/api-client)
@@ -50,13 +52,16 @@ exposes `client.webhooks.create/get/update/delete`. Note: this SDK is for
 
 ## Choosing Events
 
-Typeform delivers `form_response` on every completed submission. To also receive
-`form_response_partial`, enable **partial submit points** on the form (this feature
-may be plan-gated). There is no per-event subscription list — the events you receive
-depend on the form's configuration.
+Every webhook receives completed responses (`form_response`). To also receive
+partial responses, the form must collect them (add a Partial Submit Point, or turn
+on "Collect answers after every question" on Growth and Enterprise plans), and the
+webhook must opt in: choose **Completed and Partial responses** under Triggers when
+you edit it, or set `event_types.form_response_partial` to `true` with the API. A
+webhook can't send partial responses only.
 
 ## Testing Your Webhook
 
+- In the Connect panel's Webhooks tab, click **View deliveries**, then **Send test request**. Test deliveries are marked Test.
 - Submit a test response to the form to trigger a real `form_response` delivery.
 - Use the Webhooks API `GET /forms/{form_id}/webhooks/{tag}` to inspect status.
 - For local development, tunnel to your machine over HTTPS:

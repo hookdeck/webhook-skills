@@ -11,8 +11,8 @@ tampered with in transit.
 
 TikTok signs each delivery with your app's **client secret** using HMAC-SHA256.
 
-- **Header:** `TikTok-Signature` (some docs render it `Tiktok-Signature` —
-  header names are case-insensitive, so match case-insensitively).
+- **Header:** `TikTok-Signature` (header names are case-insensitive, so match
+  case-insensitively).
 - **Header value format:** `t=<unix_timestamp>,s=<signature>`, e.g.
   `t=1633174587,s=18494715036ac4416a1d0a673871a2edbcfc94d94bd88ccd2c5ec9b3425afe66`
 - **Algorithm:** HMAC-SHA256, **hex**-encoded.
@@ -100,6 +100,10 @@ without invalidating `s`. But a valid old request could still be **replayed**.
 TikTok does **not document an explicit tolerance window**, so reject deliveries
 whose timestamp is more than a few minutes old — these examples default to **300
 seconds (5 minutes)**. Combine this with idempotency to dedupe legitimate retries.
+
+TikTok retries for up to 72 hours and doesn't document whether a retry carries a
+fresh `t`. If retries keep the first timestamp, a 5-minute window rejects them, so
+log the age of any delivery your check rejects before settling on a window.
 
 ## Common Gotchas
 

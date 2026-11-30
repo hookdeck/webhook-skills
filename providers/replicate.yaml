@@ -1,19 +1,23 @@
 name: replicate
 displayName: Replicate
 docs:
-  webhooks: https://replicate.com/docs/webhooks
+  webhooks: https://replicate.com/docs/topics/webhooks
+  verification: https://replicate.com/docs/topics/webhooks/verify-webhook
 notes: >
-  ML platform for running AI models. Uses Standard Webhooks (Svix) format with headers:
-  webhook-id, webhook-timestamp, webhook-signature. Secret format is whsec_<base64>.
-  HMAC-SHA256 with base64 encoding. Events: start, output, logs, completed.
+  ML platform for running AI models. Signs in the Standard Webhooks layout (Replicate
+  doesn't name the spec) with headers webhook-id, webhook-timestamp, webhook-signature.
+  Secret format is whsec_<base64>, one per user or organization, from
+  GET /v1/webhooks/default/secret. HMAC-SHA256 with base64 encoding. The webhook URL and
+  webhook_events_filter (start, output, logs, completed) are set per prediction or training;
+  the filter value is never sent, and the body is the bare prediction object.
 testScenario:
   events:
-    - prediction.completed
-    - prediction.output
+    - completed
+    - output
 catalog:
   summary: Verify Replicate webhook signatures, handle ML prediction lifecycle events
   marketplace:
-    description: Verify Replicate webhook signatures (Standard Webhooks/Svix), handle ML prediction lifecycle events.
+    description: Verify Replicate webhook signatures (Standard Webhooks layout), handle ML prediction lifecycle events.
     keywords:
     - webhooks
     - replicate

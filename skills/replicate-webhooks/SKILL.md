@@ -119,6 +119,10 @@ app.post('/webhooks/replicate',
       case 'canceled':
         console.log('Prediction canceled:', prediction.id);
         break;
+      case 'aborted':
+        // Deadline passed before the prediction started running
+        console.log('Prediction aborted:', prediction.id);
+        break;
       default:
         console.log('Unknown status:', prediction.status);
     }
@@ -136,29 +140,29 @@ app.post('/webhooks/replicate',
 | `processing` | Model is running | Display progress, show logs if available |
 | `succeeded` | Prediction completed successfully | Process final output, update UI |
 | `failed` | Prediction encountered an error | Show error message to user |
-| `canceled` | Prediction was canceled | Clean up resources, notify user |
+| `canceled` | Prediction was canceled, or passed its deadline after starting | Clean up resources, notify user |
+| `aborted` | Prediction passed its deadline before it started | Retry or notify user |
+
+Replicate doesn't send the `webhook_events_filter` value (`start`, `output`, `logs`,
+`completed`) with a delivery. The body is the prediction object itself, so branch on
+`status`, and compare `output` and `logs` with what you already stored.
 
 ## Environment Variables
 
 ```bash
-# Your webhook signing secret from Replicate
+# Your webhook signing secret, from GET https://api.replicate.com/v1/webhooks/default/secret
 REPLICATE_WEBHOOK_SECRET=whsec_your_secret_here
 ```
 
 ## Local Development
 
-For local webhook testing, install the Hookdeck CLI:
-
 ```bash
-```
-
-Then start the tunnel:
-
-```bash
+# Start tunnel (no account needed)
 npx hookdeck-cli listen 3000 replicate --path /webhooks/replicate
 ```
 
-No account required. Provides local tunnel + web UI for inspecting requests.
+Pass the printed URL as `webhook` when you create a prediction. Replicate has no test
+event, so run a real prediction to trigger a delivery.
 
 ## Reference Materials
 

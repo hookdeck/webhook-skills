@@ -24,8 +24,10 @@ metadata:
 
 ## Verification (core)
 
-Trello signs each delivery with **HMAC-SHA1** keyed on your **OAuth 1.0 application
-secret** (the "OAuth1.0 secret" on your Power-Up's API Key tab). The signed content
+Trello signs each delivery with **HMAC-SHA1** keyed on your **application secret**
+(the **Trello Auth** tab of your Power-Up on the [apps administration page](https://trello.com/apps/admin),
+also used as the OAuth 1.0 secret). Webhooks created with an OAuth 2.0 access token are
+signed with your **OAuth 2.0 client secret** instead. The signed content
 is the **raw request body concatenated with the exact callback URL** used when the
 webhook was created, and the digest is sent **base64**-encoded in the
 `x-trello-webhook` header. Use the **raw** body (never re-serialized JSON) and compare
@@ -100,13 +102,14 @@ watched object is in `model`, and the webhook config is in `webhook`.
 ## Environment Variables
 
 ```bash
-TRELLO_SECRET=your_oauth1_application_secret       # Power-Up management page → API Key tab
+TRELLO_SECRET=your_application_secret       # trello.com/apps/admin → your Power-Up → Trello Auth tab (OAuth 2.0 webhooks: the client secret)
 TRELLO_CALLBACK_URL=https://example.com/webhooks/trello  # Must match the URL registered at webhook creation, exactly
 ```
 
 ## Creating a Webhook
 
-Trello webhooks are created via the API only (there is no dashboard toggle):
+Trello webhooks are created via the API only (there is no dashboard toggle). With an
+API key and token:
 
 ```bash
 curl -X POST "https://api.trello.com/1/tokens/{token}/webhooks/" \
@@ -119,14 +122,24 @@ curl -X POST "https://api.trello.com/1/tokens/{token}/webhooks/" \
   }'
 ```
 
+With an OAuth 2.0 access token, use `POST https://api.trello.com/1/webhooks` with an
+`Authorization: Bearer {access_token}` header and the same `callbackURL`, `idModel` and
+`description` fields.
+
 See [references/setup.md](references/setup.md) for the full flow.
 
 ## Local Development
 
+Trello's `HEAD` check only passes on a Hookdeck source of the Trello type, so create a
+source named `trello` of that type in the Hookdeck dashboard (this needs an account),
+then forward it to your machine:
+
 ```bash
-# Start tunnel (no account needed)
 npx hookdeck-cli listen 3000 trello --path /webhooks/trello
 ```
+
+Register that source's URL, exactly as shown, as the `callbackURL`, and use the same
+value for `TRELLO_CALLBACK_URL`.
 
 ## Reference Materials
 

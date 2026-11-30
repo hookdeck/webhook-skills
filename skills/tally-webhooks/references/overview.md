@@ -22,32 +22,32 @@ handler stays forward-compatible if Tally adds event types later.
 
 ## Event Payload Structure
 
-Tally posts a JSON body shaped like this:
+Tally posts a JSON body like this, trimmed from the example event on [Tally's webhooks page](https://tally.so/help/webhooks) (the full example also has `submissionPdfUrl`, `submissionPreviewUrl` and one entry for every field type):
 
 ```json
 {
-  "eventId": "3a1b...",
+  "eventId": "a4cb511e-d513-4fa5-baee-b815d718dfd1",
   "eventType": "FORM_RESPONSE",
-  "createdAt": "2024-01-01T00:00:00.000Z",
+  "createdAt": "2023-06-28T15:00:21.889Z",
   "data": {
-    "responseId": "...",
-    "submissionId": "...",
-    "respondentId": "...",
-    "formId": "wMKq5R",
-    "formName": "Contact form",
-    "createdAt": "2024-01-01T00:00:00.000Z",
+    "responseId": "2wgx4n",
+    "submissionId": "2wgx4n",
+    "respondentId": "dwQKYm",
+    "formId": "VwbNEw",
+    "formName": "Webhook payload",
+    "createdAt": "2023-06-28T15:00:21.000Z",
     "fields": [
       {
-        "key": "question_1a2b",
-        "label": "Your name",
+        "key": "question_3EKz4n",
+        "label": "Text",
         "type": "INPUT_TEXT",
-        "value": "Ada Lovelace"
+        "value": "Hello"
       },
       {
-        "key": "question_3c4d",
+        "key": "question_w4Q4Xn",
         "label": "Email",
         "type": "INPUT_EMAIL",
-        "value": "ada@example.com"
+        "value": "alice@example.com"
       }
     ]
   }
@@ -58,11 +58,11 @@ Tally posts a JSON body shaped like this:
 
 | Field | Description |
 |-------|-------------|
-| `eventId` | Unique ID for this delivery — use it for **idempotency** |
+| `eventId` | ID of the event; a retry resends the same payload, so use it for **idempotency** |
 | `eventType` | Always `FORM_RESPONSE` (today) |
 | `createdAt` | When the event was created |
 | `data.responseId` | ID of the response |
-| `data.submissionId` | ID of the submission (also good for idempotency) |
+| `data.submissionId` | ID of the submission |
 | `data.respondentId` | ID of the respondent |
 | `data.formId` | ID of the form that was submitted |
 | `data.formName` | Human-readable form name |

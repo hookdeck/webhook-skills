@@ -411,7 +411,7 @@ function handleEvent(eventClass, event) {
   const type = event.type;
   const eventId = event.event_id; // opaque: a big integer for some types, a UUID for others
 
-  // TODO: event-level idempotency — skip if you have already stored eventId.
+  // Your code: event-level idempotency — skip if you have already stored eventId.
 
   switch (type) {
     // --- message_event ---

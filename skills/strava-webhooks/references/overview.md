@@ -46,13 +46,15 @@ an `object_type` and an `aspect_type`.
 
 ```json
 {
-  "object_type": "activity",
+  "aspect_type": "update",
+  "event_time": 1516126040,
   "object_id": 1360128428,
-  "aspect_type": "create",
+  "object_type": "activity",
   "owner_id": 134815,
   "subscription_id": 120475,
-  "event_time": 1516126040,
-  "updates": {}
+  "updates": {
+    "title": "Messy"
+  }
 }
 ```
 

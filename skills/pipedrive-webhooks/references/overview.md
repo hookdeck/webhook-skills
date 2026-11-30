@@ -20,8 +20,8 @@ Auth** only:
   `http_auth_password`.
 - Pipedrive then sends `Authorization: Basic <base64(user:password)>` on every
   delivery.
-- Your endpoint verifies those credentials and must be served over **HTTPS**
-  (self-signed certificates are not supported).
+- Your endpoint verifies those credentials. Serve it over **HTTPS**: Pipedrive
+  strongly recommends it and doesn't support self-signed certificates.
 
 See [verification.md](verification.md) for implementation details.
 
@@ -44,11 +44,15 @@ The payload does **not** include the combined string — build it yourself from 
 
 ### Entities (event objects)
 
-`activity`, `deal`, `lead`, `note`, `organization`, `person`, `pipeline`,
-`product`, `stage`, `user`, and additional objects such as `board`,
-`deal_product`, `phase`, `project`, `task`. Use `*` to subscribe to all entities.
+`activity`, `board`, `deal`, `deal_field`, `deal_installment`, `deal_product`,
+`lead`, `lead_field`, `note`, `organization`, `organization_field`, `person`,
+`person_field`, `phase`, `pipeline`, `product`, `product_field`, `project`,
+`project_field`, `stage`, `task` and `user`. Any object pairs with any action.
+Use `*` to subscribe to all entities.
 
-> `lead` was added in Webhooks v2.
+> `lead`, `deal_installment`, `deal_product`, `board`, `phase`, `project` and
+> `task` are v2-only. The `*_field` objects (field definitions, not values) were
+> added on 2026-05-21.
 
 ## Common Event Types
 
@@ -62,41 +66,54 @@ The payload does **not** include the combined string — build it yourself from 
 
 ## Event Payload Structure
 
+Pipedrive's documented v2 format for a `create`, with its placeholders. The docs
+print `data` as "the object data as of this update"; it is left empty here:
+
 ```json
 {
   "meta": {
-    "action": "change",
+    "action": "create",
     "entity": "deal",
-    "entity_id": "123",
-    "company_id": 456,
-    "user_id": 789,
-    "id": "correlation-uuid",
-    "correlation_id": "correlation-uuid",
+    "company_id": "xxxxx",
+    "correlation_id": "xxxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+    "entity_id": "xxx",
+    "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+    "is_bulk_edit": false,
+    "timestamp": "2023-01-01T00:00:00.000Z",
+    "type": "general",
+    "user_id": "xxxxx",
     "version": "2.0",
-    "webhook_id": "1",
-    "timestamp": "2026-01-01T12:00:00.000Z",
-    "attempt": 1
+    "webhook_id": "xxx",
+    "webhook_owner_id": "xxxxxx",
+    "change_source": "app",
+    "attempt": 1,
+    "host": "company.pipedrive.com"
   },
-  "data": { "id": 123, "title": "New deal", "value": 500, "stage_id": 2 },
-  "previous": { "value": 300, "stage_id": 1 }
+  "data": {},
+  "previous": null
 }
 ```
 
 - **`meta`** — metadata about the event: `action`, `entity`, `entity_id`,
-  `company_id`, `user_id`, `correlation_id`, `version`, `webhook_id`,
-  `timestamp`, `attempt`, and more.
+  `id` (the event), `company_id`, `user_id`, `correlation_id` (for Pipedrive's
+  troubleshooting; one operation can share it across events), `version`,
+  `webhook_id`, `timestamp`, `attempt`, and `merged_to_id` / `merged_from_id`
+  on merges.
 - **`data`** — the current state of the object. `null` on `delete`.
 - **`previous`** — on `change`, only the fields that changed (with their old
   values); on `delete`, the last known state; `null` on `create`.
 
 ## Delivery, Retries, and Bans
 
-- **Success** = any `2XX` response. Return `200` promptly (do heavy work async).
+- **Success** = any `2XX` response within **10 seconds**. Return `200` promptly
+  (do heavy work async).
 - **Retries** — on failure, Pipedrive retries after **3s, 30s, and 150s** (up to
-  **4 attempts** total). Handle deliveries **idempotently** using
-  `meta.correlation_id`.
+  **4 attempts** total). Handle deliveries **idempotently** using `meta.id`, the
+  event's ID. Don't use `meta.correlation_id`: Pipedrive's own examples show one
+  operation (creating a project board and its phase) sharing it across events.
 - **Bans** — repeated first-attempt failures increment a ban counter; at **10
-  bans** the webhook is suspended for **30 minutes**.
+  bans** the webhook is suspended for **30 minutes**, and events during the ban
+  are lost.
 - **Auto-delete** — if there are **no successful deliveries for 3 consecutive
   days**, Pipedrive deletes the webhook.
 

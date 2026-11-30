@@ -28,8 +28,8 @@ function post(rawBody: string, headers: Record<string, string> = {}): NextReques
 const vehicleState = {
   eventId: '550e8400-e29b-41d4-a716-446655440000',
   eventType: 'VEHICLE_STATE',
-  vehicleId: '9af13248-3b73-4c9d-9a4b-d937ce6bc8e2',
   data: {
+    vehicle: { id: '9af13248-3b73-4c9d-9a4b-d937ce6bc8e2' },
     triggers: [{ code: 'tractionbattery-stateofcharge', name: 'StateOfCharge', group: 'TractionBattery' }],
     signals: [
       { code: 'tractionbattery-stateofcharge', name: 'StateOfCharge', group: 'TractionBattery', body: { unit: 'percent', value: 78 } },
@@ -43,12 +43,18 @@ describe('Smartcar Webhook Route', () => {
     const challenge = '3a5c8f72-e6d9-4b1a-9f2e-8c7d6a5b4e3f';
     const body = JSON.stringify({ eventId: 'evt_verify', eventType: 'VERIFY', data: { challenge }, meta: { version: '4.0' } });
 
-    const res = await POST(post(body));
+    const res = await POST(post(body, { 'sc-signature': sign(body) }));
     const json = await res.json();
 
     const expected = crypto.createHmac('sha256', AMT).update(challenge).digest('hex');
     expect(res.status).toBe(200);
     expect(json).toEqual({ challenge: expected });
+  });
+
+  it('returns 401 for an unsigned VERIFY request', async () => {
+    const body = JSON.stringify({ eventId: 'evt_verify', eventType: 'VERIFY', data: { challenge: '3a5c8f72-e6d9-4b1a-9f2e-8c7d6a5b4e3f' }, meta: { version: '4.0' } });
+    const res = await POST(post(body));
+    expect(res.status).toBe(401);
   });
 
   it('returns 200 for a valid VEHICLE_STATE signature', async () => {
@@ -75,14 +81,14 @@ describe('Smartcar Webhook Route', () => {
 
   it('returns 401 for a tampered payload', async () => {
     const signature = sign(JSON.stringify(vehicleState));
-    const tampered = JSON.stringify({ ...vehicleState, vehicleId: 'attacker-controlled-id' });
+    const tampered = JSON.stringify({ ...vehicleState, eventId: 'attacker-controlled-id' });
 
     const res = await POST(post(tampered, { 'sc-signature': signature }));
     expect(res.status).toBe(401);
   });
 
-  it('returns 400 for invalid JSON', async () => {
-    const res = await POST(post('not json'));
+  it('returns 400 for invalid JSON with a valid signature', async () => {
+    const res = await POST(post('not json', { 'sc-signature': sign('not json') }));
     expect(res.status).toBe(400);
   });
 });

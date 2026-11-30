@@ -84,7 +84,7 @@ The event name is the **`type`** field inside the JSON body (UPPER_SNAKE_CASE):
 | `EMPLOYMENTS_ADDED` | Employment records are added |
 | `RECORD_COMPLETED` | A record is fully collected and completed |
 
-> Smile emits ~35 event types (many with `_ADDED`/`_UPDATED` variants — e.g.
+> Smile documents 39 event types (many with `_ADDED`/`_UPDATED` variants — e.g.
 > `TRANSACTIONS_ADDED`, `DOCUMENTS_UPDATED`, `EINCOMES_ADDED`,
 > `CONTRIBUTIONS_ADDED`, `LIABILITIES_ADDED`). Subscribe to `ALL_EVENTS` to
 > receive everything. See [references/overview.md](references/overview.md) for
@@ -101,7 +101,7 @@ SMILE_WEBHOOK_SECRET=your_webhook_secret
 ## Delivery & Idempotency
 
 - **At-least-once delivery.** A non-2xx response is retried up to 2 times, a few
-  seconds apart. **Dedupe on the event `id`** so retried deliveries are safe.
+  dozen seconds apart. **Dedupe on the event `id`** so retried deliveries are safe.
 - **`includePayload`** (optional, `TASK_FINISHED` / `ACCOUNT_SYNC_TASK_FINISHED`
   only) inlines the full data — up to 300 list items — into the `data` object.
 - Deliveries originate from the **static IP `18.142.61.230`** over HTTPS only —

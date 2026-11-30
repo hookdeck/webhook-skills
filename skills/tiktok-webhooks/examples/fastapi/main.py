@@ -88,16 +88,28 @@ async def tiktok_webhook(request: Request):
         # content.reason: 0 unknown, 1 user disconnect, 2 account deleted,
         # 3 age change, 4 account banned, 5 developer revoked.
         print(f"Authorization removed (reason {content.get('reason')})")
-        # TODO: purge stored tokens for user_openid, stop syncing.
+        # Your code: purge stored tokens for user_openid, stop syncing.
     elif event == "video.upload.failed":
         print(f"Video upload failed: {content.get('share_id')}")
-        # TODO: surface the failure / retry.
+        # Your code: surface the failure / retry.
     elif event == "video.publish.completed":
         print(f"Video published: {content.get('share_id')}")
-        # TODO: mark the post live, record the published video.
+        # Your code: mark the post live, record the published video.
     elif event == "portability.download.ready":
         print(f"Data export ready: request {content.get('request_id')}")
-        # TODO: fetch the export, notify the requesting user.
+        # Your code: fetch the export, notify the requesting user.
+    elif event in (
+        "post.publish.failed",
+        "post.publish.complete",
+        "post.publish.inbox_delivered",
+        "post.publish.publicly_available",
+        "post.publish.no_longer_publicaly_available",  # TikTok's spelling
+    ):
+        # Content Posting API events. TikTok lists their values (publish_id,
+        # publish_type, and reason or post_id) but prints no example body, so log
+        # a real delivery before reading specific fields.
+        print(f"Content Posting {event}: {content}")
+        # Your code: update the post's status for this publish_id.
     else:
         print(f"Unhandled event: {event}")
 

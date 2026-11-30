@@ -64,7 +64,7 @@ app.post('/webhooks/treezor',
       process.env.TREEZOR_WEBHOOK_SECRET
     )) {
       console.error('Webhook signature verification failed');
-      return res.status(400).send('Invalid signature');
+      return res.status(500).send('Invalid signature');
     }
 
     // Deliveries can be duplicated and arrive out of order.
@@ -80,67 +80,67 @@ app.post('/webhooks/treezor',
     switch (eventName) {
       case 'payin.create':
         console.log('Pay-in created:', event.object_id);
-        // TODO: credit wallet, notify user
+        // Your code: credit wallet, notify user
         break;
 
       case 'payin.update':
         console.log('Pay-in updated:', event.object_id);
-        // TODO: track settlement/refund state
+        // Your code: track settlement/refund state
         break;
 
       case 'payout.create':
         console.log('Payout created:', event.object_id);
-        // TODO: confirm withdrawal initiated
+        // Your code: confirm withdrawal initiated
         break;
 
       case 'payout.update':
         console.log('Payout updated:', event.object_id);
-        // TODO: track execution/rejection
+        // Your code: track execution/rejection
         break;
 
       case 'transfer.create':
         console.log('Transfer created:', event.object_id);
-        // TODO: update balances
+        // Your code: update balances
         break;
 
       case 'transaction.create':
         console.log('Transaction created:', event.object_id);
-        // TODO: reconciliation, statements
+        // Your code: reconciliation, statements
         break;
 
       case 'cardtransaction.create':
         console.log('Card transaction:', event.object_id);
-        // TODO: real-time spend notification
+        // Your code: real-time spend notification
         break;
 
-      case 'card.create':
-        console.log('Card issued:', event.object_id);
-        // TODO: activate card in UI
+      case 'card.createvirtual':
+        console.log('Virtual card created:', event.object_id);
+        // Your code: activate card in UI
         break;
 
       case 'card.update':
         console.log('Card updated:', event.object_id);
-        // TODO: reflect lock/unlock, limit changes
+        // Your code: reflect lock/unlock, limit changes
         break;
 
       case 'wallet.create':
         console.log('Wallet created:', event.object_id);
-        // TODO: provision account for user
+        // Your code: provision account for user
         break;
 
       case 'user.create':
         console.log('User created:', event.object_id);
-        // TODO: onboarding flow
+        // Your code: onboarding flow
         break;
 
       case 'user.update':
         console.log('User updated:', event.object_id);
-        // TODO: sync profile changes
+        // Your code: sync profile changes
         break;
 
       case 'user.kycreview':
         console.log('KYC review:', event.object_id);
-        // TODO: gate features on KYC level
+        // Your code: gate features on KYC level
         break;
 
       default:

@@ -38,8 +38,8 @@ respond **within 2 seconds** with:
 - Body: `{"hub.challenge":"15f7d1a91c1f40f8a748fd134752feb3"}` — the **exact** key
   `hub.challenge` (with the dot) and the echoed challenge value.
 
-If the token doesn't match, respond `403` and Strava's subscription creation fails
-with `callback url ... not verifiable`.
+If the token doesn't match, respond `403`. Strava's subscription creation then
+returns an error instead of the subscription `id`.
 
 ## Implementation
 
@@ -141,10 +141,10 @@ isn't deployed and reachable, creation fails immediately.
 
 | Error | Fix |
 |-------|-----|
-| `callback url ... not verifiable` | Ensure the `GET` returns `200` with `{"hub.challenge": "<echoed>"}` in under 2s |
+| Subscription creation returns an error | Ensure the `GET` returns `200` with `{"hub.challenge": "<echoed>"}` in under 2s |
 | Token mismatch → `403` | `STRAVA_VERIFY_TOKEN` must equal the `verify_token` you POSTed |
 | Challenge not echoed | You returned the wrong JSON key — must be `hub.challenge` |
-| Validation `GET` never seen | `callback_url` unreachable, not HTTPS, or > 255 chars |
+| Validation `GET` never seen | `callback_url` unreachable or > 255 chars |
 
 ## Full Documentation
 

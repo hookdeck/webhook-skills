@@ -43,7 +43,7 @@ def event_category(event_filter: str) -> str:
 
 @app.post("/webhooks/ringcentral")
 async def ringcentral_webhook(request: Request):
-    # 1. Validation-Token handshake (subscription create/renew).
+    # 1. Validation-Token handshake (sent when the subscription is created).
     #    Echo the token back in the response header and return 200 fast.
     validation_token = request.headers.get("Validation-Token")
     if validation_token:
@@ -72,29 +72,29 @@ async def ringcentral_webhook(request: Request):
 
     if category == "instant-message":
         print(f"Inbound instant message (SMS): {payload.get('body')}")
-        # TODO: Reply to SMS, route to an agent, etc.
+        # Your code: Reply to SMS, route to an agent, etc.
 
     elif category == "message-store":
         body = payload.get("body", {})
         print(f"Message store change: {body.get('changes')}")
-        # TODO: Fetch the new message, log voicemail/fax, etc.
+        # Your code: Fetch the new message, log voicemail/fax, etc.
 
     elif category == "presence":
         print(f"Presence change for extension {payload.get('ownerId')}")
-        # TODO: Update agent availability, dashboards, etc.
+        # Your code: Update agent availability, dashboards, etc.
 
     elif category == "telephony-session":
         print(f"Telephony session event: {payload.get('body')}")
-        # TODO: Screen-pop, call logging, analytics, etc.
+        # Your code: Screen-pop, call logging, analytics, etc.
 
     elif category == "extension":
         print(f"Extension change: {payload.get('body')}")
-        # TODO: Sync provisioning, update directory, etc.
+        # Your code: Sync provisioning, update directory, etc.
 
     else:
         print(f"Unhandled event filter: {event_filter}")
 
-    # 4. Acknowledge fast — respond within a few seconds or risk blacklisting.
+    # 4. Acknowledge fast: a URL that fails to return 200 can get its subscription blacklisted.
     return {"status": "ok"}
 
 

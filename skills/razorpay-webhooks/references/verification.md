@@ -51,10 +51,13 @@ The same helper is also importable directly:
 const { validateWebhookSignature } = require('razorpay/dist/utils/razorpay-utils');
 ```
 
-### Manual Verification (fallback — e.g. Python/FastAPI)
+### Manual Verification (e.g. Python/FastAPI)
 
-Razorpay only ships a Node SDK for webhook validation, so in other languages
-compute the HMAC yourself and compare with a **timing-safe** function.
+Razorpay's other server SDKs have helpers too (`client.utility.verify_webhook_signature`
+in Python, which raises `SignatureVerificationError` on a mismatch;
+`verifyWebhookSignature` in PHP, Java and .NET; `Razorpay::Utility.verify_webhook_signature`
+in Ruby). Without an SDK, compute the HMAC yourself and compare with a
+**timing-safe** function.
 
 Python:
 
@@ -113,6 +116,8 @@ function verifyRazorpayWebhook(rawBody, signature, secret) {
   them (`x-razorpay-signature`). Read them case-insensitively.
 - **Event type is in the body**, not a header. Dispatch on the JSON `event`
   field after verifying.
+- **No secret, no signature.** The Secret field is optional when you create a
+  webhook. A webhook saved without one sends no `X-Razorpay-Signature` header.
 - **Test vs Live secrets differ.** A signature computed with the wrong mode's
   secret will fail — make sure the secret matches the mode that sent the event.
 

@@ -122,18 +122,18 @@ app.post(
     switch (type) {
       case 'INSERT':
         console.log(`INSERT on ${schema}.${table}:`, record);
-        // TODO: index the new row, enqueue onboarding, etc.
+        // Your code: index the new row, enqueue onboarding, etc.
         // Supabase sends no delivery id, so dedupe on a primary key in `record`
         break;
 
       case 'UPDATE':
         console.log(`UPDATE on ${schema}.${table}:`, { record, oldRecord });
-        // TODO: diff `record` against `old_record` and sync downstream
+        // Your code: diff `record` against `old_record` and sync downstream
         break;
 
       case 'DELETE':
         console.log(`DELETE on ${schema}.${table}:`, oldRecord);
-        // TODO: tombstone downstream records; `record` is null here
+        // Your code: tombstone downstream records; `record` is null here
         break;
 
       default:
@@ -196,7 +196,7 @@ app.post(
       console.log(
         `send_email for ${payload.user?.email}: ${payload.email_data.email_action_type}`
       );
-      // TODO: send via your provider using email_data.token / token_hash
+      // Your code: send via your provider using email_data.token / token_hash
       // To ask Supabase to retry, `retry-after` is REQUIRED alongside 429/503:
       // return res.status(503).set('retry-after', 'true').json({
       //   error: { http_code: 503, message: 'Email provider unavailable' },
@@ -207,7 +207,7 @@ app.post(
     if (payload.sms) {
       // send_sms: YOU are responsible for actually sending the SMS
       console.log(`send_sms to ${payload.user?.phone}: otp ${payload.sms.otp}`);
-      // TODO: send via your SMS provider
+      // Your code: send via your SMS provider
       return res.status(200).json({});
     }
 

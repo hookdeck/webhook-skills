@@ -30,12 +30,15 @@ def generate_recurly_signature(payload: str, secret: str, timestamp: str = "1659
     return f"{timestamp},{signature}"
 
 
+# Recurly's documented "New subscription" JSON example.
 NEW_SUBSCRIPTION_PAYLOAD = json.dumps(
     {
-        "new_subscription_notification": {
-            "account": {"account_code": "1", "email": "verena@example.com"},
-            "subscription": {"uuid": "8435b96eb70e5640a0eaf82d0e0d6d", "state": "active"},
-        }
+        "id": "ra8foq26o2dt",
+        "object_type": "subscription",
+        "site_id": "qc326l1hl8k9",
+        "event_type": "created",
+        "event_time": "2022-07-26T22:01:56Z",
+        "uuid": "63ab531e1d5b1d47eaf1ef44eeb853c3",
     }
 )
 
@@ -65,9 +68,7 @@ class TestRecurlyWebhook:
     def test_tampered_payload_returns_400(self):
         # Sign the original body, then send a modified one
         signature = generate_recurly_signature(NEW_SUBSCRIPTION_PAYLOAD, WEBHOOK_SECRET)
-        tampered = json.dumps(
-            {"new_subscription_notification": {"subscription": {"uuid": "tampered"}}}
-        )
+        tampered = NEW_SUBSCRIPTION_PAYLOAD.replace('"created"', '"canceled"')
         response = client.post(
             "/webhooks/recurly",
             content=tampered,
@@ -111,19 +112,26 @@ class TestRecurlyWebhook:
         assert response.status_code == 200
 
     def test_handles_different_notification_types(self):
-        types = [
-            "new_subscription_notification",
-            "updated_subscription_notification",
-            "canceled_subscription_notification",
-            "expired_subscription_notification",
-            "renewed_subscription_notification",
-            "successful_payment_notification",
-            "failed_payment_notification",
-            "unknown_notification",
+        events = [
+            ("subscription", "created"),
+            ("subscription", "updated"),
+            ("subscription", "canceled"),
+            ("subscription", "expired"),
+            ("subscription", "renewed"),
+            ("payment", "succeeded"),
+            ("payment", "failed"),
+            ("gift_card", "purchased"),
         ]
-        for notification_type in types:
+        for object_type, event_type in events:
             body = json.dumps(
-                {notification_type: {"subscription": {"uuid": "s"}, "transaction": {"uuid": "t"}}}
+                {
+                    "id": "ra8foq26o2dt",
+                    "object_type": object_type,
+                    "site_id": "qc326l1hl8k9",
+                    "event_type": event_type,
+                    "event_time": "2022-07-26T22:01:56Z",
+                    "uuid": "63ab531e1d5b1d47eaf1ef44eeb853c3",
+                }
             )
             signature = generate_recurly_signature(body, WEBHOOK_SECRET)
             response = client.post(
@@ -134,7 +142,7 @@ class TestRecurlyWebhook:
                     "recurly-signature": signature,
                 },
             )
-            assert response.status_code == 200, f"Failed for {notification_type}"
+            assert response.status_code == 200, f"Failed for {object_type}.{event_type}"
 
 
 class TestHealth:

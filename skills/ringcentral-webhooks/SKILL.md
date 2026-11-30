@@ -20,7 +20,7 @@ metadata:
 - How do I complete the RingCentral Validation-Token handshake?
 - How do I verify RingCentral notifications with a Verification-Token?
 - How do I create a RingCentral subscription (`POST /restapi/v1.0/subscription`)?
-- Why is my RingCentral subscription getting blacklisted?
+- Why is my RingCentral subscription blacklisted?
 - How do I handle `message-store`, `presence`, or `telephony/sessions` events?
 
 ## Verification (core)
@@ -28,11 +28,11 @@ metadata:
 RingCentral does **not** HMAC-sign webhooks and does **not** follow the Standard
 Webhooks spec. Authenticity relies on two mechanisms:
 
-1. **Validation-Token handshake (mandatory).** When a subscription is created or
-   renewed, RingCentral sends a request carrying a `Validation-Token` **request**
+1. **Validation-Token handshake (mandatory).** When a subscription is created,
+   RingCentral sends a POST with no body carrying a `Validation-Token` **request**
    header. Your handler must echo that exact value back in a `Validation-Token`
-   **response** header and return `200` — fast (within a few seconds). No body is
-   required.
+   **response** header and return `200` within 3000 ms, with
+   `Content-Type: application/json` and a response under 1024 bytes.
 2. **Verification-Token (optional).** Set an arbitrary `verificationToken` string
    on the subscription. RingCentral then sends it as a `Verification-Token` header
    on **every** notification. Compare it (timing-safe) to reject spoofed requests.
@@ -92,13 +92,13 @@ in the notification's `event` field, not by a short name. Common filters:
 | `/restapi/v1.0/account/~/extension/~/telephony/sessions` | Per-extension call events |
 | `/restapi/v1.0/account/~/extension` | Extension created/updated/deleted |
 
-> **For the full event filter reference**, see [RingCentral Event Types](https://developers.ringcentral.com/guide/notifications/manual/event-filters).
+> **For the full event filter reference**, see [RingCentral Event Types](https://developers.ringcentral.com/guide/notifications/event-filters).
 
 ## Important Headers
 
 | Header | Direction | Description |
 |--------|-----------|-------------|
-| `Validation-Token` | request → response | Handshake token to echo back on subscribe/renew |
+| `Validation-Token` | request → response | Handshake token to echo back when the subscription is created |
 | `Verification-Token` | request | Your configured token, sent on every notification |
 
 ## Environment Variables
@@ -111,7 +111,8 @@ RINGCENTRAL_VERIFICATION_TOKEN=your_verification_token
 ## Local Development
 
 ```bash
-# Start tunnel (no account needed). Address must be HTTPS — the tunnel provides it.
+# Forward a Hookdeck source of the RingCentral type, named `ringcentral`, to
+# localhost. Use that source's HTTPS URL as the subscription address.
 npx hookdeck-cli listen 3000 ringcentral --path /webhooks/ringcentral
 ```
 

@@ -15,11 +15,11 @@
 1. In the Generic Webhook integration card, enter your public endpoint in the
    **destination URL** field, e.g. `https://your-domain.com/webhooks/statsig`.
 2. Save the integration.
-3. On save, Statsig POSTs a **URL validation request** to the endpoint:
+3. Statsig's docs don't describe it, but on save Statsig has been seen to
+   POST a **URL verification request** to the endpoint:
    `{ "data": { "event": "url_verification", "verification_code": "..." } }`.
-   Your endpoint must already be running and reply `200` with
-   `{ "verification_code": "<the same value>" }`, or the webhook silently never
-   registers — see
+   Have your endpoint running and reply `200` with
+   `{ "verification_code": "<the same value>" }` — see
    [verification.md](verification.md#url-validation-handshake).
 
 ## 3. Choose What to Receive (Event Filtering)
@@ -55,16 +55,17 @@ Trigger real activity:
   exposures are enabled).
 
 Then check your server logs to confirm delivery and successful signature
-verification.
+verification. The integration's **Debug** tool lists the requests Statsig made
+to the webhook (events forwarded or filtered, headers and body) and can send
+example requests built from recently logged events or exposures.
 
 ## Local Development
 
-Use the Hookdeck CLI to forward Statsig events to a local server — no account or
-ngrok tunnel required:
+Create a source of the **Statsig** type in the Hookdeck dashboard, so the URL
+verification request is answered for you, and paste its URL into the Generic
+Webhook integration. Then forward that source to a local server with the
+Hookdeck CLI:
 
 ```bash
-npx hookdeck-cli listen 3000 statsig --path /webhooks/statsig
+npx hookdeck-cli listen 3000 <your-statsig-source-name> --path /webhooks/statsig
 ```
-
-Paste the URL Hookdeck prints into the **destination URL** field of the Generic
-Webhook integration.

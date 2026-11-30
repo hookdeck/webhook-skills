@@ -18,11 +18,15 @@ notes: >
   "created", "updated"). Setup: Project Settings > Integrations > Generic Webhook,
   enter destination URL, use Event Filtering to pick Exposures vs Config Changes.
   No official webhook-verification SDK; docs give HMAC pseudo-code. Retry behavior
-  not documented. REQUIRED HANDSHAKE: on save, Statsig POSTs
-  {"data":{"event":"url_verification","verification_code":"..."}} and the endpoint
-  must reply 200 with {"verification_code":"<same value>"} or the webhook silently
-  never registers (no events, no log entries). Answer the handshake before
-  enforcing signature verification — it only echoes a caller-supplied value.
+  not documented. Runtime events carry timeUUID (a UUID per event, the dedupe
+  key); config changes carry no ID. URL VERIFICATION: not in Statsig's docs, but
+  on save Statsig has been seen to POST
+  {"data":{"event":"url_verification","verification_code":"..."}} and expect 200
+  with {"verification_code":"<same value>"}. Answer it before enforcing
+  signature verification — it only echoes a caller-supplied value. A Hookdeck
+  source of the Statsig type answers it; a CLI-created source may not, so forward
+  a Statsig-type source with hookdeck listen. The integration's Debug tool lists
+  requests Statsig made and can send example requests.
 testScenario:
   events:
     - config_change

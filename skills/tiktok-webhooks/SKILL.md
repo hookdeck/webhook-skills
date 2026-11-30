@@ -4,7 +4,7 @@ description: >
   Receive and verify TikTok for Developers webhooks (Login Kit, Content Posting,
   Data Portability). Use when setting up TikTok webhook handlers, debugging
   TikTok-Signature verification, or handling events like authorization.removed,
-  video.upload.failed, video.publish.completed, or portability.download.ready.
+  post.publish.complete, post.publish.failed, or portability.download.ready.
   Not for TikTok Shop — see tiktok-shop-webhooks.
 license: MIT
 metadata:
@@ -25,7 +25,7 @@ TikTok Shop webhooks, which use a different portal and signature scheme — see
 - How do I receive TikTok webhooks?
 - How do I verify the TikTok-Signature header?
 - Why is my TikTok webhook signature verification failing?
-- How do I handle authorization.removed, video.upload.failed, video.publish.completed, or portability.download.ready events?
+- How do I handle authorization.removed, post.publish.complete, post.publish.failed, or portability.download.ready events?
 - How do I reject replayed TikTok webhook deliveries?
 
 ## Verification (core)
@@ -70,17 +70,27 @@ function verifyTikTokWebhook(rawBody, header, clientSecret, toleranceSec = 300) 
 
 ## Common Event Types
 
-TikTok for Developers currently defines **four** webhook events:
+TikTok documents nine webhook events on two pages: four on
+[Webhooks - Events](https://developers.tiktok.com/doc/webhooks-events) and five
+Content Posting events on
+[Get Post Status](https://developers.tiktok.com/doc/content-posting-api-reference-get-video-status).
+Configuring a callback URL subscribes your app to all of them.
 
 | Event | Triggered When |
 |-------|----------------|
 | `authorization.removed` | A user deauthorizes your app (access token already revoked) |
-| `video.upload.failed` | A video uploaded via Video Kit fails to upload |
-| `video.publish.completed` | A video uploaded via Video Kit is published by the user |
 | `portability.download.ready` | Data requested via the Data Portability API is ready to download |
+| `post.publish.failed` | A Content Posting API post fails (`reason` gives the failure) |
+| `post.publish.complete` | The user creates a post from content you sent (can fire more than once per `publish_id`) |
+| `post.publish.inbox_delivered` | An upload-endpoint draft reached the creator's inbox |
+| `post.publish.publicly_available` | A post from your content became publicly viewable (`post_id` now available) |
+| `post.publish.no_longer_publicaly_available` | That post stopped being publicly viewable (TikTok's spelling) |
+| `video.upload.failed` | A video shared through the deprecated Share Video API (Video Kit) fails to upload |
+| `video.publish.completed` | A video shared through the deprecated Share Video API is published by the user |
 
-> **Watch the exact names**: it is `video.publish.completed` (not `.complete`),
-> and there is no `video.publish.failed`. See
+> **Watch the exact names**: Content Posting uses `post.publish.complete`, while
+> the older Share Video API uses `video.publish.completed`. TikTok prints no
+> example body for the `post.publish.*` events. See
 > [references/overview.md](references/overview.md) for payload details.
 
 ## Payload Structure
@@ -89,11 +99,11 @@ Events are POSTed as JSON:
 
 ```json
 {
-  "client_key": "awx4...",
+  "client_key": "bwo2m45353a6k85",
   "event": "video.publish.completed",
-  "create_time": 1633174587,
-  "user_openid": "0f9c...",
-  "content": "{\"share_id\":\"video.7107...\"}"
+  "create_time": 1615338610,
+  "user_openid": "act.example12345Example12345Example",
+  "content": "{\"share_id\":\"video.6974245311675353080.VDCxrcMJ\"}"
 }
 ```
 
@@ -117,7 +127,7 @@ npx hookdeck-cli listen 3000 tiktok --path /webhooks/tiktok
 ```
 
 Register the printed HTTPS URL as your callback URL in the TikTok developer
-portal and subscribe to events.
+portal. Configuring a callback URL subscribes your app to every event.
 
 ## Reference Materials
 

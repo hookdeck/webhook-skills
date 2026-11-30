@@ -13,7 +13,8 @@ topic** you subscribe to:
 
 | Topic family | Read scope |
 |--------------|------------|
-| `order.*` (shipments, tracking, delivery, exceptions) | `orders_read` or `fulfillments_read` |
+| `order.shipped` | `orders_read` |
+| Other `order.*` topics (shipments, tracking, delivery, exceptions) | `orders_read` or `fulfillments_read` |
 | `return.*` | `returns_read` |
 | `wro.*` (Warehouse Receiving Orders) | `receiving_read` |
 | `billing.*` | `billing_read` |
@@ -25,18 +26,19 @@ The secret is in the form `whsec_<base64>` — you strip the `whsec_` prefix and
 base64-decode the remainder to get the raw HMAC key (the `standardwebhooks`
 package does this for you).
 
-- **Dashboard:** create the webhook in the ShipBob Dashboard and copy the signing
-  secret shown for the subscription.
-- **API:** the signing secret is returned when you create the subscription.
+- **API:** the create response returns the signing secret as `secret`. The
+  request also accepts an optional `secret` of your own, but ShipBob doesn't
+  document its format, so prefer the one ShipBob returns.
+- **Dashboard:** ShipBob's docs don't say where the dashboard shows the secret.
 
 Store it as `SHIPBOB_WEBHOOK_SECRET` in your environment. Never commit it.
 
 ## Register Your Endpoint (API)
 
-Current 2026-01 API — subscribe to one or more topics at once:
+Current 2026-07 API (the default version) — subscribe to one or more topics at once:
 
 ```bash
-curl -X POST https://api.shipbob.com/2026-01/webhook \
+curl -X POST https://api.shipbob.com/2026-07/webhook \
   -H "Authorization: Bearer $SHIPBOB_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -51,7 +53,8 @@ curl -X POST https://api.shipbob.com/2026-01/webhook \
 
 > **Legacy note:** the older 2.0 API used `POST /2.0/webhook` with a single-topic
 > body `{ "topic": "order_shipped", "subscription_url": "https://..." }`. Prefer
-> the current `POST /2026-01/webhook` with `{ topics: [...], url }`.
+> the current `POST /2026-07/webhook` with `{ topics: [...], url }`.
+> Versions 1.0 and 2.0 reached end of support on 31 July 2026.
 
 ## Preview Payloads Before Going Live
 

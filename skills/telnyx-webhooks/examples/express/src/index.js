@@ -95,24 +95,24 @@ app.post(
           from: payload.from?.phone_number,
           text: payload.text,
         });
-        // TODO: process the inbound SMS/MMS.
+        // Your code: process the inbound SMS/MMS.
         break;
       case 'message.sent':
         console.log('Message sent to carrier:', { id: payload.id });
-        // TODO: record that the message left Telnyx.
+        // Your code: record that the message left Telnyx.
         break;
       case 'message.finalized':
         console.log('Message finalized:', {
           id: payload.id,
           to: payload.to?.map((r) => ({ number: r.phone_number, status: r.status })),
         });
-        // TODO: update delivery status (delivered / failed).
+        // Your code: update delivery status (delivered / failed).
         break;
       default:
         console.log('Unhandled event type:', eventType);
     }
 
-    // Acknowledge fast: Telnyx expects a 2xx within 2000ms or it retries.
+    // Acknowledge fast: messaging webhooks need a 2xx within 2 seconds or Telnyx retries.
     return res.status(200).json({ received: true });
   }
 );

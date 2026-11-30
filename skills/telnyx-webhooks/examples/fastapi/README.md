@@ -7,9 +7,8 @@ using [`PyNaCl`](https://pypi.org/project/PyNaCl/).
 
 Telnyx signs every webhook with an **Ed25519** signature over `f"{telnyx-timestamp}|"` + raw body,
 using the headers `telnyx-signature-ed25519` (base64) and `telnyx-timestamp` (unix seconds).
-The pinned `telnyx` Python SDK's `client.webhooks.unwrap()` is wired to the
-[Standard Webhooks](https://www.standardwebhooks.com/) library, which uses different headers and
-does not match Telnyx's real scheme — so this example verifies directly with PyNaCl. See
+Telnyx's SDK can verify this too (`client.webhooks.unwrap()`), but this example verifies the
+signature directly with PyNaCl, so it needs no Telnyx SDK. See
 [../../references/verification.md](../../references/verification.md).
 
 ## Prerequisites

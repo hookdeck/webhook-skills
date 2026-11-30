@@ -1,7 +1,7 @@
 {
   "name": "twitter-webhooks-express",
   "version": "1.0.0",
-  "description": "Twitter/X Account Activity API webhook handler with Express",
+  "description": "X (Twitter) webhook handler for the X Activity API and Account Activity API with Express",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",

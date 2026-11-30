@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
   switch (payload.type) {
     case 'INSERT':
       console.log(`INSERT on ${payload.schema}.${payload.table}:`, payload.record);
-      // TODO: index the new row, enqueue onboarding, etc.
+      // Your code: index the new row, enqueue onboarding, etc.
       // No delivery id is sent — dedupe on a primary key inside `record`
       break;
 
@@ -104,12 +104,12 @@ export async function POST(request: NextRequest) {
         record: payload.record,
         old_record: payload.old_record,
       });
-      // TODO: diff `record` against `old_record` and sync downstream
+      // Your code: diff `record` against `old_record` and sync downstream
       break;
 
     case 'DELETE':
       console.log(`DELETE on ${payload.schema}.${payload.table}:`, payload.old_record);
-      // TODO: tombstone downstream records; `record` is null here
+      // Your code: tombstone downstream records; `record` is null here
       break;
 
     default:

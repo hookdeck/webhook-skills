@@ -1,25 +1,24 @@
 name: recurly
 displayName: Recurly
 docs:
-  webhooks: https://recurly.com/developers/guides/webhooks.html
-  events: https://recurly.com/developers/pages/webhooks.html
+  webhooks: https://docs.recurly.com/recurly-subscriptions/docs/overview-webhooks
+  events: https://docs.recurly.com/recurly-subscriptions/docs/account-notifications
 notes: >
-  Subscription management and billing platform. Recurly webhooks are historically NOT signed;
-  secure the endpoint with HTTP Basic Auth credentials configured in Recurly and/or an IP
-  allowlist, and verify over HTTPS. Payloads are XML by default (a <notification> root element,
-  e.g. <new_subscription_notification>), with JSON available on newer sites. The skill should
-  cover parsing the notification type, Basic Auth verification, and fetching the referenced
-  object from the Recurly API to confirm state. Common notifications:
-  new_subscription_notification, updated_subscription_notification,
-  successful_payment_notification, failed_payment_notification.
+  Subscription management and billing platform. Each endpoint receives JSON or XML.
+  JSON notifications are signed with a recurly-signature header (timestamp, then one or more
+  hex HMAC-SHA256 signatures over "{timestamp}.{raw body}"; two during a 24h key rotation)
+  and XML ones are not. JSON bodies are thin: object_type + event_type name the event
+  (subscription.created, payment.succeeded) and the object's identifier follows; handlers
+  fetch current state from the Recurly API. HTTP Basic Auth and an IP allowlist are optional
+  extra layers. Deduplicate on the recurly-notification-id header.
 testScenario:
   events:
-    - new_subscription_notification
-    - successful_payment_notification
+    - subscription.created
+    - payment.succeeded
 catalog:
-  summary: Authenticate Recurly webhooks (Basic Auth), parse XML notifications for subscription and payment events
+  summary: Verify Recurly JSON webhooks (recurly-signature HMAC-SHA256) and route subscription and payment events
   marketplace:
-    description: Authenticate Recurly webhooks (HTTP Basic Auth), parse XML notifications for subscription and payment events.
+    description: Verify Recurly JSON webhooks (recurly-signature HMAC-SHA256) and route subscription and payment events on object_type and event_type.
     keywords:
     - webhooks
     - recurly

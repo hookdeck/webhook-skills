@@ -51,20 +51,19 @@ rejected, since that is the most common implementation bug.
 
 ## Receive real webhooks locally
 
-`--path` **replaces** the forwarded request path rather than appending to it,
-so run one tunnel per surface, each with its own source:
+Forward Database Webhooks with the Hookdeck CLI:
 
 ```bash
-# Database Webhooks
 npx hookdeck-cli listen 3000 supabase --path /webhooks/supabase
-
-# Auth Hooks — a separate source, because --path replaces the request path
-npx hookdeck-cli listen 3000 supabase-auth-hook --path /webhooks/supabase/auth-hook
 ```
 
-Use the first printed URL as the Database Webhook URL in
-**Integrations → Webhooks**, and the second as the Auth Hook URI in
-**Authentication → Hooks**.
+Use the printed URL as the Database Webhook URL in **Integrations → Webhooks**.
+
+Auth Hooks can't go through a tunnel, because Supabase Auth needs your
+handler's JSON reply and a tunnel answers the request itself. With a local
+Supabase stack, set the hook's `uri` in `supabase/config.toml` to
+`http://host.docker.internal:3000/webhooks/supabase/auth-hook`; in a hosted
+project, use your deployed endpoint in **Authentication → Hooks**.
 
 ## Send a Database Webhook from Supabase
 

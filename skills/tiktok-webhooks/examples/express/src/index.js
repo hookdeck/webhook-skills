@@ -95,22 +95,34 @@ app.post(
         // content.reason: 0 unknown, 1 user disconnect, 2 account deleted,
         // 3 age change, 4 account banned, 5 developer revoked.
         console.log(`Authorization removed (reason ${content.reason})`);
-        // TODO: purge stored tokens for userOpenId, stop syncing.
+        // Your code: purge stored tokens for userOpenId, stop syncing.
         break;
 
       case 'video.upload.failed':
         console.log(`Video upload failed: ${content.share_id}`);
-        // TODO: surface the failure / retry.
+        // Your code: surface the failure / retry.
         break;
 
       case 'video.publish.completed':
         console.log(`Video published: ${content.share_id}`);
-        // TODO: mark the post live, record the published video.
+        // Your code: mark the post live, record the published video.
         break;
 
       case 'portability.download.ready':
         console.log(`Data export ready: request ${content.request_id}`);
-        // TODO: fetch the export, notify the requesting user.
+        // Your code: fetch the export, notify the requesting user.
+        break;
+
+      case 'post.publish.failed':
+      case 'post.publish.complete':
+      case 'post.publish.inbox_delivered':
+      case 'post.publish.publicly_available':
+      case 'post.publish.no_longer_publicaly_available': // TikTok's spelling
+        // Content Posting API events. TikTok lists their values (publish_id,
+        // publish_type, and reason or post_id) but prints no example body, so log
+        // a real delivery before reading specific fields.
+        console.log(`Content Posting ${event}`, content);
+        // Your code: update the post's status for this publish_id.
         break;
 
       default:

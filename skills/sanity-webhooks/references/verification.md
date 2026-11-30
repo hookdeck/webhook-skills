@@ -28,7 +28,8 @@ of the signed content (it must be a number ≥ `1609459200000`, i.e. 2021-01-01)
 
 > **Note:** the millisecond unit and the `1609459200000` floor are confirmed
 > from the official [`@sanity/webhook`](https://github.com/sanity-io/webhook-toolkit)
-> source, not from Sanity's own docs (which don't specify the wire format) —
+> source. Sanity's [webhook best practices](https://www.sanity.io/docs/content-lake/webhook-best-practices)
+> document the header format, HMAC-SHA256 and base64url, but not the unit —
 > if you add your own replay-window check, treat `t=` as milliseconds.
 
 ## Implementation

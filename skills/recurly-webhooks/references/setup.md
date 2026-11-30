@@ -16,10 +16,10 @@
 3. Click **Add Endpoint** (or **New Endpoint**).
 4. Enter your endpoint **URL**. It must be HTTPS.
 5. Choose the payload format: **JSON** (recommended — it is signed) or XML.
-6. Select the notification types to receive (up to 10 per endpoint), e.g.
-   `new_subscription_notification`, `updated_subscription_notification`,
-   `successful_payment_notification`, `failed_payment_notification`.
-7. Save the endpoint.
+6. Select the notifications to receive, such as new, updated and canceled
+   subscriptions and successful and failed payments. External subscription
+   events are in their own section.
+7. Save the endpoint. A site can have up to ten endpoints.
 
 ## Get Your Signing Secret (JSON)
 

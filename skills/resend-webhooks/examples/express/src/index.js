@@ -99,42 +99,42 @@ app.post('/webhooks/resend',
     switch (event.type) {
       case 'email.sent':
         console.log('Email sent:', event.data.email_id);
-        // TODO: Update email status in your database
+        // Your code: Update email status in your database
         break;
 
       case 'email.delivered':
         console.log('Email delivered:', event.data.email_id);
-        // TODO: Mark email as delivered, track delivery metrics
+        // Your code: Mark email as delivered, track delivery metrics
         break;
 
       case 'email.delivery_delayed':
         console.log('Email delivery delayed:', event.data.email_id);
-        // TODO: Monitor for delivery issues
+        // Your code: Monitor for delivery issues
         break;
 
       case 'email.bounced':
         console.log('Email bounced:', event.data.email_id);
-        // TODO: Handle bounce, possibly remove from mailing list
+        // Your code: Handle bounce, possibly remove from mailing list
         break;
 
       case 'email.complained':
         console.log('Email marked as spam:', event.data.email_id);
-        // TODO: Unsubscribe user, prevent future sends
+        // Your code: Unsubscribe user, prevent future sends
         break;
 
       case 'email.opened':
         console.log('Email opened:', event.data.email_id);
-        // TODO: Track engagement metrics
+        // Your code: Track engagement metrics
         break;
 
       case 'email.clicked':
         console.log('Email link clicked:', event.data.email_id);
-        // TODO: Track click-through rates
+        // Your code: Track click-through rates
         break;
 
       case 'email.received':
         console.log('Inbound email received:', event.data.email_id);
-        // TODO: Process inbound email (call API to get body/attachments)
+        // Your code: Process inbound email (call API to get body/attachments)
         // const { data: email } = await resend.emails.receiving.get(event.data.email_id);
         break;
 

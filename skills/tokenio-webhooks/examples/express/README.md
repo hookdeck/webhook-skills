@@ -19,7 +19,7 @@ Minimal example of receiving Token.io webhooks with Ed25519 signature verificati
    cp .env.example .env
    ```
 
-3. Add your member's Ed25519 **public key** (base64url) to `.env` as
+3. Add the Token.io Ed25519 **public key** (base64url) to `.env` as
    `TOKEN_WEBHOOK_PUBLIC_KEY`.
 
 ## Run

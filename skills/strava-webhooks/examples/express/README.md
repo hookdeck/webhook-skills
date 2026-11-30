@@ -39,6 +39,11 @@ Server runs on http://localhost:3000
 
 ### 1. Expose your endpoint
 
+Create a **Strava** source in Hookdeck Event Gateway first. It answers Strava's
+validation `GET` itself, so that request doesn't reach your local handler; a
+source of another type may not answer it in the JSON format Strava requires.
+Then forward the source to your machine, where `strava` is the source's name:
+
 ```bash
 npx hookdeck-cli listen 3000 strava --path /webhooks/strava
 ```
@@ -49,12 +54,12 @@ npx hookdeck-cli listen 3000 strava --path /webhooks/strava
 curl -X POST https://www.strava.com/api/v3/push_subscriptions \
   -F client_id=$STRAVA_CLIENT_ID \
   -F client_secret=$STRAVA_CLIENT_SECRET \
-  -F callback_url=https://<your-tunnel-url>/webhooks/strava \
+  -F callback_url=<your-source-url> \
   -F verify_token=$STRAVA_VERIFY_TOKEN
 ```
 
-Strava immediately issues the validation `GET`; your endpoint echoes
-`hub.challenge` and Strava returns the subscription `id`.
+Strava immediately issues the validation `GET`; the Strava source answers it
+and Strava returns the subscription `id`.
 
 ### 3. Trigger events
 

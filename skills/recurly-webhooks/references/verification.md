@@ -12,16 +12,20 @@ transit.
 > secure the endpoint with HTTP Basic Auth and an IP allowlist instead
 > (see [setup.md](setup.md)). Prefer JSON so you get signature verification.
 
-There is no signature-verification helper in the official `recurly` SDK (it is an
-API client), so verify manually with HMAC-SHA256 as shown below.
+Recurly's Ruby (`Recurly::Webhooks.verify_signature`) and Go
+(`recurly.VerifyWebhookSignature`) clients verify the header for you, with a
+5-minute default tolerance on the timestamp. In Node.js and Python, verify
+manually with HMAC-SHA256 as shown below.
 
 ## How It Works
 
 Recurly sends a `recurly-signature` header on JSON notifications:
 
 ```
-recurly-signature: 1659641851000,a8c8524a0cdd99e36b55d9fdf6c8aed2c2315dfa1a36c4961f65986ee6cf6ae9
+recurly-signature: 1659641851,a8c8524a0cdd99e36b55d9fdf6c8aed2c2315dfa1a36c4961f65986ee6cf6ae9,cafe677a2e6fa177d1a73cd9a18e47533de4b8923bbe17e2e1be290717ca29c1
 ```
+
+(Recurly's documented example.)
 
 - **Header format:** a Unix timestamp (in milliseconds) followed by one or more
   signatures, all comma-separated. The first element is the timestamp; the rest
@@ -116,9 +120,11 @@ function verifyBasicAuth(authHeader, user, password) {
   FastAPI `await request.body()`).
 - **Timestamp is part of the signed string.** Don't strip or reformat it — use the
   exact timestamp string from the header when recomputing the HMAC.
-- **Milliseconds, not seconds.** Recurly's documented timestamp is in
-  milliseconds. You don't need to interpret it (just feed it into the HMAC), but
-  don't assume seconds if you add your own freshness/tolerance check.
+- **Milliseconds, per the docs.** Recurly's docs say the timestamp is in
+  milliseconds, and its Ruby and Go clients parse it that way, but the docs'
+  example header starts with a 10-digit value. You don't need to interpret it to
+  verify (just feed it into the HMAC). If you add a freshness check, log a real
+  header first to confirm the unit.
 - **Accept multiple signatures.** During a 24h key rotation the header contains
   more than one signature. Match against all of them; accept if any matches.
 - **Hex, not base64.** Recurly signatures are lowercase hex.

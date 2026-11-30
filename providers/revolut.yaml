@@ -3,7 +3,7 @@ displayName: Revolut
 docs:
   webhooks: https://developer.revolut.com/docs/guides/merchant/monitor-and-observe/webhooks/using-webhooks
   verification: https://developer.revolut.com/docs/guides/merchant/monitor-and-observe/webhooks/verify-the-payload-signature
-  events: https://developer.revolut.com/docs/merchant/create-webhook
+  events: https://developer.revolut.com/docs/api/merchant#create-webhook
 notes: >
   Verification: HMAC-SHA256, hex-encoded, sent in Revolut-Signature header as
   "v1=<hex>"; signed payload is "v1.{Revolut-Request-Timestamp}.{raw body}"
@@ -22,10 +22,11 @@ notes: >
   using the same v1 signature scheme. Use the raw request body — re-serialized JSON
   breaks verification. No official npm/pip SDK with webhook helpers
   (@revolut/checkout is a frontend widget). Events: the authoritative list is the
-  "events" enum on the Create/Update a webhook operations — 23 types across Order
-  (7), Payment (5), Subscription (4), Payout (3), Dispute (4); names only, no
-  per-event trigger descriptions or payload schemas for the subscription/payout/
-  dispute families. DOC SURFACE: developer.revolut.com now runs Revpress and
+  "events" enum on the Create/Update a webhook operations — 26 types across Order
+  (7), Payment (5), Subscription (4), Payout (3), Dispute (4), Disbursement (2),
+  Disbursement refund (1); names only, no per-event trigger descriptions. The
+  OpenAPI spec (github.com/revolut-engineering/revolut-openapi) has one example
+  payload per family. DOC SURFACE: developer.revolut.com now runs Revpress and
   bot-walls (403) its HTML guide pages, and the API reference is a SPA whose
   per-operation enums are NOT in a render of /docs/api/merchant — fetch the
   generated markdown twin instead, e.g.

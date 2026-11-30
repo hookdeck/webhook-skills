@@ -37,18 +37,19 @@ Server runs on http://localhost:3000
 ### Using Hookdeck CLI
 
 ```bash
-# Forward webhooks to localhost (provides the required HTTPS address)
+# Forward a RingCentral source in Hookdeck to localhost
 npx hookdeck-cli listen 3000 ringcentral --path /webhooks/ringcentral
 ```
 
-Use the Hookdeck HTTPS URL as the `deliveryMode.address` when creating your
-RingCentral subscription.
+First create a source of the RingCentral type in Hookdeck Event Gateway named
+`ringcentral`, so the CLI forwards that source. Use the source URL as the
+`deliveryMode.address` when creating your RingCentral subscription.
 
 ### Trigger Test Events
 
-- Creating/renewing the subscription triggers the **Validation-Token handshake**
-- Send an SMS, leave a voicemail, or change presence in the RingCentral sandbox to
-  trigger notifications
+- Creating the subscription triggers the **Validation-Token handshake**
+- Send an SMS, leave a voicemail, or change presence on the account to trigger
+  notifications
 
 ### Run the automated tests
 

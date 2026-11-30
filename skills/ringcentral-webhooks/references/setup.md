@@ -40,8 +40,8 @@ Content-Type: application/json
 }
 ```
 
-`expiresIn` now allows very long lifetimes (up to ~20 years / ~630,720,000
-seconds); the old ~7-day cap was raised. You can still use shorter TTLs and renew.
+RingCentral's 1.0.33 changelog allows `expiresIn` up to 630720000 seconds (20
+years) for webhook subscriptions. You can still use shorter lifetimes and renew.
 
 ### Using the official SDK
 
@@ -90,15 +90,15 @@ platform.post('/restapi/v1.0/subscription', {
 
 ## The Validation-Token Handshake
 
-When you create (or renew) a subscription, RingCentral immediately sends a
-request to your `address` carrying a `Validation-Token` request header. Your
+When you create a subscription, RingCentral immediately sends a POST with no
+body to your `address`, carrying a `Validation-Token` request header. Your
 endpoint must:
 
 1. Read the `Validation-Token` request header
 2. Echo the exact value back in a `Validation-Token` **response** header
 3. Return HTTP `200`
-4. Respond **quickly** (a few seconds) with a small response and
-   `Content-Type: application/json`
+4. Respond within 3000 ms, with `Content-Type: application/json` and a response
+   under 1024 bytes (headers and body together)
 
 If the endpoint fails this validation/health check, the subscription is not
 activated.
@@ -113,14 +113,14 @@ Authorization: Bearer <ACCESS_TOKEN>
 ```
 
 A `PUT /restapi/v1.0/subscription/{subscriptionId}` also renews and updates the
-subscription. Each renewal re-triggers the Validation-Token handshake.
+subscription, with or without event filters in the body.
 
 ## Blacklisting (Important Gotcha)
 
-If your endpoint repeatedly fails validation or health checks within the first
-~10 minutes, RingCentral **blacklists** the address and stops delivering. Once the
-endpoint is healthy again, RingCentral auto-reconciles roughly every ~15 minutes.
-To avoid blacklisting:
+If your endpoint fails to return a `200`, or has a prolonged outage, RingCentral
+can flag the URL and subscription as invalid and suspend the subscription
+permanently (`status: Blacklisted`). Webhooks then stop. To recover, delete the
+subscription and create a new one; the same URL is fine. To avoid it:
 
 - Always complete the handshake with `200` and the echoed header
 - Respond fast — acknowledge with `200` first, then do work asynchronously
@@ -129,6 +129,6 @@ To avoid blacklisting:
 
 ## Test Mode
 
-Use the RingCentral **sandbox** (`https://platform.devtest.ringcentral.com`) with a
-tunnel (e.g. Hookdeck CLI) pointed at your local server while developing. Sending a
-test SMS or changing presence in the sandbox triggers real notifications.
+RingCentral has no test button. Point a Hookdeck source of the RingCentral type at
+your local server with the Hookdeck CLI while developing, then send an SMS or
+change presence on the account to trigger real notifications.

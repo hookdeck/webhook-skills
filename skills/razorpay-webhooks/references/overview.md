@@ -30,9 +30,14 @@ occurred by reading the top-level `event` field in the JSON body — not a heade
 | `subscription.activated` | A subscription becomes active | Provision the plan |
 | `subscription.cancelled` | A subscription is cancelled | Revoke access, offboard |
 
-Additional event families include `payment_link.*`, `payout.*` (RazorpayX),
-`settlement.*`, `invoice.*`, `virtual_account.*`, and disputes
-(`payment.dispute.*`).
+Additional event families include `payment_link.*`, `payout.*` and
+`payout_link.*` (RazorpayX), `settlement.processed`, `invoice.*`,
+`virtual_account.*`, `qr_code.*`, `transfer.*` (Route), disputes
+(`payment.dispute.*`), partner onboarding (`account.*`, `product.*`) and Bill
+Payments (`bill_payment.*`).
+
+Every delivery also carries an `x-razorpay-event-id` header, unique per event
+and unchanged across retries and replays: use it to deduplicate.
 
 ## Event Payload Structure
 
@@ -41,23 +46,27 @@ All events share the same envelope:
 ```json
 {
   "entity": "event",
-  "account_id": "acc_XXXXXXXXXXXX",
-  "event": "payment.captured",
-  "contains": ["payment"],
+  "account_id": "acc_E7OQJcEANmBHTC",
+  "event": "refund.processed",
+  "contains": ["refund", "payment"],
   "payload": {
-    "payment": {
+    "refund": {
       "entity": {
-        "id": "pay_XXXXXXXXXXXX",
-        "amount": 5000,
+        "id": "rfnd_FS8TWyPrCsa0OB",
+        "amount": 50000,
         "currency": "INR",
-        "status": "captured",
-        "order_id": "order_XXXXXXXXXXXX"
+        "payment_id": "pay_FPoJKWQQ8lK13n",
+        "status": "processed"
       }
-    }
+    },
+    "payment": { "entity": { "id": "pay_FPoJKWQQ8lK13n" } }
   },
-  "created_at": 1590597321
+  "created_at": 1597734071
 }
 ```
+
+Values from Razorpay's [`refund.processed` sample](https://razorpay.com/docs/webhooks/refunds/),
+with most entity fields left out.
 
 | Field | Description |
 |-------|-------------|
@@ -77,4 +86,4 @@ means ₹50.00).
 ## Full Event Reference
 
 For the complete list of events and per-event payloads, see
-[Razorpay's webhook documentation](https://razorpay.com/docs/webhooks/).
+[Razorpay's All Webhook Events list](https://razorpay.com/docs/webhooks/all/).

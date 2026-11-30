@@ -62,7 +62,7 @@ API using the ids in the event.
 
 ## Full Event Type List
 
-Smile emits ~35 event types (UPPER_SNAKE_CASE). Subscribe to specific types or
+Smile documents 39 event types (UPPER_SNAKE_CASE). Subscribe to specific types or
 to **`ALL_EVENTS`** to receive everything.
 
 **Network / resources:** `USER_CREATED`, `TASK_STARTED`, `TASK_FINISHED`
@@ -84,9 +84,15 @@ to **`ALL_EVENTS`** to receive everything.
 
 **Signals:** `VERIFICATION_STARTED`, `VERIFICATION_COMPLETED`
 
+**Shield:** `SHIELD_SESSION_PROFILING_STARTED`, `SHIELD_SESSION_PROFILING_FINISHED`
+(status only: create or fetch an assessment through the Shield API for the result)
+
+**User sessions** (listed only in the Create Webhook API enum, with no description):
+`USER_SESSION_COMPLETED`, `USER_SESSION_RESET`
+
 ## Delivery Semantics
 
-- **At-least-once.** Smile expects a `2xx` response. A non-2xx (or timeout) is
+- **At-least-once.** Smile expects a `2xx` response. A response outside 200–299 is
   **retried up to 2 times**, a few dozen seconds apart. Always **dedupe on the
   event `id`** — the same event may arrive more than once.
 - Respond `2xx` quickly and do heavy work asynchronously so you do not trigger

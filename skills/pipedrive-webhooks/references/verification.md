@@ -26,7 +26,8 @@ Authorization: Basic base64(http_auth_user + ":" + http_auth_password)
 
 Your endpoint must:
 
-1. Be served over **HTTPS** (self-signed certificates are not supported).
+1. Be served over **HTTPS** (Pipedrive strongly recommends it and doesn't
+   support self-signed certificates).
 2. Decode the `Authorization` header and compare the credentials to the values
    you configured, using a **timing-safe** comparison.
 
@@ -92,8 +93,8 @@ const event = `${body.meta.action}.${body.meta.entity}`; // e.g. "change.person"
   `hmac.compare_digest`), not `===`/`==`, to avoid leaking the credentials.
 - **Passwords may contain `:`** — split on the *first* colon only (use
   `indexOf`/`partition`), never `split(':')`.
-- **HTTPS is required**; self-signed certificates are rejected. Use a tunnel for
-  local testing.
+- **Use HTTPS**; Pipedrive doesn't support self-signed certificates. Use a tunnel
+  for local testing.
 - **The event string is derived**, not delivered — build it from `meta.action` +
   `meta.entity`.
 - **Raw body is not needed** for authentication (there's no signature over it),
@@ -106,12 +107,13 @@ const event = `${body.meta.action}.${body.meta.entity}`; // e.g. "change.person"
 |---------|--------------|
 | Every delivery is 401 | `PIPEDRIVE_WEBHOOK_USER` / `PIPEDRIVE_WEBHOOK_PASSWORD` don't match `http_auth_user` / `http_auth_password` on the webhook |
 | 401 only for some passwords | Password contains `:` and you split on all colons — split on the first only |
-| Pipedrive never calls you | Endpoint is HTTP (not HTTPS) or uses a self-signed cert |
+| Pipedrive never calls you | The URL redirects, uses a self-signed cert, or the webhook's user can't see the object |
 | Webhook disappeared | No successful (`2XX`) delivery for 3 consecutive days → auto-deleted |
 | Deliveries pause for ~30 min | 10 first-attempt failures → temporary suspension |
 
 ## Reduce Duplicate Processing
 
 Pipedrive retries after **3s, 30s, and 150s** (up to 4 attempts), so the same
-event can arrive more than once. Deduplicate using `meta.correlation_id`. See
+event can arrive more than once. Deduplicate using `meta.id` (the event's ID),
+not `meta.correlation_id`, which one operation can share across events. See
 [webhook-handler-patterns → idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md).

@@ -13,65 +13,45 @@ The verification scheme in this skill therefore applies to **any** sender that
 delivers via Svix or Standard Webhooks — the headers and signature format are the
 same across senders.
 
-## The Event Envelope
+## Event Types and Payloads
 
 Svix transports whatever payload the upstream service defines. There is **no
-fixed Svix event catalog** — the sender owns the event names. The near-universal
-convention is a JSON envelope:
+Svix event catalog**, and Svix doesn't add the event type to the body: the
+sender names its events, shapes the payload and decides where the type goes.
+Svix's docs say most senders use a top-level key called `type`, `event_type`
+or `eventType`.
 
-```json
-{
-  "type": "invoice.paid",
-  "data": {
-    "id": "in_1a2b3c",
-    "...": "sender-defined fields"
-  }
-}
-```
-
-- `type` — the event name (e.g. `invoice.paid`, `user.created`). Dot-delimited by convention, but the sender decides.
-- `data` — the event-specific payload.
-
-Some senders wrap or extend this (extra top-level fields, `timestamp`, etc.), so
-read from `type`/`data` defensively and always keep a `default` branch for
-unknown event types.
-
-## Common Event Types (Illustrative)
-
-Because events are sender-defined, treat this table as an example of the
-convention, not an exhaustive list. Look up the real events in your sender's
-Svix App Portal or their documentation.
-
-| Event | Triggered When | Common Use Cases |
-|-------|----------------|------------------|
-| `invoice.paid` | An invoice is paid | Fulfilment, receipts, unlock access |
-| `user.created` | A new user/account is created | Provision resources, welcome email |
-| `user.updated` | A user record changes | Sync profile to your database |
-| `message.sent` | A message/notification is dispatched | Update delivery status, analytics |
+- Look up the event types in your sender's docs or the App Portal's Event Catalog.
+- Route on the key your sender uses, and keep a branch for unknown types that
+  still returns a `2xx`.
+- The App Portal's **Testing** tab sends example events so you can see the real shape.
 
 ## Svix Operational Webhooks
 
-Svix itself can send [Operational Webhooks](https://docs.svix.com/incoming-webhooks)
-about your webhook infrastructure, using this same signing scheme. These have
-concrete, Svix-defined names, for example:
+Svix itself sends [Operational Webhooks](https://docs.svix.com/incoming-webhooks)
+to Svix account holders, the senders, about their Svix environment. They don't
+reach a sender's customers. Their types are listed in the
+[Webhook section of Svix's API reference](https://api.svix.com/docs#tag/Webhook), for example:
 
 | Event | Triggered When |
 |-------|----------------|
-| `endpoint.disabled` | Svix auto-disables a failing endpoint |
+| `endpoint.disabled` | An endpoint is disabled after continuous failures, or through the API |
 | `endpoint.created` / `endpoint.updated` / `endpoint.deleted` | An endpoint changes |
-| `message.attempt.exhausted` | All delivery retries for a message failed |
-| `message.attempt.failing` | A message attempt is failing |
-| `message.attempt.recovered` | A previously failing endpoint recovered |
-| `background_task.finished` | A background task completed |
+| `message.attempt.exhausted` | All delivery attempts for a message have failed |
+| `message.attempt.failing` | A message has failed four times |
+| `message.attempt.recovered` | A message succeeds after an earlier failure notice |
+| `background_task.finished` | A background task finished |
 
 ## Delivery Expectations
 
-- Return a `2xx` (200–299) response within Svix's timeout (~15s) to acknowledge receipt.
-- Non-2xx responses (or timeouts) are retried with exponential backoff.
-- Use the `svix-id` header as an idempotency key — the same message may be delivered more than once.
+- Return a `2xx` (200–299) response within 30 seconds to acknowledge receipt. Any other status, `3xx` redirects included, is a failure.
+- Failures are retried with exponential backoff: immediately, then after 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours and 10 hours more.
+- After the last attempt the message is marked failed; an endpoint whose attempts all fail for 5 days is disabled. Recover failed messages from the App Portal.
+- Use the `svix-id` header as an idempotency key — Svix delivers at least once, and retries keep the same id.
+- Order is best effort: messages are delivered independently.
 
 ## Full Event Reference
 
-Events are defined by the upstream sender. For the receiving-side scheme and the
-list of Svix operational webhooks, see the
-[Svix receiving documentation](https://docs.svix.com/receiving/introduction).
+Events are defined by the upstream sender. For the receiving-side scheme, see the
+[Svix receiving documentation](https://docs.svix.com/receiving/introduction) and the
+[retry schedule](https://docs.svix.com/retries).

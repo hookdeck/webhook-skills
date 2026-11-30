@@ -20,7 +20,7 @@ const PORT = process.env.PORT || 3000;
  *
  *   200 -> genuine
  *   404 -> unknown, already validated, or expired
- *   401/403 -> your secret key is wrong, missing, or in the wrong mode
+ *   401/403 -> not documented; likely a wrong, missing or other-mode key
  *
  * Verification is therefore a NETWORK CALL, not a local computation. It is done
  * with global fetch (Node 18+) so tests can stub it; there is no official

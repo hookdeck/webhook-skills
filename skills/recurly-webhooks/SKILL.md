@@ -4,8 +4,8 @@ description: >
   Receive and verify Recurly webhooks. Use when setting up Recurly webhook
   handlers, verifying the recurly-signature header (HMAC-SHA256), securing the
   endpoint with HTTP Basic Auth, or handling subscription and billing events
-  like new_subscription_notification, updated_subscription_notification,
-  successful_payment_notification, and failed_payment_notification.
+  like subscription.created, subscription.canceled, payment.succeeded and
+  payment.failed (object_type + event_type in the JSON body).
 license: MIT
 metadata:
   author: hookdeck
@@ -20,7 +20,7 @@ metadata:
 - How do I receive Recurly webhooks?
 - How do I verify the Recurly `recurly-signature` header?
 - How do I secure a Recurly webhook endpoint with HTTP Basic Auth?
-- How do I handle `new_subscription_notification` or `successful_payment_notification`?
+- How do I handle `subscription.created` or `payment.succeeded` notifications?
 - Why is my Recurly webhook signature verification failing?
 
 ## How Recurly Secures Webhooks
@@ -34,17 +34,19 @@ Recurly webhooks are secured with up to three layers. Use all that apply:
    Recurly sends them in the `Authorization` header on every request.
 3. **IP allowlist.** Accept requests only from Recurly's published IP ranges.
 
-Prefer the **JSON** payload format so you get signature verification. The
-official Recurly SDK (`recurly`) is an API client and does **not** ship a webhook
-verification helper, so verify the signature manually with HMAC-SHA256.
+Prefer the **JSON** payload format so you get signature verification. Recurly's
+Ruby (`Recurly::Webhooks.verify_signature`) and Go (`recurly.VerifyWebhookSignature`)
+clients verify the header for you. For Node.js and Python, verify it manually with
+HMAC-SHA256 as shown below.
 
 ## Verification (core)
 
-The `recurly-signature` header is a Unix timestamp (ms) followed by one or more
-**hex** HMAC-SHA256 signatures, comma-separated:
+The `recurly-signature` header is a Unix timestamp (Recurly's docs say
+milliseconds) followed by one or more **hex** HMAC-SHA256 signatures,
+comma-separated. Recurly's documented example:
 
 ```
-recurly-signature: 1659641851000,a8c8524a0cdd99e3...,cafe677a2e6fa177...
+recurly-signature: 1659641851,a8c8524a0cdd99e36b55d9fdf6c8aed2c2315dfa1a36c4961f65986ee6cf6ae9,cafe677a2e6fa177d1a73cd9a18e47533de4b8923bbe17e2e1be290717ca29c1
 ```
 
 Signed message is `` `${timestamp}.${rawBody}` `` (the **raw**, unparsed body).
@@ -80,45 +82,56 @@ function verifyRecurlySignature(rawBody, header, secret) {
 
 ## Parsing the Notification
 
-Classic Recurly JSON webhooks use the **notification type as the single
-top-level key**, wrapping the related objects:
+A JSON notification is a small object. `object_type` and `event_type` together
+name the event, and the rest identifies the object (`uuid`, `account_code`,
+`invoice_number`, ...). Recurly's documented "New subscription" example:
 
 ```json
 {
-  "new_subscription_notification": {
-    "account": { "account_code": "1", "email": "verena@example.com" },
-    "subscription": { "uuid": "8435b96eb70e5640a0eaf82d0e0d6d", "state": "active" }
-  }
+  "id": "ra8foq26o2dt",
+  "object_type": "subscription",
+  "site_id": "qc326l1hl8k9",
+  "event_type": "created",
+  "event_time": "2022-07-26T22:01:56Z",
+  "uuid": "63ab531e1d5b1d47eaf1ef44eeb853c3"
 }
 ```
 
-Read the notification type from the top-level key, then dispatch:
+`event_type` alone is ambiguous (`created` exists for accounts, subscriptions,
+invoices, items and more), so dispatch on the pair:
 
 ```javascript
 const notification = JSON.parse(rawBody);
-const type = Object.keys(notification)[0];      // e.g. "new_subscription_notification"
-const data = notification[type];                 // { account, subscription | transaction, ... }
+const eventKey = `${notification.object_type}.${notification.event_type}`; // "subscription.created"
 ```
 
-> **Confirm state via the API before acting.** Webhooks can arrive out of order.
-> For critical flows, fetch the referenced object with the `recurly` SDK to
-> confirm its current state (e.g. `client.getSubscription('uuid-' + data.subscription.uuid)`).
+Deduplicate on the `recurly-notification-id` request header, which stays the
+same across retries. Don't use the body's `id`: Recurly's examples print the same
+`id` on different events for one subscription.
 
-## Common Notification Types
+> **Confirm state via the API before acting.** Payloads are thin and webhooks can
+> arrive out of order. Fetch the referenced object with the `recurly` client to
+> read its current state (e.g. `client.getSubscription('uuid-' + notification.uuid)`).
 
-| Notification | Triggered When |
-|--------------|----------------|
-| `new_subscription_notification` | A subscription is created |
-| `updated_subscription_notification` | A subscription is upgraded, downgraded, or changed |
-| `canceled_subscription_notification` | A subscription is canceled |
-| `expired_subscription_notification` | A subscription expires |
-| `renewed_subscription_notification` | A subscription renews for a new term |
-| `successful_payment_notification` | A payment succeeds |
-| `failed_payment_notification` | A payment is declined |
-| `new_account_notification` | A new account is created |
+XML endpoints send a different, unsigned format named by its root element
+(`<new_subscription_notification>`). This skill covers JSON only.
+
+## Common Notifications
+
+| `object_type.event_type` | Triggered When |
+|--------------------------|----------------|
+| `subscription.created` | A subscription is created |
+| `subscription.updated` | A plan, quantity or renewal date change takes effect |
+| `subscription.canceled` | A subscription is set not to renew |
+| `subscription.expired` | A subscription ends |
+| `subscription.renewed` | A subscription enters a new term |
+| `payment.succeeded` | A payment succeeds |
+| `payment.failed` | A payment is declined |
+| `charge_invoice.paid` | A charge invoice is paid (sites with Credit Invoices) |
+| `account.created` | An account is opened |
 
 > **For the full list**, see [references/overview.md](references/overview.md) and
-> [Recurly's Webhooks reference](https://docs.recurly.com/recurly-subscriptions/docs/overview-webhooks).
+> [Recurly's Notifications reference](https://docs.recurly.com/recurly-subscriptions/docs/account-notifications).
 
 ## Environment Variables
 
@@ -138,7 +151,7 @@ npx hookdeck-cli listen 3000 recurly --path /webhooks/recurly
 
 ## Reference Materials
 
-- [references/overview.md](references/overview.md) - What Recurly webhooks are, notification types, payload structure
+- [references/overview.md](references/overview.md) - What Recurly webhooks are, payload structure, notification types, delivery
 - [references/setup.md](references/setup.md) - Configure endpoints, get the secret key, Basic Auth, IP allowlist
 - [references/verification.md](references/verification.md) - Signature verification details and gotchas
 

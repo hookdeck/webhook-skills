@@ -47,7 +47,7 @@ def test_health_check():
 
 
 def test_valid_webhook():
-    payload = json.dumps({"type": "invoice.paid", "data": {"id": "in_123"}})
+    payload = json.dumps({"type": "ping", "data": {"id": "in_123"}})
     timestamp = str(int(time.time()))
     msg_id = "msg_" + secrets.token_hex(16)
     signature = generate_svix_signature(payload, TEST_SECRET, timestamp, msg_id)
@@ -57,12 +57,12 @@ def test_valid_webhook():
     )
 
     assert response.status_code == 200
-    assert response.json() == {"success": True, "type": "invoice.paid"}
+    assert response.json() == {"success": True, "type": "ping"}
 
 
 def test_webhook_header_aliases():
     """Standard Webhooks senders may use webhook-* header names."""
-    payload = json.dumps({"type": "user.created", "data": {"id": "user_123"}})
+    payload = json.dumps({"type": "ping", "data": {"id": "user_123"}})
     timestamp = str(int(time.time()))
     msg_id = "msg_" + secrets.token_hex(16)
     signature = generate_svix_signature(payload, TEST_SECRET, timestamp, msg_id)
@@ -79,12 +79,12 @@ def test_webhook_header_aliases():
     )
 
     assert response.status_code == 200
-    assert response.json()["type"] == "user.created"
+    assert response.json()["type"] == "ping"
 
 
 def test_multiple_signatures():
     """Secret rotation: accept the message if any signature matches."""
-    payload = json.dumps({"type": "user.updated", "data": {"id": "user_123"}})
+    payload = json.dumps({"type": "ping", "data": {"id": "user_123"}})
     timestamp = str(int(time.time()))
     msg_id = "msg_" + secrets.token_hex(16)
     valid = generate_svix_signature(payload, TEST_SECRET, timestamp, msg_id)
@@ -100,7 +100,7 @@ def test_multiple_signatures():
 
 
 def test_missing_headers():
-    payload = json.dumps({"type": "user.created", "data": {"id": "user_123"}})
+    payload = json.dumps({"type": "ping", "data": {"id": "user_123"}})
 
     response = client.post(
         "/webhooks/svix", content=payload, headers={"content-type": "application/json"}
@@ -111,7 +111,7 @@ def test_missing_headers():
 
 
 def test_invalid_signature():
-    payload = json.dumps({"type": "user.created", "data": {"id": "user_123"}})
+    payload = json.dumps({"type": "ping", "data": {"id": "user_123"}})
     timestamp = str(int(time.time()))
     msg_id = "msg_" + secrets.token_hex(16)
 
@@ -126,7 +126,7 @@ def test_invalid_signature():
 
 
 def test_old_timestamp():
-    payload = json.dumps({"type": "user.created", "data": {"id": "user_123"}})
+    payload = json.dumps({"type": "ping", "data": {"id": "user_123"}})
     old_timestamp = str(int(time.time()) - 600)  # 10 minutes ago
     msg_id = "msg_" + secrets.token_hex(16)
     signature = generate_svix_signature(payload, TEST_SECRET, old_timestamp, msg_id)
@@ -141,11 +141,11 @@ def test_old_timestamp():
     assert response.json()["detail"] == "Timestamp too old"
 
 
-@pytest.mark.parametrize(
-    "event_type", ["invoice.paid", "user.created", "user.updated", "message.sent"]
-)
-def test_common_event_types(event_type):
-    payload = json.dumps({"type": event_type, "data": {"id": "resource_123"}})
+# Svix leaves the event type key to the sender; these are the three its docs name.
+@pytest.mark.parametrize("key", ["type", "event_type", "eventType"])
+def test_event_type_keys(key):
+    event_type = "ping"
+    payload = json.dumps({key: event_type, "data": {"success": True}})
     timestamp = str(int(time.time()))
     msg_id = "msg_" + secrets.token_hex(16)
     signature = generate_svix_signature(payload, TEST_SECRET, timestamp, msg_id)

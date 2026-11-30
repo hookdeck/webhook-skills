@@ -20,13 +20,14 @@ HMAC-SHA256(raw_request_body, app_secret)
 - **Message:** the **raw, unparsed request body** bytes.
 - **Header:** the digest is sent in `X-Shopline-Hmac-Sha256`.
 
-### Encoding: base64 (with hex fallback)
+### Encoding: hex (base64 accepted as a fallback)
 
-SHOPLINE's documentation shows the header value as a **base64** digest
-(Shopify-style), but a stray code sample in the docs shows a **hex** digest.
-Rather than guess, compute the digest once and **timing-safe compare against
-both the base64 and hex encodings** — the correct one matches, the other never
-will.
+SHOPLINE's [signatures page](https://developer.shopline.com/docs/apps/api-instructions-for-use/generate-and-verify-signatures)
+verifies webhooks with a Go sample that **hex-encodes** the digest, and a live
+`products/create` delivery carried 64 lowercase hex characters that matched.
+The overview's example header, though, shows a **base64** value. The code below
+computes the digest once and **timing-safe compares against both encodings**:
+the correct one matches, the other never will.
 
 **Confirm which encoding your real deliveries use.** Log the raw
 `X-Shopline-Hmac-Sha256` value from one live delivery: a 44-character string
@@ -112,9 +113,9 @@ most frameworks lowercase them — read `x-shopline-hmac-sha256`.
 
 ### 3. Encoding assumptions
 
-Do not hardcode only base64 or only hex. Accept **either** encoding (base64
-documented, hex seen in a sample) so you are robust to whichever SHOPLINE sends,
-then confirm which one your real deliveries actually carry.
+Expect hex, which is what the signatures page's code and real deliveries use.
+Accepting base64 as well costs nothing and covers the overview's example
+header, which shows base64.
 
 ### 4. Timing-safe comparison
 
@@ -143,10 +144,11 @@ console.log('received       :', hmacHeader);
 - **Both expected values differ from received** → wrong secret (confirm you are
   using the **app secret**, not an API key/token) or the body was mutated before
   hashing.
-- **Received looks like the base64 but comparison fails** → you are hashing
+- **Received matches neither encoding's length (64 hex or 44 base64 characters)** → it isn't SHOPLINE's signature header.
+- **Received is the right length but comparison fails** → you are hashing
   parsed/re-serialized JSON instead of the raw body.
 
 ## Full Documentation
 
-- [Generate and verify signatures](https://developer.shopline.com/docs/apps/api-instructions-for-use/generate-and-verify-signatures/)
-- [SHOPLINE Webhooks overview](https://developer.shopline.com/docs/apps/api-instructions-for-use/webhooks/overview/)
+- [Generate and verify signatures](https://developer.shopline.com/docs/apps/api-instructions-for-use/generate-and-verify-signatures)
+- [SHOPLINE Webhooks overview](https://developer.shopline.com/docs/apps/api-instructions-for-use/webhooks/overview)

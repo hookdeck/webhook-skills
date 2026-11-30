@@ -20,9 +20,9 @@ const orderPaidFixture = fs.readFileSync(
  * Generate valid Standard Webhooks headers for a payload, exactly as Polar signs.
  *
  * Signed content: `${webhookId}.${timestamp}.${payload}`
- * Signature: base64(HMAC-SHA256(key, signedContent)), where key is the raw UTF-8
- * bytes of the dashboard secret. (The SDK base64-encodes the secret before signing,
- * and the verifier base64-decodes it back, so the effective key is the raw secret.)
+ * Signature: base64(HMAC-SHA256(key, signedContent)). Here the key is the raw UTF-8
+ * bytes of the secret, as in Polar's original scheme for secrets generated before
+ * 8 September 2026. The Standard Webhooks case is tested separately below.
  * The header value is `v1,<signature>`.
  */
 function generatePolarHeaders(payload, secret, { id = 'msg_test_123', timestamp } = {}) {
@@ -90,6 +90,36 @@ describe('Polar Webhook Endpoint', () => {
 
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ received: true });
+    });
+
+    it('should return 200 for an event signed with a Standard Webhooks whsec_ secret', async () => {
+      // Secrets generated on or after 8 September 2026 sign with Standard Webhooks:
+      // the HMAC key is the base64-decoded part after `whsec_`.
+      const standardSecret = `whsec_${Buffer.from('polar-standard-webhooks-test-key').toString('base64')}`;
+      const key = Buffer.from(standardSecret.slice('whsec_'.length), 'base64');
+      const id = 'msg_test_456';
+      const ts = Math.floor(Date.now() / 1000).toString();
+      const signature = crypto
+        .createHmac('sha256', key)
+        .update(`${id}.${ts}.${orderPaidFixture}`)
+        .digest('base64');
+
+      process.env.POLAR_WEBHOOK_SECRET = standardSecret;
+      try {
+        const response = await request(app)
+          .post('/webhooks/polar')
+          .set('Content-Type', 'application/json')
+          .set({
+            'webhook-id': id,
+            'webhook-timestamp': ts,
+            'webhook-signature': `v1,${signature}`,
+          })
+          .send(orderPaidFixture);
+
+        expect(response.status).toBe(200);
+      } finally {
+        process.env.POLAR_WEBHOOK_SECRET = webhookSecret;
+      }
     });
 
     it('should reject an old timestamp (replay protection)', async () => {

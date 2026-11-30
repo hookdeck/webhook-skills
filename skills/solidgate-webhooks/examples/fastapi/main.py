@@ -66,31 +66,31 @@ async def solidgate_webhook(request: Request):
 
     if event_type == "card_gate.order.updated":
         print(f"Card order updated: {order.get('order_id')} {order.get('status')}")
-        # TODO: fulfil order, reconcile payment, send receipt
+        # Your code: fulfil order, reconcile payment, send receipt
 
     elif event_type == "card_gate.chargeback.received":
         print(f"Chargeback received: {order.get('order_id')}")
-        # TODO: revoke access, update accounting, open dispute workflow
+        # Your code: revoke access, update accounting, open dispute workflow
 
     elif event_type == "card_gate.fraud_alert.received":
         print(f"Fraud alert received: {order.get('order_id')}")
-        # TODO: flag customer, pre-empt chargeback
+        # Your code: flag customer, pre-empt chargeback
 
     elif event_type == "card_gate.prevention_alert.received":
         print(f"Prevention alert received: {order.get('order_id')}")
-        # TODO: auto-refund to avoid a chargeback
+        # Your code: auto-refund to avoid a chargeback
 
     elif event_type == "subscription.updated.v2":
         print(f"Subscription updated: {subscription.get('id')} {subscription.get('status')}")
-        # TODO: grant/revoke entitlements, run dunning
+        # Your code: grant/revoke entitlements, run dunning
 
     elif event_type == "alt_gate.order.updated":
         print(f"APM order updated: {order.get('order_id')} {order.get('status')}")
-        # TODO: fulfil APM order, reconcile
+        # Your code: fulfil APM order, reconcile
 
     elif event_type == "alt_gate.paypal_dispute.received":
         print(f"PayPal dispute received: {order.get('order_id')}")
-        # TODO: handle PayPal dispute
+        # Your code: handle PayPal dispute
 
     else:
         print(f"Unhandled event type: {event_type}")

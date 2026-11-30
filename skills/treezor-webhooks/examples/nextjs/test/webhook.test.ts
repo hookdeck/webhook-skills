@@ -93,19 +93,19 @@ describe('POST /webhooks/treezor', () => {
     expect(await res.json()).toEqual({ error: 'Invalid JSON' });
   });
 
-  it('returns 400 for a missing signature', async () => {
+  it('returns 500 for a missing signature', async () => {
     const event = JSON.parse(buildEvent('payin.create', { id: 123 }));
     delete event.object_payload_signature;
     const res = await post(JSON.stringify(event));
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: 'Invalid signature' });
   });
 
-  it('returns 400 for an invalid signature', async () => {
+  it('returns 500 for an invalid signature', async () => {
     const event = JSON.parse(buildEvent('payin.create', { id: 123 }));
     event.object_payload_signature = 'invalid';
     const res = await post(JSON.stringify(event));
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(500);
   });
 
   it('returns 200 for a valid signature', async () => {
@@ -123,7 +123,7 @@ describe('POST /webhooks/treezor', () => {
       'transfer.create',
       'transaction.create',
       'cardtransaction.create',
-      'card.create',
+      'card.createvirtual',
       'card.update',
       'wallet.create',
       'user.create',

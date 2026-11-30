@@ -110,8 +110,8 @@ PERSONA_WEBHOOK_SECRET=wbhsec_your_webhook_secret_here
 npx hookdeck-cli listen 3000 persona --path /webhooks/persona
 ```
 
-Then create a test inquiry in the Persona Dashboard, or use **Webhooks → Recent
-events → Resend** to redeliver a past event (events are retained for 30 days).
+Then create a test inquiry in the Persona Dashboard. A webhook event that has used up
+its retries can still be retried by hand from the Dashboard (events are retained for 30 days).
 
 ## Reference Materials
 

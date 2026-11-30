@@ -64,17 +64,17 @@ async def receive_event(request: Request):
 
     if key == "activity:create":
         print(f"Activity created: {object_id} (athlete {owner_id})")
-        # TODO: fetch the activity from the Strava REST API using object_id.
+        # Your code: fetch the activity from the Strava REST API using object_id.
     elif key == "activity:update":
         print(f"Activity updated: {object_id} {updates}")
-        # TODO: re-sync cached activity metadata (title/type/private).
+        # Your code: re-sync cached activity metadata (title/type/private).
     elif key == "activity:delete":
         print(f"Activity deleted: {object_id}")
-        # TODO: remove the activity from your store.
+        # Your code: remove the activity from your store.
     elif key == "athlete:update":
         if updates.get("authorized") == "false":
             print(f"Athlete {owner_id} deauthorized the app")
-            # TODO: revoke tokens and stop syncing this athlete.
+            # Your code: revoke tokens and stop syncing this athlete.
         else:
             print(f"Athlete {owner_id} updated {updates}")
     else:

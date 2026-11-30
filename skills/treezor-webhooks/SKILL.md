@@ -90,8 +90,10 @@ def verify(object_payload, received_signature: str, secret: str) -> bool:
 > `object_payload`** (re-fetch from Treezor's API for money-moving or KYC-gated
 > decisions). See [references/verification.md](references/verification.md).
 
-> **Response codes**: Return **200** on success. Return a **5xx** to trigger a retry
-> (Treezor retries every minute, up to 30 attempts). Deliveries are chronological but
+> **Response codes**: Return **200** on success, within **150ms**. Treezor resends
+> the webhook every minute (up to 30 attempts) when you answer with a status above 499
+> or take longer than 150ms, so queue the work and acknowledge first. Treezor asks for
+> a **5xx** when the signature doesn't match. Deliveries are chronological but
 > **not order-guaranteed** and may be **duplicated** — dedupe on `webhook_id`.
 
 > **For complete handlers with route wiring, event dispatch, and tests**, see:
@@ -112,7 +114,7 @@ Event names follow an `object.action` pattern, carried in the `webhook` body fie
 | `transfer.create` | A wallet-to-wallet transfer is created |
 | `transaction.create` | A ledger transaction is recorded |
 | `cardtransaction.create` | A card authorization/settlement occurs |
-| `card.create` | A card is issued |
+| `card.createvirtual` | A virtual card is created |
 | `card.update` | A card's status/limits change |
 | `wallet.create` | A wallet is opened |
 | `user.create` | A user is created |
@@ -136,8 +138,9 @@ Webhooks are managed on a **different host** from the main API:
 - Sandbox: `https://webhook.sandbox.treezor.co`
 
 Subscribe with `POST /settings/hooks`, then manage which events it receives via
-`/settings/hooks/{uuid}/events`. New subscriptions start **PENDING** and may require
-Treezor to activate them. See [references/setup.md](references/setup.md).
+`/settings/hooks/{uuid}/events`. With no event list, a subscription receives every
+event. New subscriptions start **PENDING** with a temporary `uuid` that changes once
+the subscription is validated, and subscribing may need an action from Treezor. See [references/setup.md](references/setup.md).
 
 ## Local Development
 
@@ -168,7 +171,7 @@ We recommend installing the [webhook-handler-patterns](https://github.com/hookde
 - [Handler sequence](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/handler-sequence.md) — Verify first, parse second, handle idempotently third
 - [Idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md) — Dedupe on `webhook_id` (Treezor may deliver duplicates)
 - [Error handling](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/error-handling.md) — Return codes, logging, dead letter queues
-- [Retry logic](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/retry-logic.md) — Treezor retries every minute, up to 30 attempts
+- [Retry logic](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/retry-logic.md) — Treezor retries every minute, up to 30 attempts, on a status above 499 or a response slower than 150ms
 
 ## Related Skills
 

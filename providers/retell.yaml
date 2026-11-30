@@ -8,9 +8,11 @@ notes: >
   with the webhook badge) as the secret — NOT Standard Webhooks/Svix. Signature
   is in the X-Retell-Signature header, formatted "v={unix_ms_timestamp},d={hex_digest}";
   the digest is HMAC-SHA256 over raw_body + timestamp. Verify against the RAW body.
-  Python SDK exposes client.verify(body, api_key, signature) with a ~5 min timestamp
-  window; the Node SDK has no verify helper, so Node verifies manually. Retries up to
-  3 times if no 2xx within 10s — dedupe on event + call_id. Optional IP allowlist: 100.20.5.228.
+  Python SDK exposes client.verify(body, api_key, signature) and the Node SDK (6.x)
+  an async Retell.verify(body, api_key, signature), both with a 5 min timestamp
+  window; the Node examples verify manually with the same algorithm. Retries up to
+  3 times if no 2xx within 10s — dedupe lifecycle events on event + call_id (transfer
+  events and transcript_updated repeat per call). Optional IP allowlist: 100.20.5.228.
 testScenario:
   events:
     - call_started

@@ -64,8 +64,9 @@ def verify_tally_webhook(raw_body: bytes, signature_header: str, signing_secret:
 ```
 
 > **Important**: Tally webhooks are free on all plans. Your endpoint must return a 2XX status
-> within a **10-second** timeout. Failed deliveries retry after 5m → 30m → 1h → 6h → 1d.
-> Do slow work asynchronously.
+> within a **10-second** timeout. Failed deliveries retry 5 times (after 5m, 30m, 1h, 6h, then 1d),
+> then the event is dropped and the form owner is emailed; retry it with
+> `POST /webhooks/{webhookId}/events/{eventId}`. Do slow work asynchronously.
 
 > **For complete handlers with route wiring, event dispatch, unsigned-request handling, and tests**, see:
 > - [examples/express/](examples/express/)
@@ -82,19 +83,33 @@ Tally has a single webhook event type:
 
 ## Event Payload Structure
 
+Trimmed from the example event on [Tally's webhooks page](https://tally.so/help/webhooks):
+
 ```json
 {
-  "eventId": "uuid",
+  "eventId": "a4cb511e-d513-4fa5-baee-b815d718dfd1",
   "eventType": "FORM_RESPONSE",
-  "createdAt": "2024-01-01T00:00:00.000Z",
+  "createdAt": "2023-06-28T15:00:21.889Z",
   "data": {
-    "responseId": "...",
-    "submissionId": "...",
-    "respondentId": "...",
-    "formId": "...",
-    "formName": "Contact form",
+    "responseId": "2wgx4n",
+    "submissionId": "2wgx4n",
+    "respondentId": "dwQKYm",
+    "formId": "VwbNEw",
+    "formName": "Webhook payload",
+    "createdAt": "2023-06-28T15:00:21.000Z",
     "fields": [
-      { "key": "question_xxx", "label": "Email", "type": "INPUT_EMAIL", "value": "user@example.com" }
+      {
+        "key": "question_3EKz4n",
+        "label": "Text",
+        "type": "INPUT_TEXT",
+        "value": "Hello"
+      },
+      {
+        "key": "question_w4Q4Xn",
+        "label": "Email",
+        "type": "INPUT_EMAIL",
+        "value": "alice@example.com"
+      }
     ]
   }
 }

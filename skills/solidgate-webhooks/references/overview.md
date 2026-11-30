@@ -20,8 +20,8 @@ The event type is delivered in the `solidgate-event-type` HTTP header.
 | `card_gate.order.updated` | A card payment order changes status (approved, declined, refunded, settled) | Fulfil orders, reconcile payments, trigger receipts |
 | `card_gate.chargeback.received` | A chargeback is opened on a card order | Revoke access, update accounting, open a dispute workflow |
 | `card_gate.fraud_alert.received` | A fraud alert (TC40/SAFE) is received | Flag risky customers, pre-empt chargebacks |
-| `card_gate.prevention_alert.received` | A prevention alert (RDR/Ethoca) is received | Auto-refund to avoid a chargeback |
-| `subscription.updated.v2` | A subscription changes state (active, cancelled, past due, redemption) | Grant/revoke entitlements, dunning |
+| `card_gate.prevention_alert.received` | A prevention alert (RDR/Ethoca) is received for a card or PayPal order | Auto-refund to avoid a chargeback |
+| `subscription.updated.v2` | A Billing 1.0 subscription is created or changes state; `callback_type` says what happened (`active`, `renew`, `redemption`, `cancel` and others) | Grant/revoke entitlements, dunning |
 | `alt_gate.order.updated` | An alternative payment method (APM) order changes status | Fulfil APM orders, reconcile |
 | `alt_gate.paypal_dispute.received` | A PayPal dispute is opened | Handle PayPal disputes |
 

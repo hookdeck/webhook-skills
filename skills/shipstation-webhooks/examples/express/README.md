@@ -2,7 +2,7 @@
 
 Minimal example of receiving ShipStation V1 webhooks with Express.
 
-ShipStation V1 sends **thin payloads** (`resource_url` + `resource_type`) and has **no signature**.
+ShipStation V1 sends **thin payloads** (`resource_url` + `resource_type`) and its docs describe **no signature**.
 This example (1) validates an unguessable secret token from the `?token=` query string (timing-safe)
 and (2) fetches `resource_url` with HTTP Basic auth to get the real data.
 

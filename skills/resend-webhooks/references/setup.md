@@ -15,9 +15,9 @@ The webhook signing secret is used to verify that webhook requests actually come
 2. Click **Add Webhook**
 3. Enter your endpoint URL (e.g., `https://your-app.com/webhooks/resend`)
 4. Select the events you want to receive
-5. Click **Add**
+5. Save the webhook
 6. Click on your new webhook to view details
-7. Copy the **Signing Secret** (`whsec_...`)
+7. Copy the **Signing Secret** (`whsec_...`) from its details page. Creating, retrieving or listing webhooks through the API also returns it.
 
 ## Select Events to Receive
 
@@ -93,12 +93,11 @@ ngrok http 3000
 
 ## Test Webhooks
 
-Resend allows you to test webhook delivery from the dashboard:
+Resend's docs have no button that sends a sample event. Trigger a real one instead: send an email, create a contact or add a domain.
 
-1. Go to your webhook in the Dashboard
-2. Click **Send Test**
-3. Select an event type
-4. Click **Send**
+- Send to Resend's test addresses (`delivered@resend.dev`, `bounced@resend.dev`, `complained@resend.dev`, `suppressed@resend.dev`) to produce each outcome without hurting your domain's reputation. Test emails count against your sending quota.
+- `resend webhooks listen --url <public-url> --forward-to <local-url>` registers a temporary webhook, streams events and forwards them with the original Svix headers.
+- Replay any delivered message from the webhook's page in the dashboard, or with the Replay Event API.
 
 ## Environment Variables
 

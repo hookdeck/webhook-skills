@@ -33,7 +33,7 @@ def verify_token_webhook(
         token-signature: Ed25519 signature of the raw body, base64url encoded
         token-event:     the event type (e.g. PAYMENT_STATUS_CHANGED)
 
-    Verify with your member's Ed25519 PUBLIC key (base64url, no padding) from the
+    Verify with the Token.io Ed25519 PUBLIC key (base64url, no padding) from the
     Token Dashboard -> Settings -> Member Information.
     """
     if not signature_header or not public_key_b64url:
@@ -66,7 +66,7 @@ async def tokenio_webhook(
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid JSON")
 
-    # The event type is in the `token-event` header, not the body.
+    # The event type is always in the `token-event` header; only some bodies repeat it.
     print(f"Received Token.io event: {token_event}")
 
     if token_event == "PAYMENT_STATUS_CHANGED":
@@ -79,27 +79,27 @@ async def tokenio_webhook(
             f"(bank: {payment.get('bankPaymentStatus')})"
         )
         if status == "INITIATION_PROCESSING":
-            pass  # TODO: mark payment as processing
+            pass  # Your code: mark payment as processing
         elif status == "INITIATION_COMPLETED":
-            pass  # TODO: mark payment accepted by the bank
+            pass  # Your code: mark payment accepted by the bank
         elif status == "INITIATION_REJECTED":
-            pass  # TODO: mark payment rejected, notify the customer
-        elif status == "SUCCESS":
-            pass  # TODO: funds confirmed — fulfil the order
+            pass  # Your code: mark payment rejected, notify the customer
+        elif status == "SETTLEMENT_COMPLETED":
+            pass  # Your code: funds matched in your Token.io settlement account
         else:
             print(f"Unhandled payment status: {status}")
     elif token_event == "TRANSFER_STATUS_CHANGED":
-        pass  # TODO: Payments v1 transfer status change
+        pass  # Your code: Payments v1 transfer status change
     elif token_event == "REFUND_STATUS_CHANGED":
-        pass  # TODO: reconcile refund status
+        pass  # Your code: reconcile refund status
     elif token_event == "VRP_STATUS_CHANGED":
-        pass  # TODO: Variable Recurring Payment status change
+        pass  # Your code: Variable Recurring Payment status change
     elif token_event == "VRP_CONSENT_STATUS_CHANGED":
-        pass  # TODO: VRP consent / mandate lifecycle
+        pass  # Your code: VRP consent / mandate lifecycle
     elif token_event == "VIRTUAL_ACCOUNT_CREDIT_RECEIVED":
-        pass  # TODO: reconcile inbound funds on a virtual account
+        pass  # Your code: reconcile inbound funds on a virtual account
     elif token_event == "PAYOUT_STATUS_CHANGED":
-        pass  # TODO: settlement / payout tracking
+        pass  # Your code: settlement / payout tracking
     else:
         print(f"Unhandled event: {token_event}")
 

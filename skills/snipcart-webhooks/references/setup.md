@@ -11,11 +11,11 @@ Snipcart webhooks are not signed. Authenticity is proved by calling Snipcart's
 API with your **secret API key**, so the key is a hard requirement for a secure
 receiver.
 
-1. In the Snipcart merchant dashboard, open your account's credentials / API
-   keys page ("create a secret API key from your merchant dashboard" — the
-   docs don't spell out the menu path; the public key lives at
-   `app.snipcart.com/dashboard/account/credentials`)
-2. Create or copy a **SECRET** API key (not the public key used in the front-end snippet)
+1. In the Snipcart merchant dashboard, go to **Account → API Keys** (the path
+   Snipcart's [MCP server installation page](https://docs.snipcart.com/v3/mcp-server/installation)
+   gives for the same secret key)
+2. Create or copy a **SECRET** API key (not the public key used in the front-end
+   snippet). Secret keys start with `ST_` in Test mode and `SL_` in Live mode
 3. Store it server-side only:
 
 ```bash

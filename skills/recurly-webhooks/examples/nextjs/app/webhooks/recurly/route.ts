@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
   // sent, so never parse before verifying.
   const rawBody = await request.text();
 
-  // 1. Optional HTTP Basic Auth (defense in depth; required to secure XML endpoints)
+  // 1. Optional HTTP Basic Auth (defense in depth; the only check XML endpoints have)
   if (
     !verifyBasicAuth(
       request.headers.get('authorization'),
@@ -31,8 +31,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
   }
 
-  // 3. Parse AFTER verification. Classic JSON notifications use the notification
-  //    type as the single top-level key, wrapping the related objects.
+  // 3. Parse AFTER verification. A JSON notification is a small object that
+  //    names the event with `object_type` and `event_type`, plus the object's
+  //    identifier (`uuid` for subscriptions and payments).
   let notification: Record<string, any>;
   try {
     notification = JSON.parse(rawBody);
@@ -40,48 +41,49 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
-  const notificationType = Object.keys(notification)[0];
-  const data = notification[notificationType] || {};
+  // The same across retries: use it to skip notifications you've already handled.
+  const notificationId = request.headers.get('recurly-notification-id');
+  const eventKey = `${notification.object_type}.${notification.event_type}`;
 
-  // 4. Dispatch on the notification type
-  switch (notificationType) {
-    case 'new_subscription_notification':
-      console.log('New subscription:', data.subscription?.uuid);
-      // TODO: provision access, send welcome email, etc.
+  // 4. Dispatch on object_type + event_type
+  switch (eventKey) {
+    case 'subscription.created':
+      console.log('New subscription:', notification.uuid, notificationId);
+      // Your code: provision access, send a welcome email, etc.
       break;
 
-    case 'updated_subscription_notification':
-      console.log('Subscription updated:', data.subscription?.uuid);
-      // TODO: adjust entitlements for the new plan/quantity, etc.
+    case 'subscription.updated':
+      console.log('Subscription updated:', notification.uuid);
+      // Your code: adjust entitlements for the new plan or quantity.
       break;
 
-    case 'canceled_subscription_notification':
-      console.log('Subscription canceled:', data.subscription?.uuid);
-      // TODO: schedule access removal at term end, send retention email, etc.
+    case 'subscription.canceled':
+      console.log('Subscription canceled:', notification.uuid);
+      // Your code: schedule access removal at term end.
       break;
 
-    case 'expired_subscription_notification':
-      console.log('Subscription expired:', data.subscription?.uuid);
-      // TODO: revoke access, etc.
+    case 'subscription.expired':
+      console.log('Subscription expired:', notification.uuid);
+      // Your code: revoke access.
       break;
 
-    case 'renewed_subscription_notification':
-      console.log('Subscription renewed:', data.subscription?.uuid);
-      // TODO: extend access for the new term, etc.
+    case 'subscription.renewed':
+      console.log('Subscription renewed:', notification.uuid);
+      // Your code: extend access for the new term.
       break;
 
-    case 'successful_payment_notification':
-      console.log('Payment succeeded:', data.transaction?.uuid);
-      // TODO: record payment, send receipt, etc.
+    case 'payment.succeeded':
+      console.log('Payment succeeded:', notification.uuid);
+      // Your code: record the payment, send a receipt.
       break;
 
-    case 'failed_payment_notification':
-      console.log('Payment failed:', data.transaction?.uuid);
-      // TODO: notify customer, trigger dunning, etc.
+    case 'payment.failed':
+      console.log('Payment failed:', notification.uuid);
+      // Your code: notify the customer.
       break;
 
     default:
-      console.log(`Unhandled notification type: ${notificationType}`);
+      console.log(`Unhandled notification: ${eventKey}`);
   }
 
   // Optional: confirm state with the Recurly API before acting on it. Webhooks
@@ -89,7 +91,7 @@ export async function POST(request: NextRequest) {
   //
   //   import { Client } from 'recurly';
   //   const client = new Client(process.env.RECURLY_API_KEY!);
-  //   const sub = await client.getSubscription('uuid-' + data.subscription.uuid);
+  //   const sub = await client.getSubscription('uuid-' + notification.uuid);
 
   // Acknowledge receipt quickly; do heavy work asynchronously.
   return NextResponse.json({ received: true });
