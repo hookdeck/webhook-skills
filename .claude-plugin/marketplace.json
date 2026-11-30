@@ -12600,7 +12600,7 @@
     },
     {
       "name": "recurly-webhooks",
-      "description": "Authenticate Recurly webhooks (HTTP Basic Auth), parse XML notifications for subscription and payment events.",
+      "description": "Verify Recurly JSON webhooks (recurly-signature HMAC-SHA256) and route subscription and payment events on object_type and event_type.",
       "source": "./skills/recurly-webhooks",
       "strict": false,
       "skills": [
@@ -12792,7 +12792,7 @@
     },
     {
       "name": "replicate-webhooks",
-      "description": "Verify Replicate webhook signatures (Standard Webhooks/Svix), handle ML prediction lifecycle events.",
+      "description": "Verify Replicate webhook signatures (Standard Webhooks layout), handle ML prediction lifecycle events.",
       "source": "./skills/replicate-webhooks",
       "strict": false,
       "skills": [
@@ -15157,7 +15157,7 @@
     },
     {
       "name": "svix-webhooks",
-      "description": "Receive and verify Svix webhooks (the Standard Webhooks scheme used by many providers). Use when setting up a Svix webhook handler, debugging svix-id / svix-timestamp / svix-signature verification, handling secret rotation with multiple signatures, or parsing the {\"type\": \"...\", \"data\": {...}} envelope for events like invoice.paid, user.created, or message.sent.",
+      "description": "Receive and verify Svix webhooks (the Standard Webhooks scheme used by many providers). Use when setting up a Svix webhook handler, debugging svix-id / svix-timestamp / svix-signature verification, handling secret rotation with multiple signatures, or routing on the event type key the sender chooses (Svix defines no event types of its own).",
       "source": "./skills/svix-webhooks",
       "strict": false,
       "skills": [
@@ -15241,7 +15241,7 @@
     },
     {
       "name": "synctera-webhooks",
-      "description": "Receive and verify Synctera webhooks. Use when setting up Synctera webhook handlers, debugging Synctera-Signature verification, or handling banking events like ACCOUNT.UPDATED or TRANSACTIONS.POSTED.CREATED.",
+      "description": "Receive and verify Synctera webhooks. Use when setting up Synctera webhook handlers, debugging Synctera-Signature verification, or handling banking events like ACCOUNT.UPDATED or TRANSACTION.POSTED.CREATED.",
       "source": "./skills/synctera-webhooks",
       "strict": false,
       "skills": [
@@ -15857,7 +15857,7 @@
     },
     {
       "name": "tiktok-webhooks",
-      "description": "Receive and verify TikTok for Developers webhooks (Login Kit, Content Posting, Data Portability). Use when setting up TikTok webhook handlers, debugging TikTok-Signature verification, or handling events like authorization.removed, video.upload.failed, video.publish.completed, or portability.download.ready. Not for TikTok Shop — see tiktok-shop-webhooks.",
+      "description": "Receive and verify TikTok for Developers webhooks (Login Kit, Content Posting, Data Portability). Use when setting up TikTok webhook handlers, debugging TikTok-Signature verification, or handling events like authorization.removed, post.publish.complete, post.publish.failed, or portability.download.ready. Not for TikTok Shop — see tiktok-shop-webhooks.",
       "source": "./skills/tiktok-webhooks",
       "strict": false,
       "skills": [
@@ -15962,7 +15962,7 @@
     },
     {
       "name": "tokenio-webhooks",
-      "description": "Receive and verify Token.io webhooks. Use when setting up Token.io webhook handlers, debugging Ed25519 signature verification, subscribing to webhook config via PUT /webhook/config, or handling open banking / A2A payment events like PAYMENT_STATUS_CHANGED, REFUND_STATUS_CHANGED, VRP_STATUS_CHANGED, and VIRTUAL_ACCOUNT_CREDIT_RECEIVED. Note: Token.io does NOT use HMAC or Standard Webhooks — it signs the raw body with an ASYMMETRIC Ed25519 signature in the token-signature header, verified with your member's Ed25519 public key.",
+      "description": "Receive and verify Token.io webhooks. Use when setting up Token.io webhook handlers, debugging Ed25519 signature verification, subscribing to webhook config via PUT /webhook/config, or handling open banking / A2A payment events like PAYMENT_STATUS_CHANGED, REFUND_STATUS_CHANGED, VRP_STATUS_CHANGED, and VIRTUAL_ACCOUNT_CREDIT_RECEIVED. Note: Token.io does NOT use HMAC or Standard Webhooks — it signs the raw body with an ASYMMETRIC Ed25519 signature in the token-signature header, verified with the Token.io Ed25519 public key.",
       "source": "./skills/tokenio-webhooks",
       "strict": false,
       "skills": [
@@ -16409,7 +16409,7 @@
     },
     {
       "name": "twitter-webhooks",
-      "description": "Receive and verify Twitter/X Account Activity API webhooks. Use when setting up X (Twitter) webhook handlers, debugging the x-twitter-webhooks-signature HMAC-SHA256 check, answering the CRC (Challenge-Response Check) crc_token request, or handling events like tweet_create_events, favorite_events, follow_events, and direct_message_events.",
+      "description": "Receive and verify X (Twitter) webhooks from the X Activity API and the Account Activity API. Use when setting up X webhook handlers, answering the CRC (Challenge-Response Check) crc_token request, debugging the X-Twitter-Webhooks-Signature-OAuth2 or X-Twitter-Webhooks-Signature HMAC-SHA256 check, or handling events like post.create, like.create, follow.follow, dm.received, tweet_create_events and direct_message_events.",
       "source": "./skills/twitter-webhooks",
       "strict": false,
       "skills": [
