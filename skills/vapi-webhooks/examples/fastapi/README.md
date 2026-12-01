@@ -1,20 +1,22 @@
 # Vapi Webhooks - FastAPI Example
 
-Receiving Vapi **Server URL** webhooks in FastAPI, authenticating with a shared
-secret, and returning the JSON body Vapi requires for its four request/response
+Receiving Vapi **Server URL** webhooks in FastAPI, verifying the HMAC
+signature, and returning the JSON body Vapi requires for its five request/response
 message types.
 
-> **Vapi has no fixed HMAC signature.** The recommended auth is a shared secret in
-> a header: `Authorization: Bearer <token>` or the legacy `X-Vapi-Secret: <token>`.
-> The handler reads whichever is present and compares it against
-> `VAPI_WEBHOOK_SECRET` with a timing-safe comparison (`hmac.compare_digest`). See
-> the skill's `references/verification.md` for the OAuth 2.0 and configurable-HMAC
-> options.
+> **Verification.** Vapi signs requests only when the server URL has an HMAC
+> credential. With Vapi's defaults, `x-signature` is a hex HMAC of
+> `{x-timestamp}.{raw body}` keyed with the credential's secret, and the handler
+> recomputes it over the raw body and compares in constant time. Set
+> `VAPI_HMAC_ALGORITHM`, `VAPI_PAYLOAD_FORMAT` or `VAPI_SIGNATURE_ENCODING` if you
+> changed them on the credential. Bearer Token and OAuth credentials are covered in
+> the skill's `references/verification.md`.
 
 ## Prerequisites
 
 - Python 3.9+
-- A Vapi account with a Server URL and an attached credential's shared secret
+- A Vapi account with a server URL that has an HMAC credential attached, and
+  that credential's secret
 
 ## Setup
 
@@ -30,7 +32,7 @@ message types.
    cp .env.example .env
    ```
 
-3. Add your Vapi shared secret to `.env` as `VAPI_WEBHOOK_SECRET`.
+3. Add the credential's secret to `.env` as `VAPI_WEBHOOK_SECRET`.
 
 ## Run
 
@@ -52,6 +54,6 @@ npx hookdeck-cli listen 8000 vapi --path /webhooks/vapi
 
 ## Endpoint
 
-- `POST /webhooks/vapi` - Authenticates on the shared-secret header, dispatches on
+- `POST /webhooks/vapi` - Verifies `x-signature`, dispatches on
   `message.type`, and returns the required JSON body for the request/response
   types.

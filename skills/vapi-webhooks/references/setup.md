@@ -8,71 +8,84 @@
 
 ## Configure the Server URL
 
-You can set a Server URL at four levels — the **most specific wins**, and only
-one receives a given event:
+You can set a server URL at four levels. Only one receives a given message: the
+highest-priority one set for it.
 
-**Custom Tool > Assistant > Phone Number > Account-wide (Organization).**
+**Function tool > Assistant > Phone Number > Organization.**
 
-- **Account-wide:** Dashboard → **Settings → Organization → General Settings**
-  (or **Settings → Integrations → Server Configuration**).
-- **Per assistant / phone number / tool:** the `server` object on that resource:
+- **Organization:** Dashboard > **Org Settings** (under **Manage**) > **Server URL**,
+  with **Timeout** and **Authorization** > **Credential**.
+- **Phone number / assistant / function tool:** in the Dashboard (an assistant's
+  **Advanced** tab > **Webhook Server**), or the `server` object on that resource:
 
   ```json
   {
     "server": {
       "url": "https://api.example.com/webhooks/vapi",
-      "credentialId": "cred_..."
+      "timeoutSeconds": 20,
+      "credentialId": "YOUR_CREDENTIAL_ID"
     }
   }
   ```
 
-## Authenticate the Endpoint (attach a credential)
+Choose which messages an assistant sends with `serverMessages`. Setting it
+replaces the default list, so include every type you need.
 
-**By default a Server URL has no authentication.** Anyone who learns the URL
-could POST to it, so attach a credential. Credentials are created in the
-dashboard as **Custom Credentials** and referenced by `credentialId` on the
-`server` object. Four types exist — see
-[verification.md](verification.md) for how to verify each:
+## Attach an HMAC Credential
 
-1. **Bearer Token** (recommended) — Vapi sends `Authorization: Bearer <token>`.
-2. **Legacy `X-Vapi-Secret`** — a Bearer-Token credential with the header name set
-   to `X-Vapi-Secret` and the prefix disabled. Reproduces the older inline
-   `server.secret` field:
+**By default a server URL has no authentication.** To have Vapi sign requests:
 
-   ```json
-   { "server": { "url": "https://api.example.com/webhooks/vapi", "secret": "your-shared-secret" } }
+1. Dashboard > **Integrations** > **Server Configuration** > **Add Custom
+   Credential**, with **HMAC** as the authentication type.
+2. Enter a **Secret Key** and pick an **Algorithm** (SHA256 unless you need
+   another). Keep the other defaults: signature header `x-signature`, timestamp
+   header `x-timestamp`, **Include Timestamp** on, payload format
+   `{timestamp}.{body}`, hex encoding.
+3. Set the credential's ID as `server.credentialId` on the server URL that
+   receives the messages. Always set it: without it, Vapi may sign with a
+   different credential from your organization.
+4. Store the secret; the dashboard won't show it again:
+
+   ```bash
+   VAPI_WEBHOOK_SECRET=your_hmac_secret
    ```
 
-3. **OAuth 2.0 (client credentials)** — Vapi fetches a token from your token URL
-   and presents it as `Authorization: Bearer <token>`.
-4. **HMAC** — you choose the algorithm, header name, optional timestamp header,
-   and payload format.
+Bearer Token (`Authorization: Bearer <token>`, or `X-Vapi-Secret` for the legacy
+inline `server.secret`) and OAuth 2.0 credentials are the alternatives; see
+[verification.md](verification.md).
 
-## Store the Shared Secret
+## Retries and Timeouts
 
-For the recommended shared-secret path, store the token your credential sends:
+- `timeoutSeconds` is 20 by default (1 to 300). `assistant-request` always has
+  7.5 seconds.
+- Vapi doesn't retry by default. Add a `backoffPlan` through the API (the
+  Dashboard can't set it):
 
-```bash
-VAPI_WEBHOOK_SECRET=your_shared_secret
-```
+  ```json
+  {
+    "server": {
+      "url": "https://api.example.com/webhooks/vapi",
+      "backoffPlan": { "type": "exponential", "maxRetries": 3, "baseDelaySeconds": 1 }
+    }
+  }
+  ```
 
-Your handler reads the token from `Authorization` (stripping `Bearer `) or
-`X-Vapi-Secret` and compares it to `VAPI_WEBHOOK_SECRET` with a timing-safe
-comparison — see [verification.md](verification.md).
+  `maxRetries` is the total number of attempts including the first, so this makes
+  up to three. `assistant-request` is never retried.
 
 ## Respond Correctly
 
-- **Informational messages:** return **`200`** promptly (no body needed).
+- **Informational messages:** return a `2xx` promptly (no body needed).
 - **Request/response messages** (`assistant-request`, `tool-calls`,
-  `transfer-destination-request`, `knowledge-base-request`): return **`200` with
-  the required JSON body**. `assistant-request` must answer within a hard
-  **~7.5-second** timeout.
-- **Failed auth:** return **`401`**.
+  `transfer-destination-request`, `knowledge-base-request`,
+  `handoff-destination-request`): return `200` with the JSON body Vapi expects.
+- **Failed verification:** return `401`.
 
 ## Testing
 
 - Place a real test call (or trigger a chat/session) in your Vapi account and
-  watch the messages arrive.
+  watch the messages arrive. **Logs** > **Webhooks** in the Dashboard shows each
+  logged delivery with its response code (there's no API for it, and no resend).
 - **Local development.** `vapi listen` is a *local forwarder only* — it does not
   create a public tunnel. Pair it with a tunnel, or just use the Hookdeck CLI
   (which gives you a public URL and an inspector):

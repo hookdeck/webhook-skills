@@ -4,25 +4,28 @@
 
 - A Utila account with access to the **Console** and permission to edit
   **Vault Settings**.
-- Your application's public HTTPS webhook endpoint URL (Utila requires HTTPS).
+- Your application's public HTTPS webhook endpoint URL (Utila's docs tell you to use HTTPS).
 
 ## Register Your Endpoint
 
 1. In the Utila **Console**, open the vault you want events for.
-2. Go to **Vault Settings → Webhooks**.
-3. Add a new webhook and enter your endpoint URL
-   (e.g. `https://your-app.com/webhooks/utila`).
-4. Save. Utila will begin delivering the five event types
-   (`TRANSACTION_CREATED`, `TRANSACTION_STATE_UPDATED`, `WALLET_CREATED`,
-   `WALLET_ADDRESS_CREATED`, `TRANSACTION_AML_SCREENING_RESULT_READY`) to it.
+2. Go to **Vault Settings → Webhooks** and click **Add Webhook**.
+3. Give it a display name and enter your endpoint URL
+   (e.g. `https://your-app.com/webhooks/utila`). **Test** sends a test event
+   (`type: TEST`) to it.
+4. Select the events you want (`TRANSACTION_CREATED`, `TRANSACTION_STATE_UPDATED`,
+   `WALLET_CREATED`, `WALLET_ADDRESS_CREATED`,
+   `TRANSACTION_AML_SCREENING_RESULT_READY`) and click **Add**.
 
 ## Get the Public Key
 
 Utila signs deliveries with an RSA-4096 **private** key and publishes the matching
-**public** key in the Console. There is **no shared secret** — you never hold a
-signing key.
+**public** key under **Webhook Security** on its
+[Webhooks reference](https://docs.utila.io/reference/webhooks). Utila's deposit
+guide says the key is the same for all customers. There is **no shared secret** —
+you never hold a signing key.
 
-1. In **Vault Settings → Webhooks**, copy the **PEM-encoded RSA-4096 public key**.
+1. Copy the **PEM-encoded RSA-4096 public key** from that page.
 2. Provide it to your app as the `UTILA_WEBHOOK_PUBLIC_KEY` environment variable.
 
 The PEM looks like:
@@ -44,14 +47,15 @@ Utila webhooks are authenticated **solely by the RSA signature** in the
 the inbound delivery. Your responsibility is to verify the signature with the
 public key and return HTTP 200. See [verification.md](verification.md).
 
-To *fetch full resource detail* referenced by an event (via the Utila API /
-Stream), you authenticate separately with your Utila API credentials — that is a
+To *fetch full resource detail* referenced by an event (via the Utila API),
+you authenticate separately with your Utila API credentials — that is a
 different flow from verifying the inbound webhook.
 
 ## Testing
 
-- Trigger real events in the Console (e.g. create a wallet address) and watch your
-  endpoint receive `WALLET_ADDRESS_CREATED`.
+- Click **Test** on the webhook to send a `TEST` event, or trigger real events in
+  the Console (e.g. create a wallet address) and watch your endpoint receive
+  `WALLET_ADDRESS_CREATED`.
 - For local development, tunnel deliveries to your machine with the Hookdeck CLI:
 
   ```bash

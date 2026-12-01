@@ -1,46 +1,50 @@
 # TODO - Known Issues and Improvements
 
-*Last updated: 2026-08-05*
+*Last updated: 2026-12-01*
 
-These items were identified while authoring the skill from Vapi's documentation.
-They are acceptable for merge; contributions to close them are welcome.
+These items were identified while authoring and revising the skill from Vapi's
+documentation. They are acceptable for merge; contributions to close them are
+welcome.
+
+## Revised 2026-12-01
+
+- [x] **HMAC is now the primary path.** Vapi documents the HMAC credential's
+  defaults (end-of-call report page, "Verify requests", and the OpenAPI
+  `HMACAuthenticationPlan`): `x-signature` = hex HMAC of
+  `{x-timestamp}.{raw body}`, `x-timestamp` in Unix milliseconds, no prefix, the
+  secret used as-is, and the algorithm required (the dashboard shows SHA256). The
+  examples verify that by default and take the algorithm, payload format and
+  encoding from env. Bearer Token and OAuth stay documented in
+  `references/verification.md`.
+- [x] Added `handoff-destination-request`, which the server-events delivery table
+  lists as needing a `destination` reply.
+- [x] Removed self-computed known-answer vectors; the tests compute signatures
+  themselves.
+- [x] Corrected: Vapi doesn't retry by default (`backoffPlan` is API-only), the
+  default timeout is 20 seconds, and an opt-in static IP range exists.
 
 ## Verified against live deliveries (2026-08-12)
 
-- [x] **HMAC construction confirmed** by recomputing digests of real Vapi sandbox
-  deliveries (secret `test`, SHA-256, hex, verbatim key). Signature header
-  `x-signature` (bare digest). The **Payload Format** decides the signed content:
-  - `{body}` → `HMAC-SHA256(rawBody, secret)` — recommended.
-  - `{timestamp}.{body}` → `HMAC-SHA256(x-timestamp + "." + rawBody, secret)`,
-    where `x-timestamp` is the send-time epoch-ms header. Verified it is **not**
-    reproducible when the timestamp header is disabled (the signing value isn't
-    delivered), and that the signing timestamp is the `x-timestamp` header, not
-    `message.timestamp` (they differ ~40ms). `references/verification.md` carries
-    both constructions + self-computed known-answer vectors.
-
-Also confirmed live: the `{"message":{...}}` envelope with nested `message.type`
-(`status-update`, `end-of-call-report` observed), `message.timestamp` as epoch-ms,
-and the header set (`x-signature`, `x-timestamp`, empty `x-vapi-secret`,
-`x-call-id`, `user-agent: axios/1.8.3`).
+- [x] HMAC construction confirmed by recomputing digests of real Vapi sandbox
+  deliveries (SHA-256, hex, secret used as-is) for both `{body}` and
+  `{timestamp}.{body}`, with the timestamp taken from the `x-timestamp` header,
+  not `message.timestamp`. This matches what Vapi now documents.
 
 ## Still open (not yet observed live)
 
-- [ ] **Request/response payload shapes.** The four response types
-  (`assistant-request`, `tool-calls`, `transfer-destination-request`,
-  `knowledge-base-request`) are authored from docs — the live test call errored
-  before invoking a tool, so the exact `toolCallList` entry shape
-  (`function.name`/`arguments` vs flat `name`) and the required response bodies
-  are not yet delivery-confirmed.
-- [ ] **`assistant-request` ~7.5s timeout** is documented as a hard, fixed cap
-  derived from the telephony provider's 15s limit. Confirm the exact budget in a
-  live inbound call.
+- [ ] **Request/response payload shapes.** The response types are authored from
+  docs; the live test call errored before invoking a tool, so the `toolCallList`
+  entry shape and the reply bodies are not yet delivery-confirmed.
+- [ ] **`signaturePrefix`.** The examples don't strip a configured prefix such as
+  `sha256=`.
+- [ ] **Example tests not run in this revision** (dependencies weren't installed
+  in the authoring environment); the verify functions were checked standalone.
 
 ## Notes for reviewers
 
-- The event type is nested at **`message.type`** (confirmed from
-  `/server-url/events`). A Vapi CLI tutorial page shows a flatter shape with a
-  top-level `type` and names like `call-started` / `function-call` — that is
-  informal example code, **not** the wire format, and is intentionally not
-  followed here.
-- The `verifyVapiSignature` name in that same CLI snippet is a placeholder with no
-  implementation or SDK export; the skill does not use it.
+- The event type is nested at **`message.type`**. A Vapi CLI tutorial page shows a
+  flatter shape with a top-level `type` and names like `call-started`; that is
+  example output, **not** the wire format.
+- A final-transcript subscription can send `message.type` as
+  `transcript[transcriptType="final"]` (server-events page and the
+  `ServerMessageTranscript` schema); the handlers treat it as `transcript`.

@@ -17,7 +17,7 @@ def _load_public_key():
     """Load Utila's PEM RSA-4096 PUBLIC key from the environment.
 
     Utila signs deliveries with an RSA-4096 PRIVATE key (SHA-512 + PSS) and
-    publishes the matching public key in the Console (Vault Settings -> Webhooks).
+    prints the matching public key in its webhook docs, the same for all customers.
     There is no shared secret.
     """
     pem = os.environ.get("UTILA_WEBHOOK_PUBLIC_KEY")
@@ -64,9 +64,10 @@ async def utila_webhook(request: Request):
     except json.JSONDecodeError:
         return Response(content="Invalid JSON", status_code=400)
 
-    # Utila sends no timestamp, so dedupe on event["id"] — the same id can arrive
-    # more than once because non-200 deliveries are retried for up to 24h.
-    # TODO: check event["id"] against a store and skip if already processed.
+    # Non-200 deliveries are retried for up to 24h, so the same event can arrive
+    # more than once. Make handling idempotent on event["resource"] plus the state
+    # you acted on (Utila's examples reuse one id across event types).
+    # Your code: skip work you've already done for this resource and state.
 
     # Payloads are thin: id, vault, type, resourceType, resource, details.
     # Fetch the full object from the Utila API using event["resource"] as needed.

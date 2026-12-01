@@ -1,206 +1,185 @@
 # Vapi Webhook Verification
 
-## There Is No Single "Vapi Signature"
+## Authentication Is Opt-In
 
-Most providers sign every payload with one fixed HMAC and header. **Vapi does
-not.** Authentication on the Server URL is **opt-in and per-endpoint**: until you
-attach a credential, the endpoint has **no authentication at all**. When you do
-attach one, you pick which of four mechanisms it uses. So "how do I verify a Vapi
-webhook?" has four answers depending on the credential you configured.
+A Vapi server URL has **no authentication** until you attach a credential. You
+create credentials in the Dashboard under **Integrations** > **Server
+Configuration** (**Add Custom Credential**) and reference one with
+`server.credentialId` on the assistant, phone number, tool or org whose server URL
+receives the messages. Three types exist:
 
-The four credential types (created in the dashboard as **Custom Credentials**,
-referenced by `credentialId` on the `server` object):
+1. **HMAC**: Vapi signs each request with the credential's secret.
+2. **Bearer Token**: a literal token in `Authorization: Bearer <token>`, or in
+   `X-Vapi-Secret` with the prefix off (the legacy inline `server.secret`).
+3. **OAuth 2.0** (client credentials): Vapi presents a token it fetched from your
+   token endpoint.
 
-1. **Bearer Token** — a literal shared secret in `Authorization: Bearer <token>`.
-2. **Legacy `X-Vapi-Secret`** — the same shared secret, in `X-Vapi-Secret`.
-3. **OAuth 2.0 (client credentials)** — Vapi presents a token it fetched from you.
-4. **HMAC** — a signature you configure (algorithm, header, payload format).
+Vapi's end-of-call report docs describe HMAC as the way to verify requests, with
+Bearer Token or OAuth as the fallback "if you can't verify signatures". There's
+no official SDK helper for any of them.
 
-Vapi provides **no official server-side SDK helper** for verifying any of these,
-and there is **no documented source-IP allowlist**. Verification is manual.
+> Vapi attaches your org's credential only to server URLs from your org
+> configuration (a saved assistant, phone number, tool or the org's Server
+> Configuration). A server URL supplied in the API request itself (a transient
+> `assistant` on `POST /call`, `/chat` or `/session`, or `assistantOverrides`)
+> gets no credential and arrives unsigned. This applies to organizations created on
+> or after 2026-09-23; older ones are being moved over in phases.
 
-> A `verifyVapiSignature(...)` middleware name appears in one CLI tutorial
-> snippet with no implementation and no matching SDK export. **It is a
-> placeholder in example code, not a real function** — do not import or call it.
+## HMAC Credentials
 
-## Recommended: The Shared Secret (Bearer / X-Vapi-Secret)
+### Settings and defaults
 
-This is the simplest, most common, and only **fully specified** path — one exact
-header, one exact comparison. It is a **literal string compare**; nothing is
-hashed. Read the token from whichever header your credential is configured to
-send, then compare against your stored secret with a **timing-safe** comparison.
+| Setting (`HMACAuthenticationPlan` field) | Options | Default |
+|------------------------------------------|---------|---------|
+| Algorithm (`algorithm`) | `sha256`, `sha512`, `sha1` | none, required |
+| Signature encoding (`signatureEncoding`) | `hex`, `base64` | `hex` |
+| Signature header (`signatureHeader`) | any header name | `x-signature` |
+| Timestamp header (`timestampHeader`) | any header name | `x-timestamp` |
+| Signature prefix (`signaturePrefix`) | text before the signature, such as `sha256=` | none |
+| Payload format (`payloadFormat`) | a template using `{timestamp}`, `{body}`, `{method}`, `{url}` | `{timestamp}.{body}` |
+| Base64 secret (`secretIsBase64`) | decode the secret from base64 before signing | off |
+
+With the defaults, each request carries:
+
+- **`x-timestamp`**: Unix time in milliseconds when the request was signed.
+- **`x-signature`**: a hex-encoded HMAC of `{x-timestamp}.{raw request body}`.
+
+### What your endpoint should check
+
+1. Compute the signature from the **raw** request body before you parse it.
+2. Compare it to the signature header with a constant-time comparison.
+3. Reject timestamps outside a short window to stop replays. Vapi gives no number,
+   and retries reuse the original timestamp, so make the window longer than your
+   total retry delay.
 
 ### Node.js
 
 ```javascript
 const crypto = require('crypto');
 
-function safeEqual(a, b) {
-  const ab = Buffer.from(a), bb = Buffer.from(b);
-  // timingSafeEqual throws on length mismatch — guard first
-  return ab.length === bb.length && crypto.timingSafeEqual(ab, bb);
+// Defaults match a Vapi HMAC credential with only the algorithm chosen.
+function verifyVapiSignature(rawBody, headers, secret, options = {}) {
+  const algorithm = options.algorithm || 'sha256';
+  const payloadFormat = options.payloadFormat || '{timestamp}.{body}';
+  const encoding = options.encoding || 'hex';
+  const signature = headers['x-signature'];
+  const timestamp = headers['x-timestamp'];
+  if (!secret || !signature) return false;
+  if (payloadFormat.includes('{timestamp}') && !timestamp) return false;
+
+  // Function replacers, so `$` sequences in the body aren't treated as patterns.
+  const signed = payloadFormat
+    .replace('{timestamp}', () => timestamp)
+    .replace('{body}', () => rawBody);
+  const expected = crypto.createHmac(algorithm, secret).update(signed).digest(encoding);
+
+  const a = Buffer.from(signature), b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b); // guard: throws on length mismatch
 }
 
-// Bearer Token sends `Authorization: Bearer <token>`; the legacy credential
-// (and the old server.secret field) sends the raw token in `X-Vapi-Secret`.
-function extractToken(headers) {
-  const auth = headers['authorization'];
-  if (auth) return auth.startsWith('Bearer ') ? auth.slice(7) : auth;
-  return headers['x-vapi-secret'];
-}
-
-function verifyVapiSecret(headers, expected) {
-  const token = extractToken(headers);
-  if (!token || !expected) return false;
-  return safeEqual(token, expected);
-}
+// Express: read the body raw for this route.
+app.post('/webhooks/vapi', express.raw({ type: 'application/json', limit: '5mb' }), (req, res) => {
+  const rawBody = req.body.toString('utf8');
+  if (!verifyVapiSignature(rawBody, req.headers, process.env.VAPI_WEBHOOK_SECRET)) {
+    return res.sendStatus(401);
+  }
+  const { message } = JSON.parse(rawBody);
+  // ...
+});
 ```
 
 ### Python
 
 ```python
+import hashlib
 import hmac
 
-def verify_vapi_secret(headers, expected: str | None) -> bool:
-    auth = headers.get("authorization")
-    if auth:
-        token = auth[7:] if auth.startswith("Bearer ") else auth
-    else:
-        token = headers.get("x-vapi-secret")
-    if not token or not expected:
+def verify_vapi_signature(raw_body: bytes, headers, secret: str) -> bool:
+    """Vapi's defaults with the sha256 algorithm: hex HMAC of {x-timestamp}.{raw body}."""
+    signature = headers.get("x-signature")
+    timestamp = headers.get("x-timestamp")
+    if not secret or not signature or not timestamp:
         return False
-    return hmac.compare_digest(token, expected)
+    expected = hmac.new(
+        secret.encode(), timestamp.encode() + b"." + raw_body, hashlib.sha256
+    ).hexdigest()
+    return hmac.compare_digest(signature, expected)
 ```
 
-On a mismatch return `401`. On success, process the message and return `200`
-(with the required JSON body for the four request/response types).
+The FastAPI example's `verify_vapi_signature` also takes the algorithm, payload
+format and encoding.
 
-## Option: OAuth 2.0 (client credentials)
+### Gotchas
 
-With an OAuth 2.0 credential, Vapi calls **your** token endpoint with a client
-ID/secret, expects back:
+- **Sign with the `x-timestamp` header, not `message.timestamp`.** The header is
+  stamped when the request is signed; the body field is when Vapi created the
+  message.
+- **Keep the timestamp in the payload format only if the header is sent.** With
+  `{timestamp}.{body}`, the timestamp header must be on, or you can't rebuild the
+  signed string.
+- **Always set `server.credentialId`** on the server URL that receives the
+  messages. Without it, Vapi may sign with a different credential from your
+  organization, and your check fails.
+- **A signature prefix** (such as `sha256=`) is part of the header value: strip it
+  before comparing, or prepend it to your expected value.
+- **Keep the secret.** Vapi encrypts it and the dashboard won't show it again.
+  Rotate by updating the credential; configurations referencing its ID pick up the
+  change.
+
+## Bearer Token Credentials
+
+Vapi sends the token unchanged: `Authorization: Bearer <token>` by default, or the
+header you set, with or without the `Bearer` prefix. Compare it with a timing-safe
+comparison:
+
+```javascript
+function verifyVapiBearer(headers, expected) {
+  const auth = headers['authorization'];
+  const token = auth ? auth.replace(/^Bearer /, '') : headers['x-vapi-secret'];
+  if (!token || !expected) return false;
+  const a = Buffer.from(token), b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+```
+
+A Bearer token doesn't sign the body, so it proves the sender knows the token but
+not that the body is unchanged.
+
+## OAuth 2.0 Credentials
+
+Vapi calls **your** token URL (HTTPS, a public address, no redirects) with the
+client ID and secret, expects back:
 
 ```json
 { "access_token": "…", "token_type": "Bearer", "expires_in": 3600 }
 ```
 
-and then sends that `access_token` as `Authorization: Bearer <token>` on webhook
-deliveries, refreshing automatically when it expires. To verify, validate the
-presented bearer token the way you validate any access token you issued (e.g.
-introspect it or check your signing) — it is *your* token, not a Vapi signature.
+and sends that `access_token` as `Authorization: Bearer <token>` on deliveries,
+fetching a new one when it expires. Validate it the way you validate any access
+token you issue.
 
-## Option: HMAC (verified against live deliveries, 2026-08-12)
+## Source IPs
 
-If you attach an HMAC credential, Vapi signs each delivery and puts a **bare
-digest** in a signature header. The construction below was **confirmed by
-recomputing the digest of real Vapi sandbox deliveries** (SHA-256, key used
-verbatim).
-
-**What Vapi signs depends on the credential's "Payload Format":**
-
-- **`{body}` (recommended):** the signed content is the **raw request body**:
-  `HMAC-SHA256(rawBody, secret)`. Self-contained and verifiable on its own. **Prefer this format.**
-- **`{timestamp}.{body}` (Vapi's default):** the signed content is
-  `<timestamp> + "." + rawBody`, where `<timestamp>` is Vapi's **send-time epoch
-  in milliseconds**, delivered in the **timestamp header** (default `x-timestamp`).
-  You **must keep the timestamp header enabled** for this format — with it off,
-  the value Vapi signed with is never delivered and the signature is
-  **impossible to verify** (confirmed: no payload field reproduces it).
-
-Both formats share:
-
-- **Signature header:** `x-signature` by default (configurable), a bare digest —
-  not a structured `t=…,v1=…` value.
-- **Algorithm:** `sha256` default (`sha1` / `sha512` selectable).
-- **Encoding:** `hex` default (`base64` selectable).
-- **Secret:** used **verbatim** as the HMAC key. Vapi has a "secret is base64"
-  toggle — leave it **off** unless you intend the key to be base64-decoded first.
-
-> **Gotcha — two different timestamps.** The signing timestamp is the value in the
-> **timestamp header** (`x-timestamp`), *not* `message.timestamp` in the body —
-> they differ by tens of milliseconds (the header is stamped at send time). Sign
-> with the header value.
-
-> **Hookdeck compatibility.** Set your Vapi credential to `{body}` when routing
-> through Hookdeck.
-
-```javascript
-const crypto = require('crypto');
-
-// Verify a Vapi HMAC delivery. Set `format` to match the credential's Payload Format.
-function verifyVapiHmac(rawBody, headers, {
-  secret,
-  format = 'body',              // 'body' → {body}; 'timestamp.body' → {timestamp}.{body}
-  algorithm = 'sha256',
-  signatureHeader = 'x-signature',
-  timestampHeader = 'x-timestamp',
-  encoding = 'hex',
-}) {
-  const provided = headers[signatureHeader.toLowerCase()];
-  if (!provided || !secret) return false;
-
-  let signed = rawBody;
-  if (format === 'timestamp.body') {
-    const ts = headers[timestampHeader.toLowerCase()];
-    if (!ts) return false;       // the timestamp header MUST be enabled for this format
-    signed = `${ts}.${rawBody}`; // ts is epoch-ms; optionally reject stale timestamps here
-  }
-
-  const expected = crypto.createHmac(algorithm, secret).update(signed).digest(encoding);
-  const a = Buffer.from(expected), b = Buffer.from(provided);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
-```
-
-### Known-answer vectors (self-computed — reproduce to check your implementation)
-
-Secret `whsec_vapi_sample_key`, body (107 bytes):
-
-```
-{"message":{"type":"status-update","status":"ended","timestamp":1786546871392,"call":{"id":"call_kat123"}}}
-```
-
-- **`{body}`** → `HMAC-SHA256(body, secret)` hex =
-  `bf7be5b3be319cba484d93d31bc820376566161a3a0a442c3b9292fc599a15e4`
-- **`{timestamp}.{body}`** with `x-timestamp: 1786546871433` →
-  `HMAC-SHA256("1786546871433." + body, secret)` hex =
-  `708dd047594968a1403c7e1695e89d3e0898ad57e0c6990ace3576f9a0259184`
-
-Match your verifier against these before trusting it in production.
-
-## Common Gotchas
-
-- **No auth unless you add it.** A fresh Server URL is unauthenticated. Attach a
-  credential before going to production.
-- **Pick your header by credential type.** Bearer/OAuth → `Authorization`; the
-  legacy/`server.secret` path → `X-Vapi-Secret`. The example handler checks both.
-- **The shared secret is a literal compare, not a hash.** Don't HMAC it.
-- **HMAC signs by Payload Format.** `{body}` signs the raw body; `{timestamp}.{body}`
-  signs `x-timestamp` + `.` + raw body (verified). Prefer `{body}` — it's
-  self-contained and Hookdeck-compatible. For `{timestamp}.{body}`, the timestamp
-  header must be on or the signature can't be verified.
-- **Sign with the `x-timestamp` header, not `message.timestamp`.** They differ.
-- **Use a timing-safe comparison** (`crypto.timingSafeEqual` /
-  `hmac.compare_digest`) and guard length mismatch, which throws in Node.
-- **Event type is `message.type`**, nested — not a top-level field, and not the
-  `type` shown in an informal CLI tutorial.
-- **Respond in time.** `assistant-request` has a hard ~7.5s timeout, and the four
-  request/response types need a JSON body — a bare `200` breaks the call.
+With `staticIpAddressesEnabled: true` on the server, Vapi's requests come from
+`167.150.224.0/23`. Each request is then capped at 10 seconds, even if
+`timeoutSeconds` is higher.
 
 ## Debugging Verification Failures
 
-- **`401` on every request:** confirm `VAPI_WEBHOOK_SECRET` matches the token
-  your credential sends (watch trailing whitespace), and that you read the right
-  header for your credential type.
-- **Nothing arrives:** a more specific Server URL (Tool > Assistant > Phone
-  Number > Org) is overriding the one you're watching, or the credential/URL
-  isn't attached at the level you expect.
-- **Calls fail on inbound / tool use:** you're returning a bare `200` for a
-  request/response type — return the required JSON body (and beat the ~7.5s
-  `assistant-request` timeout).
+- **`401` on every request:** check `VAPI_WEBHOOK_SECRET` (watch whitespace),
+  that the server URL's `credentialId` is the credential you expect, and that your
+  algorithm, payload format and encoding match it.
+- **Body parsed before verifying:** frameworks that parse JSON change the bytes.
+  Verify the raw body.
+- **No signature at all:** the server URL has no credential, or it was supplied in
+  the API request (see above).
+- **Nothing arrives:** a higher-priority server URL (function tool > assistant >
+  phone number > org) is receiving the message instead. Webhook logs in the
+  Dashboard (**Logs** > **Webhooks**) show each logged delivery and its response.
 
 ## Full Documentation
 
-- [Server Authentication](https://docs.vapi.ai/server-url/server-authentication)
-- [Server URL](https://docs.vapi.ai/server-url)
-- [Server Events](https://docs.vapi.ai/server-url/events)
+- [End-of-call report: Verify requests](https://docs.vapi.ai/server-url/end-of-call-report#verify-requests)
+- [Server authentication](https://docs.vapi.ai/server-url/server-authentication)
+- [Server events](https://docs.vapi.ai/server-url/events)
+- [Static IP addresses](https://docs.vapi.ai/security-and-privacy/static-ip-addresses)

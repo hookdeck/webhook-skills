@@ -1,12 +1,9 @@
+import crypto from 'crypto';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { NextRequest } from 'next/server';
-import {
-  POST,
-  verifyVapiSecret,
-  extractToken,
-} from '../app/webhooks/vapi/route';
+import { POST, verifyVapiSignature } from '../app/webhooks/vapi/route';
 
-const SECRET = 'test_vapi_shared_secret_abc123';
+const SECRET = 'test_vapi_hmac_secret';
 
 beforeAll(() => {
   process.env.VAPI_WEBHOOK_SECRET = SECRET;
@@ -17,76 +14,86 @@ function message(type: string, extra: Record<string, unknown> = {}) {
   return { message: { type, call: { id: 'call_123' }, timestamp: 1712345678000, ...extra } };
 }
 
-function makeRequest(
-  body: unknown,
-  secret: string | null = SECRET,
-  header: 'bearer' | 'x-vapi-secret' = 'bearer'
-): NextRequest {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (secret !== null) {
-    if (header === 'bearer') headers['Authorization'] = `Bearer ${secret}`;
-    else headers['X-Vapi-Secret'] = secret;
-  }
+// Sign like a Vapi HMAC credential on its defaults: hex HMAC-SHA256 of `{x-timestamp}.{body}`.
+function sign(rawBody: string, timestamp: string, secret = SECRET): string {
+  return crypto.createHmac('sha256', secret).update(`${timestamp}.${rawBody}`).digest('hex');
+}
+
+function makeRequest(body: unknown, secret: string | null = SECRET): NextRequest {
+  const rawBody = JSON.stringify(body);
+  const timestamp = String(Date.now());
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'x-timestamp': timestamp,
+  };
+  if (secret !== null) headers['x-signature'] = sign(rawBody, timestamp, secret);
   return new NextRequest('http://localhost:3000/webhooks/vapi', {
     method: 'POST',
     headers,
-    body: JSON.stringify(body),
+    body: rawBody,
   });
 }
 
-describe('verifyVapiSecret / extractToken', () => {
-  it('extracts a Bearer token', () => {
-    expect(extractToken(new Headers({ authorization: `Bearer ${SECRET}` }))).toBe(SECRET);
+describe('verifyVapiSignature', () => {
+  const rawBody = JSON.stringify(message('status-update', { status: 'ended' }));
+  const timestamp = '1712345678123';
+
+  it('accepts the default {timestamp}.{body} signature', () => {
+    const headers = new Headers({ 'x-timestamp': timestamp, 'x-signature': sign(rawBody, timestamp) });
+    expect(verifyVapiSignature(rawBody, headers, SECRET)).toBe(true);
   });
 
-  it('falls back to X-Vapi-Secret', () => {
-    expect(extractToken(new Headers({ 'x-vapi-secret': SECRET }))).toBe(SECRET);
+  it('accepts a {body} signature when the credential uses that format', () => {
+    const signature = crypto.createHmac('sha256', SECRET).update(rawBody).digest('hex');
+    const headers = new Headers({ 'x-signature': signature });
+    expect(verifyVapiSignature(rawBody, headers, SECRET, { payloadFormat: '{body}' })).toBe(true);
   });
 
-  it('returns true for a matching Bearer secret', () => {
-    expect(verifyVapiSecret(new Headers({ authorization: `Bearer ${SECRET}` }), SECRET)).toBe(true);
+  it('rejects a tampered body', () => {
+    const headers = new Headers({ 'x-timestamp': timestamp, 'x-signature': sign(rawBody, timestamp) });
+    expect(verifyVapiSignature(rawBody.replace('ended', 'queued'), headers, SECRET)).toBe(false);
   });
 
-  it('returns false for a wrong secret', () => {
-    expect(verifyVapiSecret(new Headers({ authorization: 'Bearer nope' }), SECRET)).toBe(false);
+  it('rejects a missing x-timestamp on the default format', () => {
+    const headers = new Headers({ 'x-signature': sign(rawBody, timestamp) });
+    expect(verifyVapiSignature(rawBody, headers, SECRET)).toBe(false);
   });
 
-  it('returns false when no secret header is present', () => {
-    expect(verifyVapiSecret(new Headers(), SECRET)).toBe(false);
+  it('rejects the wrong secret', () => {
+    const headers = new Headers({
+      'x-timestamp': timestamp,
+      'x-signature': sign(rawBody, timestamp, 'nope'),
+    });
+    expect(verifyVapiSignature(rawBody, headers, SECRET)).toBe(false);
   });
 });
 
-describe('POST /webhooks/vapi — auth', () => {
-  it('returns 401 with no secret', async () => {
+describe('POST /webhooks/vapi: verification', () => {
+  it('returns 401 with no signature', async () => {
     const res = await POST(makeRequest(message('status-update'), null));
     expect(res.status).toBe(401);
   });
 
-  it('returns 401 with a wrong secret', async () => {
+  it('returns 401 with a signature from the wrong secret', async () => {
     const res = await POST(makeRequest(message('status-update'), 'wrong_secret'));
     expect(res.status).toBe(401);
   });
-
-  it('accepts the legacy X-Vapi-Secret header', async () => {
-    const res = await POST(makeRequest(message('status-update'), SECRET, 'x-vapi-secret'));
-    expect(res.status).toBe(200);
-  });
 });
 
-describe('POST /webhooks/vapi — informational types', () => {
+describe('POST /webhooks/vapi: informational types', () => {
   it('acknowledges status-update with 200', async () => {
     const res = await POST(makeRequest(message('status-update', { status: 'in-progress' })));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ received: true });
   });
 
-  it('acknowledges an unknown type with 200 (no retry storm)', async () => {
+  it('acknowledges an unknown type with 200', async () => {
     const res = await POST(makeRequest(message('some-future-message')));
     expect(res.status).toBe(200);
   });
 });
 
-describe('POST /webhooks/vapi — request/response types', () => {
+describe('POST /webhooks/vapi: request/response types', () => {
   it('answers assistant-request with an assistantId body', async () => {
     const res = await POST(makeRequest(message('assistant-request')));
     expect(res.status).toBe(200);
@@ -96,8 +103,8 @@ describe('POST /webhooks/vapi — request/response types', () => {
   it('answers tool-calls with one result per toolCall', async () => {
     const body = message('tool-calls', {
       toolCallList: [
-        { id: 'tc_1', function: { name: 'get_weather', arguments: '{}' } },
-        { id: 'tc_2', function: { name: 'get_time', arguments: '{}' } },
+        { id: 'tc_1', type: 'function', function: { name: 'get_weather', arguments: {} } },
+        { id: 'tc_2', type: 'function', function: { name: 'get_time', arguments: {} } },
       ],
     });
     const res = await POST(makeRequest(body));
@@ -117,5 +124,11 @@ describe('POST /webhooks/vapi — request/response types', () => {
     const res = await POST(makeRequest(message('knowledge-base-request')));
     expect(res.status).toBe(200);
     expect(Array.isArray((await res.json()).documents)).toBe(true);
+  });
+
+  it('answers handoff-destination-request with an assistant destination', async () => {
+    const res = await POST(makeRequest(message('handoff-destination-request')));
+    expect(res.status).toBe(200);
+    expect((await res.json()).destination).toMatchObject({ type: 'assistant' });
   });
 });

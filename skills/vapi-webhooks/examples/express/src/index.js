@@ -4,29 +4,34 @@ require('dotenv').config();
 const express = require('express');
 const crypto = require('crypto');
 
-// Vapi's Server URL has no fixed signature scheme. The recommended, fully
-// specified auth is a SHARED SECRET carried in a header: `Authorization: Bearer
-// <token>` (Bearer Token credential) or `X-Vapi-Secret: <token>` (legacy
-// credential / the old inline server.secret field). It is a literal string
-// compare — nothing is hashed. Configure the credential in the Vapi dashboard.
-const EXPECTED_SECRET = process.env.VAPI_WEBHOOK_SECRET;
-if (!EXPECTED_SECRET) {
+// Vapi signs a request only when its server URL has an HMAC credential attached
+// (Dashboard > Integrations > Server Configuration). With Vapi's defaults the
+// `x-signature` header is a hex HMAC of `{x-timestamp}.{raw body}`, keyed with the
+// credential's secret. Set VAPI_WEBHOOK_SECRET to that secret, and the settings
+// below to match the credential if you changed them. A signature prefix such as
+// `sha256=` isn't handled here: strip it before comparing if you set one.
+const SECRET = process.env.VAPI_WEBHOOK_SECRET;
+const ALGORITHM = process.env.VAPI_HMAC_ALGORITHM || 'sha256'; // the credential's Algorithm
+const PAYLOAD_FORMAT = process.env.VAPI_PAYLOAD_FORMAT || '{timestamp}.{body}'; // its Payload Format
+const ENCODING = process.env.VAPI_SIGNATURE_ENCODING || 'hex'; // its Signature Encoding
+
+if (!SECRET) {
   console.warn(
-    'VAPI_WEBHOOK_SECRET is not set — every webhook will be rejected with 401. ' +
-      'Set it to the shared secret your Vapi Server URL credential sends.'
+    'VAPI_WEBHOOK_SECRET is not set: every webhook will be rejected with 401. ' +
+      "Set it to your Vapi HMAC credential's secret."
   );
 }
 
-// The four message.type values that REQUIRE a JSON response body — Vapi consumes
-// your answer to drive the live call. A bare 200 breaks these.
+// message.type values whose JSON reply Vapi uses to steer the live call.
 const REQUEST_RESPONSE_TYPES = [
   'assistant-request',
   'tool-calls',
   'transfer-destination-request',
   'knowledge-base-request',
+  'handoff-destination-request',
 ];
 
-// Informational message.type values — acknowledge with a bare 200 (no body).
+// Informational message.type values: any 2xx acknowledges them.
 const INFORMATIONAL_TYPES = [
   'status-update',
   'end-of-call-report',
@@ -46,123 +51,138 @@ const INFORMATIONAL_TYPES = [
   'session.deleted',
 ];
 
+/**
+ * Verify a Vapi HMAC credential's signature.
+ *
+ * @param {string} rawBody - the request body exactly as received
+ * @param {Record<string, string|undefined>} headers - lower-cased request headers
+ * @param {string|undefined} secret - the HMAC credential's secret
+ * @param {{ algorithm?: string, payloadFormat?: string, encoding?: string }} [options]
+ * @returns {boolean}
+ */
+function verifyVapiSignature(rawBody, headers, secret, options = {}) {
+  const algorithm = options.algorithm || 'sha256';
+  const payloadFormat = options.payloadFormat || '{timestamp}.{body}';
+  const encoding = options.encoding || 'hex';
+  const signature = headers['x-signature'];
+  const timestamp = headers['x-timestamp'];
+  if (!secret || !signature) return false;
+  if (payloadFormat.includes('{timestamp}') && !timestamp) return false;
+
+  // Fill the template with the x-timestamp header (not message.timestamp) and the raw body.
+  const signed = payloadFormat
+    .replace('{timestamp}', () => timestamp)
+    .replace('{body}', () => rawBody);
+  const expected = crypto.createHmac(algorithm, secret).update(signed).digest(encoding);
+
+  const a = Buffer.from(signature);
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 const app = express();
 
-/**
- * Timing-safe string comparison that tolerates length mismatch
- * (crypto.timingSafeEqual throws when buffer lengths differ).
- */
-function safeEqual(a, b) {
-  const ab = Buffer.from(a);
-  const bb = Buffer.from(b);
-  return ab.length === bb.length && crypto.timingSafeEqual(ab, bb);
-}
-
-/**
- * Read the shared secret from whichever header the Server URL credential is
- * configured to send: `Authorization: Bearer <token>` (strip the prefix) or the
- * legacy `X-Vapi-Secret` header.
- */
-function extractToken(headers) {
-  const auth = headers['authorization'];
-  if (auth) return auth.startsWith('Bearer ') ? auth.slice(7) : auth;
-  return headers['x-vapi-secret'];
-}
-
-/**
- * Verify a Vapi webhook using the shared-secret path.
- *
- * @param {Record<string,string|undefined>} headers - request headers
- * @param {string|undefined} expected - VAPI_WEBHOOK_SECRET
- * @returns {boolean} whether a matching secret was presented
- */
-function verifyVapiSecret(headers, expected) {
-  const token = extractToken(headers);
-  if (!token || !expected) return false;
-  return safeEqual(token, expected);
-}
-
-// There is no body signature to protect on the shared-secret path (the secret is
-// in a header), so ordinary JSON parsing is fine.
-app.post('/webhooks/vapi', express.json(), (req, res) => {
-  // Authenticate first.
-  if (!verifyVapiSecret(req.headers, EXPECTED_SECRET)) {
-    console.error('Vapi webhook authentication failed: shared secret mismatch');
-    return res.status(401).send('Unauthorized');
-  }
-
-  // The event type is NESTED at message.type — not a top-level field.
-  const message = (req.body && req.body.message) || {};
-  const type = message.type;
-  const callId = message.call && message.call.id;
-  console.log(`Received Vapi message ${type} (call ${callId})`);
-
-  // --- Request/response types: MUST return a JSON body ---
-
-  if (type === 'assistant-request') {
-    // Inbound call to a number with no assistant. Answer within ~7.5s (hard
-    // timeout). Return one of: { assistantId }, transient { assistant },
-    // { destination } (transfer without an assistant), or { error } to speak.
-    return res.json({ assistantId: process.env.VAPI_ASSISTANT_ID || 'YOUR_ASSISTANT_ID' });
-  }
-
-  if (type === 'tool-calls') {
-    // Run the requested tools and return one result per incoming toolCall.
-    const toolCallList = message.toolCallList || [];
-    const results = toolCallList.map((tc) => ({
-      name: (tc.function && tc.function.name) || tc.name,
-      toolCallId: tc.id || tc.toolCallId,
-      // TODO: execute the tool and put its return value here.
-      result: 'TODO: your tool result',
-    }));
-    return res.json({ results });
-  }
-
-  if (type === 'transfer-destination-request') {
-    // Supply the destination for a transferCall that had none.
-    return res.json({
-      destination: { type: 'number', number: process.env.VAPI_TRANSFER_NUMBER || '+15551234567' },
-      message: { type: 'request-start', message: 'Transferring you now.' },
+// Read the raw body: the signature covers the exact bytes Vapi sent.
+// Reports carry the transcript and messages, so allow a larger body.
+app.post(
+  '/webhooks/vapi',
+  express.raw({ type: 'application/json', limit: '5mb' }),
+  (req, res) => {
+    const rawBody = req.body.toString('utf8');
+    const valid = verifyVapiSignature(rawBody, req.headers, SECRET, {
+      algorithm: ALGORITHM,
+      payloadFormat: PAYLOAD_FORMAT,
+      encoding: ENCODING,
     });
+    if (!valid) {
+      console.error('Vapi webhook signature verification failed');
+      return res.status(401).send('Unauthorized');
+    }
+
+    // The event type is NESTED at message.type, not a top-level field.
+    const message = JSON.parse(rawBody).message || {};
+    // A final-transcript subscription can send this variant of `transcript`.
+    const type =
+      message.type === 'transcript[transcriptType="final"]' ? 'transcript' : message.type;
+    const callId = message.call && message.call.id;
+    console.log(`Received Vapi message ${type} (call ${callId})`);
+
+    // --- Request/response types: Vapi reads the JSON you return ---
+
+    if (type === 'assistant-request') {
+      // Inbound call to a number with no assistant. Vapi allows 7.5 seconds end to end
+      // and never retries it. Return { assistantId }, a transient { assistant },
+      // { squadId }, { squad }, { destination } or { error }.
+      return res.json({ assistantId: process.env.VAPI_ASSISTANT_ID || 'YOUR_ASSISTANT_ID' });
+    }
+
+    if (type === 'tool-calls') {
+      // Return one result per entry in toolCallList.
+      const toolCallList = message.toolCallList || [];
+      const results = toolCallList.map((tc) => ({
+        name: tc.function && tc.function.name,
+        toolCallId: tc.id,
+        // Your code: run the tool and return its output as the result.
+        result: JSON.stringify({ status: 'ok' }),
+      }));
+      return res.json({ results });
+    }
+
+    if (type === 'transfer-destination-request') {
+      // Supply the destination for a transferCall that had none, or { error } to refuse.
+      return res.json({
+        destination: { type: 'number', number: process.env.VAPI_TRANSFER_NUMBER || '+15551234567' },
+        message: { type: 'request-start', message: 'Transferring you now.' },
+      });
+    }
+
+    if (type === 'knowledge-base-request') {
+      // Your code: look up documents for message.messages and return them.
+      return res.json({ documents: [] });
+    }
+
+    if (type === 'handoff-destination-request') {
+      // Name the assistant to hand the call to (assistantId or assistantName).
+      return res.json({
+        destination: {
+          type: 'assistant',
+          assistantId: process.env.VAPI_HANDOFF_ASSISTANT_ID || 'YOUR_ASSISTANT_ID',
+        },
+      });
+    }
+
+    // --- Informational types: acknowledge with 200, no body needed ---
+
+    switch (type) {
+      case 'status-update':
+        console.log('Call status:', message.status);
+        break;
+
+      case 'end-of-call-report':
+        // Sent once per call by default and not retried, so store it now.
+        // Retries (with a backoffPlan) repeat it: skip a call.id you already saved.
+        console.log('End of call:', message.endedReason, 'cost:', message.cost);
+        // Your code: save the report, keyed on message.call.id.
+        break;
+
+      case 'transcript':
+        console.log('Transcript:', message.role, message.transcript);
+        break;
+
+      case 'hang':
+        console.log('Assistant delayed on call', callId);
+        break;
+
+      default:
+        if (!INFORMATIONAL_TYPES.includes(type)) {
+          // New or unhandled type: acknowledge it anyway.
+          console.log(`Unhandled Vapi message type: ${type}`);
+        }
+    }
+
+    res.status(200).send('OK');
   }
-
-  if (type === 'knowledge-base-request') {
-    // Return documents for a custom-knowledge-base provider.
-    // TODO: look up relevant documents for message.messages / query.
-    return res.json({ documents: [] });
-  }
-
-  // --- Informational types: acknowledge with 200, no body required ---
-
-  switch (type) {
-    case 'status-update':
-      console.log('Call status:', message.status);
-      break;
-
-    case 'end-of-call-report':
-      // The record to persist: final transcript, recordingUrl, cost, endedReason.
-      console.log('End of call:', message.endedReason, 'cost:', message.cost);
-      // TODO: store the report / transcript / recording.
-      break;
-
-    case 'transcript':
-      console.log('Transcript:', message.role, message.transcript);
-      break;
-
-    case 'hang':
-      console.log('Assistant hung / stalled on call', callId);
-      break;
-
-    default:
-      if (!INFORMATIONAL_TYPES.includes(type)) {
-        // Unknown/new type: acknowledge with 200 so Vapi does not retry.
-        console.log(`Unhandled Vapi message type: ${type}`);
-      }
-  }
-
-  // Informational ack.
-  res.status(200).send('OK');
-});
+);
 
 // Health check endpoint
 app.get('/health', (req, res) => {
@@ -172,8 +192,7 @@ app.get('/health', (req, res) => {
 // Export app and helpers for testing
 module.exports = {
   app,
-  verifyVapiSecret,
-  extractToken,
+  verifyVapiSignature,
   REQUEST_RESPONSE_TYPES,
   INFORMATIONAL_TYPES,
 };
