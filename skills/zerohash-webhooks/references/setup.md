@@ -1,77 +1,62 @@
-# Setting Up Zero Hash Webhooks
+# Setting Up zerohash Webhooks
 
 ## Prerequisites
 
-- A Zero Hash Platform account with a Zero Hash representative contact
-- Your application's public webhook endpoint URL (HTTPS)
+- A zerohash platform with a relationship manager or platform Slack channel
+- An HTTPS URL for CERT and another for PROD
 
-## Zero Hash webhooks are not self-service
+## zerohash configures webhooks for you
 
-Unlike most providers, Zero Hash webhook subscriptions are **not** configured in
-a dashboard by you. Instead:
+There's no dashboard or API for webhook subscriptions:
 
-1. **Reach out to your Zero Hash representative** and tell them which
-   destination URL should receive webhooks and which notifications you want
-   (trade status, payment status, account balance updates). Ask them to confirm
-   the exact `x-zh-hook-payload-type` string for each one — Zero Hash's docs are
-   inconsistent about these names (see [overview.md](overview.md)).
-2. Your rep configures your Platform to deliver to that URL.
-3. Your rep provisions the signing material:
-   - an **HMAC shared secret** (used with `x-zh-hook-signature` /
-     `x-zh-hook-signature-256`), and/or
-   - an **RSA public key** (`zh-public-key`, used with the RSA signature
-     headers) for verifying RSA-signed deliveries.
+1. Send zerohash your CERT and PROD URLs, through the platform Slack channel or
+   your relationship manager, with the payload types you want.
+2. zerohash configures them within 2 business days.
+3. Agree the security method and get the key (below).
 
-> The RSA verification key is a dedicated **webhook** public key. It is **not**
-> the public key associated with a Zero Hash REST API key — do not reuse API
-> credentials to verify webhooks.
+You can ask for up to 5 endpoints per platform. Each enabled endpoint gets
+every opted-in payload type, with identical bodies and headers; there's no
+per-endpoint filtering.
 
-## Get Your Signing Secret
+## Choose a security method
 
-The HMAC shared secret is delivered to you by your Zero Hash representative
-(there is no self-service "reveal secret" screen). Store it as a secret in your
-environment:
+One method applies per platform, and every endpoint uses the same credentials.
+The method is set by zerohash, not through the API.
+
+| Method | What you hold |
+|--------|---------------|
+| RSA (the default) | The `zh-public-key` from your zerohash representative. It is **not** the public key of an API key. CERT and PROD sign with different keys. |
+| Shared Secret (HMAC) | A secret zerohash configures for your platform on request |
+| OAuth 2.0 Client Credentials | Your identity provider issues zerohash a `client_id`; zerohash sends `Authorization: Bearer <token>` and no payload signature |
+| OAuth 2.0 with RSA | Both of the above |
 
 ```bash
-ZEROHASH_WEBHOOK_SECRET=your_zero_hash_hmac_shared_secret
+ZEROHASH_RSA_PUBLIC_KEY="-----BEGIN RSA PUBLIC KEY-----..."   # RSA
+ZEROHASH_WEBHOOK_SECRET=your_zerohash_shared_secret            # Shared Secret
 ```
 
-Never commit the secret. Rotate it via your Zero Hash rep if it is exposed.
+To change the method on an existing integration, contact your zerohash
+representative.
 
-## Webhook signing is different from REST API auth
+## Webhook signing is not REST API auth
 
-Zero Hash's REST API uses the `X-SCX-*` headers with a signature over
-`timestamp + method + path + body`, base64-encoded. **Webhook signing is a
-separate scheme** and does *not* use that format:
-
-- Webhooks are signed with **HMAC-SHA256** (or RSA-SHA256), **hex**-encoded.
-- The signed content is `payload + timestamp` (recommended) or `payload` alone
-  (legacy) — never method/path.
-
-Do not try to reuse REST API auth code to verify webhooks. See
-[verification.md](verification.md).
+zerohash's REST API authentication is a separate scheme. Webhook signatures
+use the `x-zh-hook-*` headers over the raw body plus timestamp (see
+[verification.md](verification.md)); don't reuse API auth code.
 
 ## Source IP allowlisting
 
-Zero Hash does not publish webhook source IP ranges, and this skill deliberately
-does not list any. If your infrastructure enforces IP allowlisting, **ask your
-Zero Hash representative** — the same person who provisions your destination URL
-and signing material — for the current source addresses, and treat whatever they
-give you as subject to change.
+zerohash's Webhook Security page lists these egress addresses:
 
-Do not copy IP ranges from third-party write-ups. Signature verification, not an
-allowlist, is the control that actually proves a request came from Zero Hash.
+- `18.189.25.175/32`
+- `3.18.218.32/32`
+- `3.22.145.85/32`
 
-## Test Mode vs Live Mode
+The OAuth 2.0 guide tells you to confirm the ranges for each environment with
+your zerohash contact. Signature verification is still the control that proves
+a request came from zerohash.
 
-Zero Hash operates separate **certification (sandbox)** and **production**
-environments. Webhook destinations and signing secrets are provisioned per
-environment by your rep — verify you are using the secret that matches the
-environment sending the webhook.
+## CERT and PROD
 
-## Register Your Endpoint (summary)
-
-1. Provide your HTTPS endpoint URL to your Zero Hash rep.
-2. Choose which payload types to receive.
-3. Receive and store the HMAC shared secret (and/or RSA public key).
-4. Verify every delivery before acting on it (see [verification.md](verification.md)).
+Use separate URLs and keys for each environment, so test traffic never touches
+production data.

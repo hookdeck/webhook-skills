@@ -14,9 +14,9 @@ from Zoom before acting on it. See [verification.md](verification.md).
 
 ## The URL Validation Handshake
 
-Before Zoom delivers real events, and whenever you save the endpoint URL, Zoom
-sends a one-time `endpoint.url_validation` event. Your endpoint must respond
-within 3 seconds with a JSON body proving you hold the Secret Token:
+When you click **Validate** on a new or changed endpoint URL, and again every 72
+hours, Zoom sends an `endpoint.url_validation` event. Your endpoint must respond
+within 3 seconds with a 200 or 204 and a JSON body proving you hold the Secret Token:
 
 ```json
 {
@@ -25,15 +25,16 @@ within 3 seconds with a JSON body proving you hold the Secret Token:
 }
 ```
 
-If your endpoint does not answer this challenge correctly, Zoom will not enable
-the subscription. Handle it in the same route as your event handling — see the
+If your endpoint does not answer this challenge correctly, Zoom won't let you
+save the subscription, and after six failed revalidations in a row it stops
+sending events and disables the subscription. Handle it in the same route as your event handling — see the
 examples.
 
 ## Common Event Types
 
 | Event | Triggered When | Common Use Cases |
 |-------|----------------|------------------|
-| `endpoint.url_validation` | Zoom validates your endpoint URL (one-time handshake) | Must be answered to enable the subscription |
+| `endpoint.url_validation` | Zoom validates your endpoint URL (on Validate and every 72 hours) | Must be answered to save the subscription and keep it enabled |
 | `meeting.started` | A meeting starts | Start recording bots, notify teams, begin tracking |
 | `meeting.ended` | A meeting ends | Trigger follow-ups, calculate duration, close sessions |
 | `meeting.participant_joined` | A participant joins a meeting | Attendance tracking, greetings, presence updates |
@@ -47,17 +48,18 @@ Zoom event payloads share a common envelope:
 ```json
 {
   "event": "meeting.started",
-  "event_ts": 1658940994397,
+  "event_ts": 1626230691572,
   "payload": {
-    "account_id": "AbCdEfGh",
+    "account_id": "Wk9PTV9BQ0NPVU5UX0lE",
     "object": {
-      "id": "123456789",
-      "uuid": "abcd1234==",
-      "host_id": "xyz987",
+      "id": "1234567890",
+      "uuid": "Wk9PTV9NRUVUSU5HX0lE",
+      "host_id": "Wk9PTV9VU0VSX0lE",
       "topic": "My Meeting",
-      "type": 2,
-      "start_time": "2026-07-02T10:00:00Z",
-      "timezone": "America/New_York"
+      "type": 8,
+      "start_time": "2021-07-13T21:44:51Z",
+      "timezone": "America/Los_Angeles",
+      "duration": 60
     }
   }
 }

@@ -46,9 +46,10 @@ npm test
 npx hookdeck-cli listen 3000 zoom --path /webhooks/zoom
 ```
 
-Use the printed URL (with the `/webhooks/zoom` path) as the Event notification
-endpoint URL in the Zoom App Marketplace. Zoom will send the
-`endpoint.url_validation` challenge, then real events.
+Create the `zoom` source in the Hookdeck dashboard first, with the **Zoom** source
+type and your Secret Token, so Hookdeck answers Zoom's `endpoint.url_validation`
+check. Then use the source's URL as the Event notification endpoint URL in the
+Zoom App Marketplace; events are forwarded to your local server.
 
 ### Trigger Test Events
 

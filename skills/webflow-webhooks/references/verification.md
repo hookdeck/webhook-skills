@@ -11,7 +11,7 @@ The signing process:
 
 ## Headers
 
-Signed webhooks include two headers:
+Webhooks created by an OAuth app, or with the API using a site token after April 14, 2025, include two headers (dashboard-created webhooks include neither):
 
 - **`x-webflow-timestamp`**: Unix epoch timestamp in milliseconds when the webhook was sent
 - **`x-webflow-signature`**: HMAC-SHA256 hash of the signed content
@@ -178,7 +178,7 @@ const signature = req.headers['X-Webflow-Signature'];
 **Solution**: Know which secret to use:
 
 - **OAuth App Webhooks**: Use your OAuth app's client secret
-- **API-created Webhooks (after April 2025)**: Use the webhook-specific secret returned in the creation response
+- **Site-token Webhooks created with the API after April 14, 2025**: Use the webhook's own secret, returned as `secretKey` in the creation response
 - **Dashboard Webhooks**: No signature verification available
 
 ### 4. Encoding Mismatch
@@ -231,21 +231,21 @@ function debugVerification(rawBody, signature, timestamp, secret) {
 
 ### 3. Test Signature Generation
 
-Create a test to verify your implementation:
+Test your implementation by signing a body yourself and checking that your
+verifier accepts it, and rejects it once you change one byte of the body or the
+timestamp:
 
 ```javascript
 const testPayload = '{"triggerType":"form_submission","payload":{}}';
-const testTimestamp = '1705332000';
+const testTimestamp = Date.now().toString(); // milliseconds, like x-webflow-timestamp
 const testSecret = 'test_secret';
 
-// Expected signature for these inputs
-const expectedSignature = crypto
+const testSignature = crypto
   .createHmac('sha256', testSecret)
   .update(`${testTimestamp}:${testPayload}`)
   .digest('hex');
 
-console.log('Test signature:', expectedSignature);
-// Should output: 3f8e5d6c6a1b8f7d4e2a9c5b1d7e3f9a2c4e6b8d0f3a5c7e9b1d3f5a7c9e0b2d
+console.log(verifyWebflowSignature(testPayload, testSignature, testTimestamp, testSecret)); // true
 ```
 
 ## Security Best Practices

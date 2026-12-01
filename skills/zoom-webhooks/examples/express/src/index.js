@@ -37,7 +37,7 @@ function verifyZoomWebhook(rawBody, timestamp, signature, secretToken) {
 }
 
 /**
- * Build the response body for Zoom's one-time endpoint.url_validation challenge.
+ * Build the response body for Zoom's endpoint.url_validation challenge (sent on Validate and every 72 hours).
  * encryptedToken = HMAC-SHA256(plainToken, secretToken) as hex.
  */
 function buildValidationResponse(plainToken, secretToken) {
@@ -67,7 +67,7 @@ app.post(
     const payload = JSON.parse(req.body.toString('utf8'));
     const event = payload.event;
 
-    // Answer the one-time URL validation handshake
+    // Answer the URL validation check (sent on Validate and again every 72 hours)
     if (event === 'endpoint.url_validation') {
       const response = buildValidationResponse(
         payload.payload.plainToken,
@@ -83,31 +83,31 @@ app.post(
     switch (event) {
       case 'meeting.started':
         console.log(`Meeting started: ${object?.topic} (${object?.id})`);
-        // TODO: Start recording bot, notify team, begin tracking, etc.
+        // Your code: Start recording bot, notify team, begin tracking, etc.
         break;
 
       case 'meeting.ended':
         console.log(`Meeting ended: ${object?.topic} (${object?.id})`);
-        // TODO: Trigger follow-ups, compute duration, close sessions, etc.
+        // Your code: Trigger follow-ups, compute duration, close sessions, etc.
         break;
 
       case 'meeting.participant_joined':
         console.log(
           `Participant joined ${object?.id}: ${object?.participant?.user_name}`
         );
-        // TODO: Attendance tracking, greetings, presence updates, etc.
+        // Your code: Attendance tracking, greetings, presence updates, etc.
         break;
 
       case 'meeting.participant_left':
         console.log(
           `Participant left ${object?.id}: ${object?.participant?.user_name}`
         );
-        // TODO: Attendance tracking, drop-off analytics, etc.
+        // Your code: Attendance tracking, drop-off analytics, etc.
         break;
 
       case 'recording.completed':
         console.log(`Recording completed for meeting ${object?.id}`);
-        // TODO: Download recording, transcribe, publish, notify, etc.
+        // Your code: Download recording, transcribe, publish, notify, etc.
         break;
 
       default:

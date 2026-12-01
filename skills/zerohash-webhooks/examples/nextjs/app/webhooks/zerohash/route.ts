@@ -3,10 +3,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 
-const webhookSecret = process.env.ZEROHASH_WEBHOOK_SECRET!;
-
-// Reject timestamps older/newer than this to guard against replay attacks.
-const TOLERANCE_MS = 5 * 60 * 1000; // ±5 minutes
+// zerohash's docs suggest a window of ±5 minutes.
+const TOLERANCE_MS = 5 * 60 * 1000;
 
 function timingSafeEqual(a: string, b: string): boolean {
   try {
@@ -17,54 +15,50 @@ function timingSafeEqual(a: string, b: string): boolean {
 }
 
 /**
- * Normalize x-zh-hook-timestamp to milliseconds.
+ * Verify a zerohash webhook.
  *
- * Zero Hash documents the ±5 minute replay window but NOT whether the timestamp
- * is in seconds or milliseconds. Assuming the wrong unit rejects every delivery,
- * so detect it from the magnitude: a ~10-digit value is seconds, a ~13-digit
- * value is already milliseconds. Only the staleness check needs this — the HMAC
- * always covers the timestamp string exactly as received.
+ * zerohash sets one security method per platform. Both sign the RAW body with
+ * the x-zh-hook-timestamp value (UNIX milliseconds) appended, no delimiter:
+ *  - RSA (the default): x-zh-hook-rsa-signature = hex RSA-PSS (SHA-256,
+ *    MGF1-SHA256), checked with ZEROHASH_RSA_PUBLIC_KEY (the PEM zh-public-key).
+ *  - Shared Secret: x-zh-hook-signature = hex HMAC-SHA256, checked with
+ *    ZEROHASH_WEBHOOK_SECRET.
+ * The legacy -256 headers sign the payload alone and will be phased out.
  */
-function toMillis(timestamp: string): number {
-  const value = Number(timestamp);
-  if (!Number.isFinite(value)) return NaN;
-  return Math.abs(value) < 1e11 ? value * 1000 : value;
-}
-
-/**
- * Verify a Zero Hash webhook signature.
- *
- * Zero Hash has no webhook SDK, so we verify manually. It signs the RAW request
- * body with HMAC-SHA256 (hex). Recommended scheme signs `payload + timestamp`
- * (no delimiter) from `x-zh-hook-signature` / `x-zh-hook-timestamp`; the legacy
- * scheme signs `payload` only via `x-zh-hook-signature-256`.
- */
-function verifyZeroHash(rawBody: string, headers: Headers, secret: string): boolean {
-  const signature = headers.get('x-zh-hook-signature');
+function verifyZeroHash(rawBody: Buffer, headers: Headers): boolean {
   const timestamp = headers.get('x-zh-hook-timestamp');
+  if (!timestamp || !/^\d+$/.test(timestamp)) return false;
+  if (Math.abs(Date.now() - Number(timestamp)) > TOLERANCE_MS) return false;
 
-  if (signature && timestamp) {
-    // Replay guard: accept a seconds or milliseconds timestamp (unit undocumented).
-    const timestampMs = toMillis(timestamp);
-    if (!Number.isFinite(timestampMs)) return false;
-    if (Math.abs(Date.now() - timestampMs) > TOLERANCE_MS) return false;
-    const expected = crypto
-      .createHmac('sha256', secret)
-      .update(rawBody + timestamp, 'utf8')
-      .digest('hex');
-    return timingSafeEqual(expected, signature);
+  const signedMessage = Buffer.concat([rawBody, Buffer.from(timestamp, 'utf8')]);
+  const rsaPublicKey = process.env.ZEROHASH_RSA_PUBLIC_KEY;
+  const webhookSecret = process.env.ZEROHASH_WEBHOOK_SECRET;
+
+  const rsaSignature = headers.get('x-zh-hook-rsa-signature');
+  if (rsaSignature && rsaPublicKey) {
+    try {
+      return crypto.verify(
+        'sha256',
+        signedMessage,
+        {
+          key: rsaPublicKey,
+          padding: crypto.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto.constants.RSA_PSS_SALTLEN_AUTO,
+        },
+        Buffer.from(rsaSignature, 'hex')
+      );
+    } catch {
+      return false;
+    }
   }
 
-  // NOTE: the legacy scheme has NO replay window — a captured request stays
-  // valid forever. If your Zero Hash rep has put you on the new
-  // x-zh-hook-signature + x-zh-hook-timestamp scheme, DELETE this branch.
-  const legacy = headers.get('x-zh-hook-signature-256');
-  if (legacy) {
+  const hmacSignature = headers.get('x-zh-hook-signature');
+  if (hmacSignature && webhookSecret) {
     const expected = crypto
-      .createHmac('sha256', secret)
-      .update(rawBody, 'utf8')
+      .createHmac('sha256', webhookSecret)
+      .update(signedMessage)
       .digest('hex');
-    return timingSafeEqual(expected, legacy);
+    return timingSafeEqual(expected, hmacSignature);
   }
 
   return false;
@@ -72,59 +66,58 @@ function verifyZeroHash(rawBody: string, headers: Headers, secret: string): bool
 
 export async function POST(request: NextRequest) {
   // Read the RAW body for signature verification (do not JSON.parse first).
-  const rawBody = await request.text();
+  const rawBody = Buffer.from(await request.arrayBuffer());
 
   if (
-    !request.headers.get('x-zh-hook-signature') &&
-    !request.headers.get('x-zh-hook-signature-256')
+    !request.headers.get('x-zh-hook-rsa-signature') &&
+    !request.headers.get('x-zh-hook-signature')
   ) {
     return NextResponse.json(
-      { error: 'Missing Zero Hash signature header' },
+      { error: 'Missing zerohash signature header' },
       { status: 400 }
     );
   }
 
-  if (!verifyZeroHash(rawBody, request.headers, webhookSecret)) {
+  if (!verifyZeroHash(rawBody, request.headers)) {
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
   }
 
-  // Signature verified - safe to parse. The event type is in a header.
-  // Zero Hash's docs are inconsistent about the exact payload-type strings
-  // (underscore vs dot forms) — confirm them with your Zero Hash rep and let the
-  // default branch log anything unexpected.
+  // The payload type travels in a header; bodies don't carry it.
   const payloadType = request.headers.get('x-zh-hook-payload-type');
-  // Unconfirmed header — may be absent (`.get()` returns null), so fall back to
-  // an id in the body or a hash of the payload for idempotency.
+  // zerohash provides this ID for idempotency checks.
   const notificationId = request.headers.get('x-zh-hook-notification-id');
-  const data = JSON.parse(rawBody);
+  const data = JSON.parse(rawBody.toString('utf8'));
 
-  // TODO: use notificationId (when present) to deduplicate (idempotency).
-  void notificationId;
-
+  // Your code: skip notificationId if you've already processed it.
   switch (payloadType) {
-    case 'trade_status_changed':
-      console.log(`Trade ${data.trade_id} status: ${data.status}`);
-      // TODO: update order/settlement state (accepted | active | terminated).
+    case 'trade.status_changed':
+      console.log(`Trade ${data.trade_id} state: ${data.trade_state}`);
+      // Your code: accepted, active or terminated (settled).
       break;
 
     case 'payment_status_changed':
-      console.log(`Payment ${data.payment_id} status: ${data.status}`);
-      // TODO: update payment state. The payload shape is not documented —
-      // log a real delivery before branching on specific status values.
+      // ACH and RTP bodies use transaction_id and payment_status;
+      // blockchain payment bodies use payment_id and status.
+      console.log(
+        `Payment ${data.transaction_id ?? data.payment_id} status: ${
+          data.payment_status ?? data.status
+        }`
+      );
+      // Your code: update the payment's state.
       break;
 
-    // Balance event name is unconfirmed — Zero Hash's docs show a dot form,
-    // so accept the underscore spelling too.
+    case 'participant_status_changed':
+      console.log(`Participant ${data.participant_code}: ${data.participant_status}`);
+      // Your code: enable or restrict the customer.
+      break;
+
     case 'account_balance.changed':
-    case 'account_balance_changed':
-      console.log(
-        `Balance changed: ${data.asset} ${data.account_type} = ${data.balance}`
-      );
-      // TODO: reconcile available/collateral balances.
+      console.log(`Balance: ${data.asset} ${data.account_type} = ${data.balance}`);
+      // Your code: reconcile the account balance.
       break;
 
     default:
-      console.log(`Unhandled payload type: ${payloadType}`);
+      console.log(`Unhandled payload type: ${payloadType} (${notificationId})`);
   }
 
   // Return 200 to acknowledge receipt.

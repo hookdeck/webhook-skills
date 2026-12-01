@@ -63,7 +63,7 @@ function handleEvent(event) {
 
     // --- Shows (read:shows) ------------------------------------------------
     case 'shows.created': // excludes rehearsals
-    case 'shows.updated': // fires even when only updated_at changed
+    case 'shows.updated': // status changes arrive as their own topics
       console.log(`${type}: show ${data.id} "${data.title}" (${data.status})`);
       break;
     case 'shows.started': // also fires when a stopped show resumes
@@ -85,7 +85,7 @@ function handleEvent(event) {
       if (data.recipient) console.log(`Recipient ${data.recipient.username}`);
       break;
     case 'shipments.label_generated':
-      // documents is null without read:customers and customer-address access.
+      // documents is null unless Whatnot approved your app for customer data.
       console.log(`Shipment ${data.shipment_id} label ${data.reason}: ${data.tracking?.carrier} ${data.tracking?.tracking_code}`);
       if (data.documents?.label_url) console.log(`Label: ${data.documents.label_url}`);
       break;

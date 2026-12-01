@@ -101,27 +101,28 @@ class TestUspsWebhook:
         )
         assert response.status_code == 200
 
-    def test_handles_all_tracking_statuses(self):
-        statuses = [
-            "Pre-Shipment",
-            "Accepted",
-            "In Transit",
-            "Out for Delivery",
-            "Delivered",
-            "Available for Pickup",
-            "Delivery Attempt",
-            "Alert",
-        ]
-        for status in statuses:
-            body, signature = build_notification(
-                {"trackingNumber": "9400100000000000000000", "status": status}, SECRET
-            )
-            response = client.post(
-                "/webhooks/usps",
-                content=body,
-                headers={"Content-Type": "application/json", "X-HMAC": signature},
-            )
-            assert response.status_code == 200, f"Failed for status: {status}"
+    def test_handles_payload_with_tracking_events(self):
+        # Field names and values from USPS's Tracking Subscription Event example
+        body, signature = build_notification(
+            {
+                "trackingNumber": "12345678",
+                "status": "Delivered, Front Door/Porch",
+                "trackingEvents": [
+                    {
+                        "eventCode": "01",
+                        "eventType": "Delivered, Front Door/Porch",
+                        "GMTTimestamp": "2025-02-07T17:55:12Z",
+                    }
+                ],
+            },
+            SECRET,
+        )
+        response = client.post(
+            "/webhooks/usps",
+            content=body,
+            headers={"Content-Type": "application/json", "X-HMAC": signature},
+        )
+        assert response.status_code == 200
 
 
 class TestHealth:

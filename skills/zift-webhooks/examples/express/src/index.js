@@ -29,9 +29,9 @@ function ackBody(payload) {
  * Classify a notification by its eventCode prefix.
  *
  * eventCode is `category.entity-action`, e.g. "billing.subscription-created" or
- * "processing.chargeback". Dispatching on the prefix is robust even if a
- * specific suffix differs from the documented examples — confirm exact literals
- * with Zift support at onboarding.
+ * "processing.return-processed". Zift does not publish the eventCode for every
+ * trigger, so dispatching on the prefix still catches codes you have not seen
+ * yet; log them and add a case once a real one arrives.
  *
  * @param {unknown} eventCode
  * @returns {'billing'|'processing'|'unknown'}
@@ -65,12 +65,12 @@ app.post('/webhooks/zift', express.json(), (req, res) => {
   switch (category) {
     case 'billing':
       console.log('Billing event:', payload.eventCode, 'dataType:', payload.dataType);
-      // TODO: update subscription / payment option / allocation records.
+      // Your code: update subscription / payment option / allocation records.
       break;
 
     case 'processing':
       console.log('Processing event:', payload.eventCode, 'dataType:', payload.dataType);
-      // TODO: handle chargeback / return / reversal / NOC (ACH detail in data).
+      // Your code: handle chargeback / return / reversal / NOC (ACH detail in data).
       break;
 
     default:

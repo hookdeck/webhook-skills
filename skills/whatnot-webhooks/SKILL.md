@@ -14,7 +14,7 @@ description: >
 license: MIT
 metadata:
   author: hookdeck
-  version: "0.2.1"
+  version: "0.2.2"
   repository: https://github.com/hookdeck/webhook-skills
 ---
 
@@ -136,18 +136,20 @@ hold, or that seller's events aren't delivered.
 | `orders.created` | `read:orders` | Order |
 | `orders.updated` | `read:orders` | Order |
 | `shows.created` | `read:shows` | Show. Excludes rehearsals |
-| `shows.updated` | `read:shows` | Show. Fires even when only `updated_at` changed |
+| `shows.updated` | `read:shows` | Show. Status changes arrive as their own topics |
 | `shows.started` | `read:shows` | `{ show_id }`. Also fires when a stopped show resumes |
-| `shows.ended` | `read:shows` | `{ show_id }`. Includes Whatnot ending an abandoned show |
-| `shows.cancelled` | `read:shows` | `{ show_id }` |
+| `shows.ended` | `read:shows` | `{ show_id }`. Includes Whatnot ending an abandoned show; no `removed_from_show` follows for its products |
+| `shows.cancelled` | `read:shows` | `{ show_id }`. No `removed_from_show` follows for its products |
 | `merchandising.products.added_to_show` | `read:merchandising` | `{ product_id, show_id }` |
 | `merchandising.products.removed_from_show` | `read:merchandising` | `{ product_id, show_id }`. Also fires when the listing was deleted |
 | `shipments.created` | `read:shipments` | Shipment |
 | `shipments.label_generated` | `read:shipments` | `{ shipment_id, reason, tracking, documents }` |
 | `shipments.tracking_code_added` | `read:shipments` | `{ shipment_id, tracking }` |
-| `shipments.parcel_updated` | `read:shipments` | `{ shipment_id, weight, dimensions, hazardous_material, signature_required, insurance }` |
-| `shipments.items.added` | `read:shipments` | `{ shipment_id, shipment_item_ids }` |
-| `shipments.items.removed` | `read:shipments` | `{ shipment_id, shipment_item_ids }` |
+| `shipments.parcel_updated` | `read:shipments` | `{ shipment_id, weight, dimensions, hazardous_material, signature_required, insurance }`. Seller edits only; item changes carry the parcel instead |
+| `shipments.items.added` | `read:shipments` | `{ shipment_id, shipment_item_ids, ship_after }` plus the parcel fields. `shipment_item_ids` is every item after the change |
+| `shipments.items.removed` | `read:shipments` | Same shape. `shipment_item_ids` is the items still on the shipment |
+| `shipments.cancelled` | `read:shipments` | Shipment. Cancelled by Whatnot support |
+| `shipments.replaced` | `read:shipments` | `{ previous_shipment, replacement_shipment }`. All items moved to another shipment |
 | `products.created` | `read:inventory` | Product |
 | `products.updated` | `read:inventory` | Product. Doesn't say which fields changed |
 | `products.deleted` | `read:inventory` | `{ id }` |
@@ -188,11 +190,11 @@ legitimate retries. Requests replayed later by a proxy that keeps the original
 headers (Hookdeck retries and replays, for example) fail it after 5 minutes,
 so behind Hookdeck rely on the source's verification or widen the window.
 
-**Customer data needs `read:customers`.** Without it these are `null`, so
-null-check them: `buyer` on orders; `recipient`, `destination_address` and
-`documents` on `shipments.created`; `documents` on `shipments.label_generated`.
-Addresses and shipping documents also need customer-address access (private
-apps have it; public apps get it once Whatnot approves them).
+**Customer data can be `null`.** Whatnot includes it only if it has approved
+your app for access, and the topic reference marks each field as requiring
+`read:customers`. Null-check `buyer` on orders; `recipient`,
+`destination_address` and `documents` on `shipments.created`; and `documents`
+on `shipments.label_generated`.
 
 **Money is a string.** `{ "amount": "49.77", "currency": "USD" }`. Keep
 `amount` as a string or decimal, never a float.

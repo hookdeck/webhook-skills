@@ -16,18 +16,21 @@ from Vercel:
 This is **not** Standard Webhooks — there is no `webhook-id` / `webhook-timestamp`
 / `webhook-signature` triple and no timestamp in the signed payload.
 
-## The `x-vercel-verify` Handshake
+## The Endpoint Test
 
-When a drain is created or tested, Vercel sends an **unsigned** probe (no
-`x-vercel-signature`). Your endpoint proves ownership by returning the
-verification token in the `x-vercel-verify` **response header**.
+Vercel tests a custom endpoint when a drain is created in the dashboard and when
+you click **Test**. The Drains docs say the endpoint should respond with
+`200 OK`; they don't say what the test request carries or whether it is signed.
+Vercel's Terraform provider additionally documents an `x-vercel-verify`
+**response header** holding a team verification code from
+`GET /v1/verify-endpoint`, which the Drains docs don't mention.
 
 Practical handling:
 
-1. Set the `x-vercel-verify` response header from `VERCEL_VERIFY` on every
-   response (safe to always include).
-2. If the request has **no** `x-vercel-signature`, treat it as the handshake:
-   respond `200` and do not attempt to parse or process logs.
+1. If `VERCEL_VERIFY` is set, return it as the `x-vercel-verify` response header
+   (harmless when Vercel doesn't check it).
+2. If the request has **no** `x-vercel-signature`, respond `200` and don't parse
+   or process it.
 3. If the request **has** `x-vercel-signature`, verify it; reject invalid
    signatures with `403`.
 
@@ -93,15 +96,15 @@ function parseLogs(rawBody) {
   verifier from another provider silently fails.
 - **No `sha1=` prefix.** The header value is the bare hex digest. Do not strip a
   prefix (there isn't one) and do not add one when comparing.
-- **Handshake requests are unsigned.** Don't reject a missing `x-vercel-signature`
-  with `403` — that would fail the create/test handshake. Return `200` with the
-  `x-vercel-verify` header instead.
+- **The endpoint test.** Vercel's docs don't say whether the creation test is
+  signed. Answering a request with no `x-vercel-signature` with `200` (and not
+  processing it) avoids failing the test.
 - **Timing-safe compare.** Use `crypto.timingSafeEqual` / `hmac.compare_digest`.
   Guard `timingSafeEqual` against length mismatches (it throws) by catching.
-- **gzip.** Vercel doesn't document whether the signature covers the compressed
-  or decompressed bytes when compression is enabled. If you turn it on, test a
-  real delivery against both (start with the decompressed bytes) — or leave
-  compression off to avoid the ambiguity.
+- **gzip.** The REST API can enable gzip compression for HTTP deliveries, and
+  Vercel doesn't document whether the signature covers the compressed or
+  decompressed bytes. Leave compression off unless you've tested a real
+  delivery.
 
 ## Debugging Verification Failures
 
@@ -110,7 +113,7 @@ function parseLogs(rawBody) {
 | Every signed delivery is 403 | Wrong secret, or you're hashing parsed JSON instead of the raw body |
 | Works locally, fails in prod | A proxy/body parser mutated the body before your handler saw it |
 | Digest length error / always false | Comparing hex string lengths mismatched, or using SHA256 |
-| Drain won't verify on creation | Endpoint not echoing `x-vercel-verify`, or returning non-200 to the unsigned probe |
+| Drain fails its test on creation | Endpoint not answering the test request with `200` (for example, rejecting it as unsigned) |
 
 Official reference:
 [Drains Security](https://vercel.com/docs/drains/security) ·

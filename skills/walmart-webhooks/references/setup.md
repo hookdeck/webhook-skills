@@ -2,76 +2,85 @@
 
 ## Prerequisites
 
-- A Walmart Marketplace **Seller Center** account with Developer/API access
-- Marketplace API credentials (Client ID + Client Secret) to call the Webhooks Subscription API
-- Your application's webhook endpoint URL — must be **HTTPS (TLS 1.2+)**
+- A Walmart Marketplace seller or approved Solution Provider account with API credentials (Client ID and Client Secret), used to get a `WM_SEC.ACCESS_TOKEN` for the Notifications API
+- `view_only` or `full_access` delegated scope on the resource whose events you want (`no_access` can't subscribe)
+- A public HTTP or HTTPS endpoint that answers within 3 seconds
 
-## 1. Set Up Your Performance Webhook Endpoint
+## 1. Discover event types
 
-1. Sign in to the [Walmart Developer Portal](https://developer.walmart.com/) and open the **Performance webhooks** documentation.
-2. Follow [Set up your Performance webhook endpoint](https://developer.walmart.com/us-marketplace/docs/set-up-your-performance-webhook-endpoint) to register your HTTPS endpoint URL.
-3. During setup you receive a **shared webhook secret**. Store it securely — it is the key used to compute and verify the `WM_SEC.SIGNATURE` HMAC-SHA256 signature.
+Call [Get event types](https://developer.walmart.com/us-marketplace/reference/geteventtypes) (`GET /v3/webhooks/eventTypes`). Each entry has the `eventType`, `eventVersion` and `resourceName` you must subscribe with. Availability varies by account and program, so use exactly what it returns.
 
-```bash
-# .env
-WALMART_WEBHOOK_SECRET=your_webhook_secret_here
+## 2. Choose credentials for your endpoint
+
+Walmart issues no webhook secret. You choose a credential and put it in the subscription's `authDetails`:
+
+```json
+"authDetails": {
+  "authMethod": "BASIC_AUTH",
+  "authHeaderName": "Authorization",
+  "userName": "choose_a_username",
+  "password": "choose_a_long_random_password"
+}
 ```
 
-## 2. Discover Available Event Types
+- `BASIC_AUTH`: Walmart sends the Base64 of `userName:password` in `authHeaderName`.
+- `OAUTH`: give `authUrl`, `clientId` and `clientSecret`. Walmart posts `grant_type=client_credentials` to your `authUrl` (which must return 200 with `access_token` and `expires_in`) and sends `Bearer <access_token>` in `authHeaderName`. Walmart calls OAuth the recommended method.
+- `HMAC`: `clientSecret` is the key for an HMAC-SHA256 of the body. Walmart doesn't publish the encoding.
 
-Call the [Get event types](https://developer.walmart.com/us-marketplace/docs/get-event-types) API to list every `eventType` you can subscribe to (each with a `resourceName` and `eventVersion`), for example:
+You can also add static `headers`, which Walmart includes on every delivery.
 
-- `PO_CREATED` (resource `ORDER`)
-- `INVENTORY_OOS` (resource `INVENTORY`)
-- `BUY_BOX_CHANGED` (resource `PRICE`)
-- `RETURN_CREATED` (resource `ReturnsAndRefunds`)
+## 3. Test the URL
 
-Those four names are confirmed. Other event types documented elsewhere in this
-skill (`OFFER_PUBLISHED`, `REPORT_STATUS`, `RETURN_DELIVERED`, and so on) are
-illustrative and were not confirmed — **this API is the source of truth**, and
-availability varies by account and program, so subscribe only to names it
-actually returns for you.
+Call [Test notification](https://developer.walmart.com/us-marketplace/reference/testnotification) (`POST /v3/webhooks/test`) with `eventType`, `eventVersion`, `resourceName`, `eventUrl` and the same `authDetails`. Walmart posts a sample event and reports success when your endpoint returns 200.
 
-## 3. Subscribe to Events
-
-Use Walmart's **Webhooks Subscription API** to subscribe your registered endpoint to the event types you care about. See [Subscribe to an event notification](https://developer.walmart.com/documentation/subscribe-to-report-ready-notification/).
-
-## 4. Verify Deliveries
-
-Every delivery includes these headers (matched case-insensitively):
-
-| Header | Meaning |
-|--------|---------|
-| `WM_SEC.TIMESTAMP` | Unix epoch **seconds** when the event was created |
-| `WM_SEC.SIGNATURE` | Base64 HMAC-SHA256 signature |
-| `WM_SEC.KEY_ID` | Optional — active secret id during rotation |
-
-Verify the signature over the canonical string (see [verification.md](verification.md)) before trusting the payload.
-
-## Secret Rotation
-
-Walmart may rotate the webhook secret. During rotation, deliveries include `WM_SEC.KEY_ID` so you can identify which secret to verify against. Keep both the old and new secret active until all deliveries carry the new `WM_SEC.KEY_ID`.
-
-## Test vs Production
-
-- Register a test endpoint (e.g. a Hookdeck tunnel) and trigger events in Seller Center to validate your handler.
-- For local testing, use the Hookdeck CLI:
+For local testing:
 
 ```bash
 npx hookdeck-cli listen 3000 walmart --path /webhooks/walmart
 ```
 
-## Note: Performance Webhooks vs Event Notifications
+Use the printed URL as `eventUrl`.
 
-Walmart has two related mechanisms:
+## 4. Create the subscription
 
-- **Performance webhooks** (this skill) — Walmart **signs the payload** with HMAC-SHA256 and you verify `WM_SEC.SIGNATURE`.
-- **Event notifications** — you create a subscription (`eventType` + `resourceName` + `eventUrl`) and choose an `authMethod` (`BASIC_AUTH`, `HMAC` with a `clientSecret`, or `OAUTH`). Here Walmart **authenticates itself** to your endpoint using credentials **you** configured, rather than signing the payload. Retries follow a `5 min → 15 min → 45 min` schedule.
+```bash
+curl --request POST \
+     --url https://marketplace.walmartapis.com/v3/webhooks/subscriptions \
+     --header 'WM_SEC.ACCESS_TOKEN: <access_token>' \
+     --header 'WM_QOS.CORRELATION_ID: <uuid>' \
+     --header 'WM_SVC.NAME: Walmart Marketplace' \
+     --header 'content-type: application/json' \
+     --data '{
+  "events": [
+    {
+      "eventType": "ORDER_UPDATES",
+      "eventVersion": "V1",
+      "resourceName": "ORDER",
+      "eventUrl": "https://example.com/webhooks/walmart",
+      "authDetails": {
+        "authMethod": "BASIC_AUTH",
+        "authHeaderName": "Authorization",
+        "userName": "choose_a_username",
+        "password": "choose_a_long_random_password"
+      },
+      "status": "ACTIVE"
+    }
+  ]
+}'
+```
 
-> Do **not** confuse either of these with the legacy `SHA256WithRSA` request-signing scheme (`WM_SEC.AUTH_SIGNATURE` / `WM_CONSUMER.*`) — that is how a **seller signs outbound calls to Walmart**, not how you verify inbound webhooks.
+Notifications are sent only while `status` is `ACTIVE`. Use Update subscription (`PATCH /v3/webhooks/subscriptions/{subscriptionId}`) to change the URL, credentials or status, and Get all subscriptions to audit them.
+
+## Migrating off the legacy order events
+
+`PO_CREATED`, `PO_LINE_AUTOCANCELLED` and `INTENT_TO_CANCEL` are removed on **December 15, 2026**. Subscribe to `ORDER_UPDATES` (resource `ORDER`) and route on its sub-event, then delete the legacy subscriptions.
+
+## Monitoring
+
+Walmart emails account administrators when a subscription keeps failing ("Webhook Delivery Failure - Action Required"). Add the people who run the integration as administrators, and alert on your own 2xx rate.
 
 ## Full Documentation
 
-- [Notifications overview](https://developer.walmart.com/us-marketplace/docs/notifications-overview)
-- [Set up your Performance webhook endpoint](https://developer.walmart.com/us-marketplace/docs/set-up-your-performance-webhook-endpoint)
-- [Security and authenticity](https://developer.walmart.com/us-marketplace/docs/security-and-authenticity)
+- [Subscribe to an event notification](https://developer.walmart.com/us-marketplace/docs/subscribe-to-an-event-notification)
+- [Create subscription](https://developer.walmart.com/us-marketplace/reference/createsubscription)
+- [Troubleshooting and delivery health](https://developer.walmart.com/us-marketplace/docs/troubleshooting-and-delivery-health)

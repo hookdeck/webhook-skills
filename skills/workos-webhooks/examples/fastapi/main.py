@@ -76,23 +76,23 @@ async def workos_webhook(request: Request):
 
     if event_type == "dsync.user.created":
         print(f"Directory user created: {data.get('id')}")
-        # TODO: Provision the user in your app
+        # Your code: Provision the user in your app
 
     elif event_type == "dsync.group.user_added":
         print(f"User added to directory group: {data.get('id')}")
-        # TODO: Grant group-based permissions
+        # Your code: Grant group-based permissions
 
     elif event_type == "connection.activated":
         print(f"SSO connection activated: {data.get('id')}")
-        # TODO: Enable SSO login for the organization
+        # Your code: Enable SSO login for the organization
 
     elif event_type == "user.created":
         print(f"User created: {data.get('id')}")
-        # TODO: Create a local user record
+        # Your code: Create a local user record
 
     elif event_type == "session.created":
         print(f"Session created: {data.get('id')}")
-        # TODO: Audit the login
+        # Your code: Audit the login
 
     else:
         print(f"Unhandled event type: {event_type}")

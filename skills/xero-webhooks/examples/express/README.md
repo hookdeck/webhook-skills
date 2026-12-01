@@ -39,19 +39,19 @@ npm test
 
 ### Receive real webhooks locally
 
-Use the Hookdeck CLI to forward Xero deliveries to your local server (no account required):
+ITR needs a 401 for incorrectly signed requests, so create a source of type **Xero** in the Hookdeck dashboard, paste your Webhook Key into it, and forward that source to your local server with the Hookdeck CLI:
 
 ```bash
-npx hookdeck-cli listen 3000 xero --path /webhooks/xero
+hookdeck listen 3000 <your-xero-source-name> --path /webhooks/xero
 ```
 
-Put the printed URL (with `/webhooks/xero`) in your app's **Delivery URL** field, then click **Send "Intent to receive"** in the Xero portal. Once ITR passes, make a change in a connected organisation (e.g. create a contact) to trigger a real event.
+Put the source URL in your app's delivery URL field, then start the Intent to Receive validation in the Xero portal. Once ITR passes, make a change in a connected organisation (e.g. create a contact) to trigger a real event.
 
 ## How verification works
 
 - Xero signs the **raw** body with HMAC-SHA256 using your signing key, base64-encoded, in `x-xero-signature`.
 - The endpoint returns **200** for a valid signature and **401** for an invalid one — exactly what ITR requires.
-- Return `401` (not `400`) for bad signatures, or ITR fails and the webhook stays inactive.
+- Return `401` (not `400`) for bad signatures, or ITR fails and no events are delivered.
 
 ## Endpoint
 

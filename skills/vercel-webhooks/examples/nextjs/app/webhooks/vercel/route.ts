@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
           id: event.payload.deployment?.id,
           url: event.payload.deployment?.url,
         });
-        // Deployment is now receiving traffic
+        // Sent only when your integration registered at least one check
         break;
 
       case 'deployment.error':

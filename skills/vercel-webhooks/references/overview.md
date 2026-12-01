@@ -12,7 +12,7 @@ Vercel webhooks are HTTP POST requests that Vercel sends to your application whe
 |-------|----------------|------------------|
 | `deployment.created` | A new deployment is initiated | Start deployment monitoring, notify team chat |
 | `deployment.succeeded` | Deployment completes successfully | Trigger smoke tests, update external status |
-| `deployment.ready` | Deployment is ready to receive traffic | Run end-to-end tests, warm up caches |
+| `deployment.ready` | Deployment is built and your integration registered at least one check | Run your checks against the deployment |
 | `deployment.error` | Deployment fails to complete | Alert on-call team, create incident ticket |
 | `deployment.canceled` | User cancels a deployment | Clean up temporary resources |
 | `deployment.promoted` | Production deployment is promoted | Update feature flags, clear CDN cache |
@@ -24,7 +24,7 @@ Vercel webhooks are HTTP POST requests that Vercel sends to your application whe
 | `project.created` | New project is created | Set up monitoring, create dashboards |
 | `project.removed` | Project is deleted | Archive data, clean up resources |
 | `project.renamed` | Project name changes | Update external references |
-| `domain.created` | Domain is added to project | Configure DNS, update SSL certificates |
+| `domain.created` | Domain is created | Configure DNS, update SSL certificates |
 
 ### Integration Events
 
@@ -93,7 +93,7 @@ Vercel documents these keys for `deployment.created` (no example body is publish
 ## Best Practices
 
 1. **Always verify signatures** - Ensure webhooks are from Vercel
-2. **Handle events idempotently** - Same webhook might be delivered multiple times
+2. **Handle events idempotently** - Vercel can deliver an event more than once, and a repeat can carry a new `id`, so deduplicate on the event type plus the resource's own IDs rather than `id` alone ([Sandbox lifecycle webhooks](https://vercel.com/docs/sandbox/lifecycle-webhooks#handle-duplicate-and-delayed-events))
 3. **Return 200 quickly** - Process events asynchronously to avoid timeouts
 4. **Log all events** - Helps with debugging and audit trails
 5. **Handle unknown events** - New event types may be added

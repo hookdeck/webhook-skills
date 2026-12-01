@@ -36,35 +36,55 @@ def handle_event(event: dict) -> None:
 
     Payloads are thin: fetch the resource from ``event["resourceUrl"]``
     (authenticated with an OAuth2 token + ``Xero-tenant-id``) to get the full
-    record. Dedupe on resourceId + eventDateUtc for idempotency.
+    record. Xero gives events no ID, so dedupe on eventCategory + eventType +
+    resourceId + eventDateUtc for idempotency.
     """
-    key = f"{event.get('eventCategory')}/{event.get('eventType')}"
+    # Xero's spec says CREATE/UPDATE, but some of its examples print "Update".
+    key = f"{event.get('eventCategory')}/{str(event.get('eventType', '')).upper()}"
     resource_id = event.get("resourceId")
 
     if key == "CONTACT/CREATE":
         print(f"New contact: {resource_id}")
-        # TODO: fetch resourceUrl, sync new contact to your CRM
+        # Your code: fetch resourceUrl, sync new contact to your CRM
     elif key == "CONTACT/UPDATE":
         print(f"Contact updated: {resource_id}")
-        # TODO: fetch resourceUrl, update local contact record
+        # Your code: fetch resourceUrl, update local contact record
     elif key == "INVOICE/CREATE":
         print(f"New invoice: {resource_id}")
-        # TODO: fetch resourceUrl, record receivable/payable
+        # Your code: fetch resourceUrl, record receivable/payable
     elif key == "INVOICE/UPDATE":
         print(f"Invoice updated: {resource_id}")
-        # TODO: fetch resourceUrl, reconcile payment/status change
+        # Your code: fetch resourceUrl, reconcile payment/status change
     elif key == "CREDITNOTE/CREATE":
         print(f"New credit note: {resource_id}")
-        # TODO: fetch resourceUrl, track refund/adjustment
+        # Your code: fetch resourceUrl, track refund/adjustment
     elif key == "CREDITNOTE/UPDATE":
         print(f"Credit note updated: {resource_id}")
-        # TODO: fetch resourceUrl, update refund/adjustment
+        # Your code: fetch resourceUrl, update refund/adjustment
+    elif key == "PAYMENT/CREATE":
+        print(f"New payment: {resource_id}")
+        # Your code: fetch resourceUrl, apply the payment (data.Status is AUTHORISED)
+    elif key == "PAYMENT/UPDATE":
+        print(f"Payment deleted: {resource_id}")
+        # Your code: reverse the payment (data.Status is DELETED)
+    elif key == "PREPAYMENT/CREATE":
+        print(f"New prepayment: {resource_id}")
+        # Your code: fetch resourceUrl, record the prepayment
+    elif key == "PREPAYMENT/UPDATE":
+        print(f"Prepayment updated: {resource_id}")
+        # Your code: fetch resourceUrl, update the prepayment
+    elif key == "OVERPAYMENT/CREATE":
+        print(f"New overpayment: {resource_id}")
+        # Your code: fetch resourceUrl, record the overpayment
+    elif key == "OVERPAYMENT/UPDATE":
+        print(f"Overpayment updated: {resource_id}")
+        # Your code: fetch resourceUrl, update the overpayment
     elif key == "SUBSCRIPTION/CREATE":
         print(f"New subscription: {resource_id}")
-        # TODO: provision access for new app-store subscription
+        # Your code: provision access for new app-store subscription
     elif key == "SUBSCRIPTION/UPDATE":
         print(f"Subscription updated: {resource_id}")
-        # TODO: handle upgrade/cancellation/renewal
+        # Your code: handle upgrade/cancellation/renewal
     else:
         print(f"Unhandled event: {key} ({resource_id})")
 
@@ -77,7 +97,7 @@ async def xero_webhook(request: Request):
 
     # Verify first. Xero's Intent to Receive (ITR) requires 200 for a valid
     # signature and 401 for an invalid one. Return 401 (NOT 400) for a bad
-    # signature or ITR will fail and the webhook will stay inactive.
+    # signature or ITR will fail and no events will be delivered.
     if not verify_xero_signature(raw_body, signature, XERO_WEBHOOK_KEY):
         print("Xero signature verification failed")
         return Response(content="Unauthorized", status_code=401)

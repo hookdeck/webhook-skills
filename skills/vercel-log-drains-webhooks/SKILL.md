@@ -2,8 +2,8 @@
 name: vercel-log-drains-webhooks
 description: >
   Receive and verify Vercel Log Drains deliveries. Use when setting up a Vercel
-  log drain HTTP endpoint, debugging x-vercel-signature verification, handling the
-  x-vercel-verify endpoint handshake, or processing batched log entries from
+  log drain HTTP endpoint, debugging x-vercel-signature verification, passing the
+  drain's endpoint test, or processing batched log entries from
   sources like lambda, edge, build, static, external, firewall, and redirect.
 license: MIT
 metadata:
@@ -23,7 +23,7 @@ HMAC-SHA1.
 
 - How do I receive Vercel Log Drains?
 - How do I verify the `x-vercel-signature` header?
-- How do I complete the `x-vercel-verify` endpoint handshake?
+- How do I pass the endpoint test when I create a drain?
 - Why is my Vercel log drain signature verification failing?
 - How do I parse batched log entries (JSON array or NDJSON)?
 - How do I handle logs from `lambda`, `edge`, `build`, or `firewall` sources?
@@ -66,14 +66,19 @@ def verify(raw_body: bytes, signature_header: str, secret: str) -> bool:
     return hmac.compare_digest(signature_header, expected)
 ```
 
-### Endpoint handshake (`x-vercel-verify`)
+### Endpoint test on creation
 
-When a drain is **created or tested**, Vercel sends an unsigned probe request.
-Your endpoint must respond `200 OK` with an `x-vercel-verify` **response header**
-echoing the verification token shown in the dashboard. Because the probe is
-unsigned, treat a request with no `x-vercel-signature` as the handshake: return
-200 with the verify header and do **not** process logs. Signed deliveries then
-carry `x-vercel-signature`; reject those with an invalid signature (`403`).
+Vercel tests a custom endpoint automatically when you create a drain in the
+dashboard, and again whenever you click **Test**. Its docs say your endpoint
+should respond with `200 OK`; they don't say whether the test request is signed.
+The REST API and CLI also treat the drain secret as optional. So the examples
+answer a request with no `x-vercel-signature` with `200` and don't process it,
+and reject a signed request with an invalid signature (`403`).
+
+Vercel's Terraform provider also documents an `x-vercel-verify` **response
+header** holding a team verification code (from `GET /v1/verify-endpoint`). The
+drain docs don't mention it. The examples return it only when `VERCEL_VERIFY`
+is set.
 
 > **For complete handlers with route wiring, log parsing, and tests**, see:
 > - [examples/express/](examples/express/)
@@ -82,8 +87,9 @@ carry `x-vercel-signature`; reject those with an invalid signature (`403`).
 
 ## Log Sources (the "event" dimension)
 
-Log drains do not have named event types. Each log entry carries a `source`
-field — dispatch on it the way you would on an event type.
+Log drains do not have named event types. Each log entry carries a required
+`source` field, which is also what you choose on the drain. Dispatch on it the
+way you would on an event type.
 
 | `source` | Emitted by |
 |----------|------------|
@@ -108,21 +114,23 @@ A single request contains a **batch** of log entries in one of two encodings
 - **JSON** — a JSON array of log objects: `[{…},{…}]`
 - **NDJSON** — one JSON object per line (newline-delimited)
 
-Handlers should support both (optionally gzip-compressed). Message fields may be
-truncated when they exceed 256 KB.
+Handlers should support both. Vercel batches logs into payloads of up to 1 MB,
+and a `message` may be truncated when it exceeds 256 KB. The REST API can turn on
+gzip compression for HTTP deliveries; the docs don't say whether the signature
+covers the compressed bytes, so leave it off unless you've tested it.
 
 ## Important Headers
 
 | Header | Description |
 |--------|-------------|
-| `x-vercel-signature` | HMAC-SHA1 hex digest of the raw body (only on signed deliveries) |
-| `x-vercel-verify` | Sent on the setup probe; echo it back as a **response** header |
+| `x-vercel-signature` | HMAC-SHA1 hex digest of the raw body, keyed with the drain secret |
+| `user-agent` | `VercelDrain/1.0 (+https://vercel.com/docs/drains)` |
 
 ## Environment Variables
 
 ```bash
 VERCEL_LOG_DRAIN_SECRET=your_drain_signature_secret   # Team Settings > Drains > Edit
-VERCEL_VERIFY=your_verification_token                  # shown when creating the drain
+VERCEL_VERIFY=your_verification_code                   # optional, see Endpoint test on creation
 ```
 
 ## Local Development
@@ -136,7 +144,7 @@ npx hookdeck-cli listen 3000 vercel-log-drains --path /webhooks/vercel-log-drain
 
 - [references/overview.md](references/overview.md) - What log drains are, sources, log schema
 - [references/setup.md](references/setup.md) - Dashboard and REST API configuration
-- [references/verification.md](references/verification.md) - Signature verification and the verify handshake
+- [references/verification.md](references/verification.md) - Signature verification and the endpoint test
 
 ## Attribution
 

@@ -2,12 +2,21 @@ const request = require('supertest');
 
 const { app, ackBody, eventCategory } = require('../src/index');
 
+// Zift's documented Billing Notifications sample payload (api.zift.io/#webhooks).
 const NOTIFICATION = {
-  notificationId: 272638,
-  eventCode: 'billing.subscription-created',
-  eventDate: 1753670400000,
-  dataType: 'subscription',
-  data: { subscriptionId: 'sub_123' },
+  notificationId: 81104,
+  eventCode: 'billing.transaction-created',
+  eventDate: 1685741738000,
+  dataType: 'object',
+  data: {
+    objectType: 'payment',
+    accountId: 7128001,
+    customerId: 189924,
+    customerCode: '189924',
+    id: 1824364,
+    code: '1824364',
+    type: 'RI',
+  },
 };
 
 describe('ackBody', () => {
@@ -27,12 +36,11 @@ describe('ackBody', () => {
 describe('eventCategory', () => {
   it('classifies billing events', () => {
     expect(eventCategory('billing.subscription-created')).toBe('billing');
-    expect(eventCategory('billing.payment-processed')).toBe('billing');
+    expect(eventCategory('billing.transaction-created')).toBe('billing');
   });
 
   it('classifies processing events', () => {
-    expect(eventCategory('processing.chargeback')).toBe('processing');
-    expect(eventCategory('processing.noc')).toBe('processing');
+    expect(eventCategory('processing.return-processed')).toBe('processing');
   });
 
   it('returns unknown for other or non-string codes', () => {
@@ -46,7 +54,7 @@ describe('POST /webhooks/zift', () => {
   it('acknowledges by echoing the notificationId', async () => {
     const res = await request(app).post('/webhooks/zift').send(NOTIFICATION);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ notificationId: 272638 });
+    expect(res.body).toEqual({ notificationId: 81104 });
   });
 
   it('preserves a string notificationId in the acknowledgement', async () => {
@@ -66,16 +74,14 @@ describe('POST /webhooks/zift', () => {
   it('handles billing and processing events', async () => {
     for (const eventCode of [
       'billing.subscription-created',
-      'billing.payment-option-created',
-      'processing.chargeback',
-      'processing.return',
-      'processing.noc',
+      'billing.transaction-created',
+      'processing.return-processed',
     ]) {
       const res = await request(app)
         .post('/webhooks/zift')
         .send({ ...NOTIFICATION, eventCode });
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ notificationId: 272638 });
+      expect(res.body).toEqual({ notificationId: 81104 });
     }
   });
 });

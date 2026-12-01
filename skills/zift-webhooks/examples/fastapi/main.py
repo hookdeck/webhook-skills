@@ -33,9 +33,9 @@ def event_category(event_code: Any) -> str:
     Classify a notification by its eventCode prefix.
 
     eventCode is ``category.entity-action``, e.g. "billing.subscription-created"
-    or "processing.chargeback". Dispatching on the prefix is robust even if a
-    specific suffix differs from the documented examples — confirm exact literals
-    with Zift support at onboarding.
+    or "processing.return-processed". Zift does not publish the eventCode for
+    every trigger, so dispatching on the prefix still catches codes you have not
+    seen yet; log them and add a case once a real one arrives.
     """
     if not isinstance(event_code, str):
         return "unknown"
@@ -64,11 +64,11 @@ async def handle_zift_webhook(payload: Dict[str, Any]):
     # processed (dedupe on notificationId before side effects).
     if category == "billing":
         print(f"Billing event: {payload.get('eventCode')} dataType: {payload.get('dataType')}")
-        # TODO: update subscription / payment option / allocation records.
+        # Your code: update subscription / payment option / allocation records.
 
     elif category == "processing":
         print(f"Processing event: {payload.get('eventCode')} dataType: {payload.get('dataType')}")
-        # TODO: handle chargeback / return / reversal / NOC (ACH detail in data).
+        # Your code: handle chargeback / return / reversal / NOC (ACH detail in data).
 
     else:
         print(f"Unhandled eventCode: {payload.get('eventCode')}")

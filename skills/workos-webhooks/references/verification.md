@@ -78,7 +78,7 @@ def verify_workos_signature(raw_body: bytes, header: str, secret: str,
     return hmac.compare_digest(expected, signature)
 ```
 
-The WorkOS **Python SDK** also ships `workos.webhooks.construct_event(...)`; the
+The WorkOS **Python SDK** also ships `workos_client.webhooks.verify_event(event_body=..., event_signature=..., secret=...)`; the
 manual approach above is shown because it's dependency-free and makes the
 algorithm explicit.
 

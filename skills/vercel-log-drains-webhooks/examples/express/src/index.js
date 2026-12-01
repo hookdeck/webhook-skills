@@ -69,37 +69,37 @@ function handleLogEntry(log) {
   switch (log.source) {
     case 'lambda':
       console.log(`[lambda] ${log.level} ${log.statusCode ?? ''} ${log.path ?? ''}: ${log.message ?? ''}`);
-      // TODO: forward function logs / errors to your observability stack
+      // Your code: forward function logs / errors to your observability stack
       break;
 
     case 'edge':
       console.log(`[edge] ${log.level} ${log.path ?? ''}: ${log.message ?? ''}`);
-      // TODO: analyze edge/middleware behavior
+      // Your code: analyze edge/middleware behavior
       break;
 
     case 'build':
       console.log(`[build] ${log.level} (${log.buildId ?? 'n/a'}): ${log.message ?? ''}`);
-      // TODO: capture build output, detect failures
+      // Your code: capture build output, detect failures
       break;
 
     case 'static':
       console.log(`[static] ${log.statusCode ?? ''} ${log.path ?? ''}`);
-      // TODO: track static asset access
+      // Your code: track static asset access
       break;
 
     case 'external':
       console.log(`[external] ${log.destination ?? ''} ${log.path ?? ''}`);
-      // TODO: monitor external rewrites
+      // Your code: monitor external rewrites
       break;
 
     case 'firewall':
       console.log(`[firewall] ${log.proxy?.wafAction ?? 'denied'} ${log.proxy?.clientIp ?? ''} ${log.path ?? ''}`);
-      // TODO: alert on blocked/attack traffic
+      // Your code: alert on blocked/attack traffic
       break;
 
     case 'redirect':
       console.log(`[redirect] ${log.path ?? ''} -> ${log.destination ?? ''}`);
-      // TODO: audit redirect rules
+      // Your code: audit redirect rules
       break;
 
     default:
@@ -118,15 +118,18 @@ app.post(
   '/webhooks/vercel-log-drains',
   express.raw({ type: '*/*' }),
   (req, res) => {
-    // Always echo the verification token so the create/test handshake succeeds.
+    // Vercel's Terraform provider documents an x-vercel-verify response header
+    // (a team code from GET /v1/verify-endpoint); the drain docs only ask for a
+    // 200. Send it when VERCEL_VERIFY is set.
     if (process.env.VERCEL_VERIFY) {
       res.setHeader('x-vercel-verify', process.env.VERCEL_VERIFY);
     }
 
     const signature = req.headers['x-vercel-signature'];
 
-    // The create/test probe is unsigned. Treat a missing signature as the
-    // handshake: acknowledge with 200 and do not process logs.
+    // Vercel's docs don't say whether the creation test is signed, and a drain
+    // created without a secret may send none. Acknowledge an unsigned request
+    // with 200 and don't process it.
     if (!signature) {
       return res.status(200).json({ received: true, handshake: true });
     }

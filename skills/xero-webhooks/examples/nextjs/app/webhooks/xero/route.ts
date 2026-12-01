@@ -7,10 +7,18 @@ interface XeroEvent {
   resourceUrl: string;
   resourceId: string;
   eventDateUtc: string;
-  eventType: 'CREATE' | 'UPDATE';
-  eventCategory: 'CONTACT' | 'INVOICE' | 'CREDITNOTE' | 'SUBSCRIPTION';
+  eventType: string; // 'CREATE' | 'UPDATE' (some examples print 'Update')
+  eventCategory:
+    | 'CONTACT'
+    | 'INVOICE'
+    | 'CREDITNOTE'
+    | 'PAYMENT'
+    | 'PREPAYMENT'
+    | 'OVERPAYMENT'
+    | 'SUBSCRIPTION';
   tenantId: string;
   tenantType: 'ORGANISATION' | 'APPLICATION';
+  data?: Record<string, string>;
 }
 
 /**
@@ -42,43 +50,69 @@ function verifyXeroSignature(
 /**
  * Handle a single Xero event. Payloads are thin: fetch the resource from
  * `event.resourceUrl` (authenticated with an OAuth2 token + `Xero-tenant-id`)
- * to get the full record. Dedupe on resourceId + eventDateUtc for idempotency.
+ * to get the full record. Xero gives events no ID, so dedupe on
+ * eventCategory + eventType + resourceId + eventDateUtc for idempotency.
  */
 function handleEvent(event: XeroEvent): void {
-  const key = `${event.eventCategory}/${event.eventType}`;
+  // Xero's spec says CREATE/UPDATE, but some of its examples print "Update".
+  const key = `${event.eventCategory}/${String(event.eventType).toUpperCase()}`;
 
   switch (key) {
     case 'CONTACT/CREATE':
       console.log('New contact:', event.resourceId);
-      // TODO: fetch event.resourceUrl, sync new contact to your CRM
+      // Your code: fetch event.resourceUrl, sync new contact to your CRM
       break;
     case 'CONTACT/UPDATE':
       console.log('Contact updated:', event.resourceId);
-      // TODO: fetch event.resourceUrl, update local contact record
+      // Your code: fetch event.resourceUrl, update local contact record
       break;
     case 'INVOICE/CREATE':
       console.log('New invoice:', event.resourceId);
-      // TODO: fetch event.resourceUrl, record receivable/payable
+      // Your code: fetch event.resourceUrl, record receivable/payable
       break;
     case 'INVOICE/UPDATE':
       console.log('Invoice updated:', event.resourceId);
-      // TODO: fetch event.resourceUrl, reconcile payment/status change
+      // Your code: fetch event.resourceUrl, reconcile payment/status change
       break;
     case 'CREDITNOTE/CREATE':
       console.log('New credit note:', event.resourceId);
-      // TODO: fetch event.resourceUrl, track refund/adjustment
+      // Your code: fetch event.resourceUrl, track refund/adjustment
       break;
     case 'CREDITNOTE/UPDATE':
       console.log('Credit note updated:', event.resourceId);
-      // TODO: fetch event.resourceUrl, update refund/adjustment
+      // Your code: fetch event.resourceUrl, update refund/adjustment
+      break;
+    case 'PAYMENT/CREATE':
+      console.log('New payment:', event.resourceId);
+      // Your code: fetch event.resourceUrl, apply the payment (data.Status is AUTHORISED)
+      break;
+    case 'PAYMENT/UPDATE':
+      console.log('Payment deleted:', event.resourceId);
+      // Your code: reverse the payment (data.Status is DELETED)
+      break;
+    case 'PREPAYMENT/CREATE':
+      console.log('New prepayment:', event.resourceId);
+      // Your code: fetch event.resourceUrl, record the prepayment
+      break;
+    case 'PREPAYMENT/UPDATE':
+      console.log('Prepayment updated:', event.resourceId);
+      // Your code: fetch event.resourceUrl, update the prepayment
+      break;
+    case 'OVERPAYMENT/CREATE':
+      console.log('New overpayment:', event.resourceId);
+      // Your code: fetch event.resourceUrl, record the overpayment
+      break;
+    case 'OVERPAYMENT/UPDATE':
+      console.log('Overpayment updated:', event.resourceId);
+      // Your code: fetch event.resourceUrl, update the overpayment
       break;
     case 'SUBSCRIPTION/CREATE':
       console.log('New subscription:', event.resourceId);
-      // TODO: provision access for new app-store subscription
+      // Your code: provision access for new app-store subscription
       break;
     case 'SUBSCRIPTION/UPDATE':
       console.log('Subscription updated:', event.resourceId);
-      // TODO: handle upgrade/cancellation/renewal
+      // Your code: handle upgrade/cancellation/renewal
       break;
     default:
       console.log(`Unhandled event: ${key} (${event.resourceId})`);
@@ -92,7 +126,7 @@ export async function POST(request: NextRequest) {
 
   // Verify first. Xero's Intent to Receive (ITR) requires 200 for a valid
   // signature and 401 for an invalid one. Return 401 (NOT 400) for a bad
-  // signature or ITR will fail and the webhook will stay inactive.
+  // signature or ITR will fail and no events will be delivered.
   if (!verifyXeroSignature(rawBody, signature, process.env.XERO_WEBHOOK_KEY as string)) {
     console.error('Xero signature verification failed');
     return new NextResponse('Unauthorized', { status: 401 });

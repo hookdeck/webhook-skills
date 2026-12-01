@@ -1,168 +1,100 @@
 const request = require('supertest');
-const crypto = require('crypto');
 
-// Set test environment variables before importing app
-process.env.WALMART_WEBHOOK_SECRET = 'test_walmart_secret';
+process.env.WALMART_WEBHOOK_USERNAME = 'test_user';
+process.env.WALMART_WEBHOOK_PASSWORD = 'test_password';
+delete process.env.WALMART_AUTH_HEADER;
 
-const { app, verifyWalmartWebhook, isTimestampFresh } = require('../src/index');
+const { app, verifyWalmartBasicAuth, describeEvent } = require('../src/index');
 
-const SECRET = process.env.WALMART_WEBHOOK_SECRET;
+const encoded = Buffer.from('test_user:test_password').toString('base64');
 
-/**
- * Generate a valid Walmart signature for testing, mirroring Walmart's algorithm:
- *   base64(HMAC_SHA256(secret, METHOD\nPATH\nTIMESTAMP\nSHA256_HEX(body)))
- */
-function generateWalmartSignature({ method = 'POST', pathWithQuery, timestamp, body, secret }) {
-  const bodyHash = crypto.createHash('sha256').update(body).digest('hex');
-  const stringToSign = [method.toUpperCase(), pathWithQuery, String(timestamp), bodyHash].join('\n');
-  return crypto.createHmac('sha256', secret).update(stringToSign).digest('base64');
-}
+// Walmart's OFFER_UNPUBLISHED example (offer-unpublished-event page).
+const offerUnpublished = {
+  source: {
+    eventType: 'OFFER_UNPUBLISHED',
+    eventTime: '2019-02-21T01:01:08.000Z',
+    eventId: '03d34580-61d4-11ea-9e23-cd38810ff7cd',
+  },
+  payload: {
+    partnerId: '12300014482',
+    sku: '83852627',
+    publishStatus: 'UNPUBLISHED',
+    lifecycleStatus: 'ACTIVE',
+    statusChangeReasons: { SHIPPING_INFO_MISSING: 'No shipping information was set up.' },
+  },
+};
 
-function nowSeconds() {
-  return Math.floor(Date.now() / 1000);
-}
-
-describe('verifyWalmartWebhook', () => {
-  const path = '/webhooks/walmart';
-
-  it('returns true for a valid signature', () => {
-    const timestamp = String(nowSeconds());
-    const body = '{"eventType":"PO_CREATED"}';
-    const signature = generateWalmartSignature({ pathWithQuery: path, timestamp, body, secret: SECRET });
-
-    expect(verifyWalmartWebhook({
-      method: 'POST', pathWithQuery: path, timestamp, rawBody: body, signature, secret: SECRET,
-    })).toBe(true);
+describe('verifyWalmartBasicAuth', () => {
+  it('accepts the Basic form', () => {
+    expect(verifyWalmartBasicAuth(`Basic ${encoded}`, 'test_user', 'test_password')).toBe(true);
   });
 
-  it('returns false for an invalid signature', () => {
-    const timestamp = String(nowSeconds());
-    expect(verifyWalmartWebhook({
-      method: 'POST', pathWithQuery: path, timestamp, rawBody: '{}', signature: 'not-a-signature', secret: SECRET,
-    })).toBe(false);
+  it('accepts the bare Base64 form', () => {
+    expect(verifyWalmartBasicAuth(encoded, 'test_user', 'test_password')).toBe(true);
   });
 
-  it('returns false when the body is tampered', () => {
-    const timestamp = String(nowSeconds());
-    const body = '{"eventType":"PO_CREATED","amount":100}';
-    const signature = generateWalmartSignature({ pathWithQuery: path, timestamp, body, secret: SECRET });
-
-    expect(verifyWalmartWebhook({
-      method: 'POST', pathWithQuery: path, timestamp,
-      rawBody: '{"eventType":"PO_CREATED","amount":999}', signature, secret: SECRET,
-    })).toBe(false);
+  it('rejects wrong credentials', () => {
+    const wrong = Buffer.from('test_user:other').toString('base64');
+    expect(verifyWalmartBasicAuth(`Basic ${wrong}`, 'test_user', 'test_password')).toBe(false);
   });
 
-  it('returns false for the wrong secret', () => {
-    const timestamp = String(nowSeconds());
-    const body = '{"eventType":"PO_CREATED"}';
-    const signature = generateWalmartSignature({ pathWithQuery: path, timestamp, body, secret: SECRET });
-
-    expect(verifyWalmartWebhook({
-      method: 'POST', pathWithQuery: path, timestamp, rawBody: body, signature, secret: 'wrong_secret',
-    })).toBe(false);
+  it('rejects a missing header', () => {
+    expect(verifyWalmartBasicAuth(undefined, 'test_user', 'test_password')).toBe(false);
   });
 
-  it('includes the query string in the signed path', () => {
-    const timestamp = String(nowSeconds());
-    const pathWithQuery = '/webhooks/walmart?tenant=abc';
-    const body = '{"eventType":"PO_CREATED"}';
-    const signature = generateWalmartSignature({ pathWithQuery, timestamp, body, secret: SECRET });
-
-    expect(verifyWalmartWebhook({
-      method: 'POST', pathWithQuery, timestamp, rawBody: body, signature, secret: SECRET,
-    })).toBe(true);
-    // Same signature must fail if the query string is dropped
-    expect(verifyWalmartWebhook({
-      method: 'POST', pathWithQuery: path, timestamp, rawBody: body, signature, secret: SECRET,
-    })).toBe(false);
-  });
-
-  it('returns false when headers are missing', () => {
-    expect(verifyWalmartWebhook({
-      method: 'POST', pathWithQuery: path, timestamp: undefined, rawBody: '{}', signature: undefined, secret: SECRET,
-    })).toBe(false);
+  it('returns null when credentials are not configured', () => {
+    expect(verifyWalmartBasicAuth(`Basic ${encoded}`, '', '')).toBe(null);
   });
 });
 
-describe('isTimestampFresh', () => {
-  it('accepts a current timestamp', () => {
-    expect(isTimestampFresh(String(nowSeconds()))).toBe(true);
+describe('describeEvent', () => {
+  it('reads source.eventType and builds a dedupe key', () => {
+    const e = describeEvent(offerUnpublished);
+    expect(e.eventType).toBe('OFFER_UNPUBLISHED');
+    expect(e.dedupeKey).toBe('03d34580-61d4-11ea-9e23-cd38810ff7cd:OFFER_UNPUBLISHED');
   });
 
-  it('rejects an old timestamp', () => {
-    expect(isTimestampFresh(String(nowSeconds() - 10 * 60))).toBe(false);
-  });
-
-  it('rejects a non-numeric timestamp', () => {
-    expect(isTimestampFresh('not-a-number')).toBe(false);
+  it('reads the ORDER_UPDATES sub-event from payload.meta or payload', () => {
+    expect(describeEvent({ source: { eventType: 'ORDER_UPDATES' }, payload: { meta: { subEventType: 'FRAUD_CANCEL' } } }).subType)
+      .toBe('FRAUD_CANCEL');
+    expect(describeEvent({ source: { eventType: 'ORDER_UPDATES' }, payload: { subEventType: 'PO_CREATED' } }).subType)
+      .toBe('PO_CREATED');
   });
 });
 
 describe('POST /webhooks/walmart', () => {
-  const path = '/webhooks/walmart';
-
-  function post(body, { timestamp, signature } = {}) {
-    const req = request(app).post(path).set('Content-Type', 'application/json');
-    if (timestamp !== undefined) req.set('WM_SEC.TIMESTAMP', String(timestamp));
-    if (signature !== undefined) req.set('WM_SEC.SIGNATURE', signature);
-    return req.send(body);
-  }
-
-  it('returns 400 for a missing signature', async () => {
-    const timestamp = nowSeconds();
-    const res = await post('{"eventType":"PO_CREATED"}', { timestamp });
-    expect(res.status).toBe(400);
-    expect(res.text).toBe('Invalid signature');
-  });
-
-  it('returns 400 for an invalid signature', async () => {
-    const timestamp = nowSeconds();
-    const res = await post('{"eventType":"PO_CREATED"}', { timestamp, signature: 'invalid' });
-    expect(res.status).toBe(400);
-  });
-
-  it('returns 400 for a stale timestamp', async () => {
-    const timestamp = nowSeconds() - 10 * 60; // 10 minutes old
-    const body = '{"eventType":"PO_CREATED"}';
-    const signature = generateWalmartSignature({ pathWithQuery: path, timestamp, body, secret: SECRET });
-    const res = await post(body, { timestamp, signature });
-    expect(res.status).toBe(400);
-    expect(res.text).toBe('Stale timestamp');
-  });
-
-  it('returns 200 for a valid signature', async () => {
-    const timestamp = nowSeconds();
-    const body = JSON.stringify({ eventType: 'PO_CREATED', resourceName: 'ORDER', sellerId: '123', resource: { purchaseOrderId: 'PO-1' } });
-    const signature = generateWalmartSignature({ pathWithQuery: path, timestamp, body, secret: SECRET });
-    const res = await post(body, { timestamp, signature });
+  it('returns 200 with valid credentials', async () => {
+    const res = await request(app)
+      .post('/webhooks/walmart')
+      .set('Content-Type', 'application/json')
+      .set('Authorization', `Basic ${encoded}`)
+      .send(JSON.stringify(offerUnpublished));
     expect(res.status).toBe(200);
-    expect(res.text).toBe('OK');
   });
 
-  // Only PO_CREATED, INVENTORY_OOS, BUY_BOX_CHANGED and RETURN_CREATED are confirmed
-  // event type names; the rest are illustrative. Confirm the full set via Walmart's
-  // Get event types API for your account.
-  it('handles the event types the dispatcher knows about', async () => {
-    const eventTypes = [
-      'PO_CREATED', 'PO_LINE_AUTOCANCELLED', 'INTENT_TO_CANCEL', 'INVENTORY_OOS',
-      'OFFER_PUBLISHED', 'OFFER_UNPUBLISHED', 'BUY_BOX_CHANGED', 'RETURN_CREATED',
-      'REPORT_STATUS', 'SELLER_PERFORMANCE_ALARMS',
-    ];
-    for (const eventType of eventTypes) {
-      const timestamp = nowSeconds();
-      const body = JSON.stringify({ eventType, resourceName: 'ORDER', sellerId: '123', resource: {} });
-      const signature = generateWalmartSignature({ pathWithQuery: path, timestamp, body, secret: SECRET });
-      const res = await post(body, { timestamp, signature });
-      expect(res.status).toBe(200);
-    }
+  it('returns 401 without credentials', async () => {
+    const res = await request(app)
+      .post('/webhooks/walmart')
+      .set('Content-Type', 'application/json')
+      .send(JSON.stringify(offerUnpublished));
+    expect(res.status).toBe(401);
   });
-});
 
-describe('GET /health', () => {
-  it('returns health status', async () => {
-    const res = await request(app).get('/health');
+  it('returns 400 for a body without source.eventType', async () => {
+    const res = await request(app)
+      .post('/webhooks/walmart')
+      .set('Content-Type', 'application/json')
+      .set('Authorization', `Basic ${encoded}`)
+      .send(JSON.stringify({ eventType: 'OFFER_UNPUBLISHED' }));
+    expect(res.status).toBe(400);
+  });
+
+  it('accepts unknown event types', async () => {
+    const res = await request(app)
+      .post('/webhooks/walmart')
+      .set('Content-Type', 'application/json')
+      .set('Authorization', `Basic ${encoded}`)
+      .send(JSON.stringify({ source: { eventType: 'SOMETHING_NEW', eventId: 'x' }, payload: {} }));
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: 'ok' });
   });
 });

@@ -130,7 +130,7 @@ async def handle_vercel_webhook(
             deployment = payload.get("deployment", {})
             logger.info(f"Deployment ready: {deployment.get('id')}")
             logger.info(f"URL: {deployment.get('url')}")
-            # Deployment is now receiving traffic
+            # Sent only when your integration registered at least one check
 
         elif event_type == "deployment.error":
             deployment = payload.get("deployment", {})

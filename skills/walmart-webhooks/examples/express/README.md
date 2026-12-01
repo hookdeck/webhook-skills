@@ -1,11 +1,11 @@
 # Walmart Webhooks - Express Example
 
-Minimal example of receiving Walmart Marketplace performance webhooks with signature verification.
+Minimal example of receiving Walmart Marketplace notifications with Express, checking the BASIC_AUTH credential Walmart sends.
 
 ## Prerequisites
 
 - Node.js 18+
-- A Walmart Marketplace webhook secret (from the Performance webhook endpoint setup)
+- A Walmart Marketplace subscription whose `authDetails` uses `BASIC_AUTH` with a username and password you chose
 
 ## Setup
 
@@ -19,7 +19,7 @@ Minimal example of receiving Walmart Marketplace performance webhooks with signa
    cp .env.example .env
    ```
 
-3. Add your `WALMART_WEBHOOK_SECRET` to `.env`
+3. Set `WALMART_WEBHOOK_USERNAME` and `WALMART_WEBHOOK_PASSWORD` to the values in the subscription's `authDetails`. If you set an `authHeaderName` other than `Authorization`, set `WALMART_AUTH_HEADER` too.
 
 ## Run
 
@@ -27,36 +27,24 @@ Minimal example of receiving Walmart Marketplace performance webhooks with signa
 npm start
 ```
 
-Server runs on http://localhost:3000
-
 ## Test
-
-Run the test suite (generates real signatures with Walmart's algorithm):
 
 ```bash
 npm test
 ```
 
-### Receive real webhooks locally
+### Receive real notifications locally
 
 ```bash
-# Forward webhooks to localhost (no account required)
 npx hookdeck-cli listen 3000 walmart --path /webhooks/walmart
 ```
 
-Register the Hookdeck URL as your Walmart performance webhook endpoint.
+Use the Hookdeck URL as the `eventUrl` in Walmart's Test notification API (`POST /v3/webhooks/test`) or in a subscription.
 
 ## How verification works
 
-Walmart signs a canonical string, not the raw body directly:
-
-```
-<METHOD>\n<PATH_AND_QUERY>\n<WM_SEC.TIMESTAMP>\n<SHA256_HEX_OF_RAW_BODY>
-```
-
-`WM_SEC.SIGNATURE` is `base64(HMAC_SHA256(secret, stringToSign))`. The handler uses the **raw** body (`express.raw`), rejects stale timestamps (replay window), and only parses JSON after verifying.
+Walmart doesn't sign notifications. Each subscription can carry optional `authDetails`, and Walmart sends the credential in the header named by `authHeaderName`. With `BASIC_AUTH` that's the Base64 of `userName:password`; Walmart's supplier docs show it with a `Basic ` prefix and the Marketplace reference without, so the handler accepts both and compares in constant time. It fails closed with a 500 when the credentials aren't set, then routes on `source.eventType`.
 
 ## Endpoint
 
-- `POST /webhooks/walmart` - Receives and verifies Walmart webhook events
-- `GET /health` - Health check
+- `POST /webhooks/walmart` - Receives Walmart notifications

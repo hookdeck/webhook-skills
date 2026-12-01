@@ -8,17 +8,20 @@ notes: >
   request as a JSON array or NDJSON (syslog no longer offered). Verification:
   x-vercel-signature header = HMAC-SHA1 hex digest of the raw request body using the
   drain's signature secret (auto-generated, editable under Team Settings > Drains) —
-  SHA1, not SHA256. NOT Standard Webhooks. Endpoint handshake: when a drain is
-  created/tested, the endpoint must return 200 OK with an x-vercel-verify response
-  header echoing the verification token; the initial verification request is NOT
-  signed. Log sources: static, lambda, edge, build, external, firewall (plus redirect
-  in delivered payloads); environments production/preview; per-drain sampling rules.
+  SHA1, not SHA256. NOT Standard Webhooks. Endpoint test: a custom endpoint is tested
+  when the drain is created in the dashboard and with the Test button, and should
+  answer 200 OK; the docs don't say whether the test is signed. Vercel's Terraform
+  provider also documents an x-vercel-verify response header (team code from
+  GET /v1/verify-endpoint) that the Drains docs don't mention. Log sources: static,
+  lambda, edge, build, external, firewall, redirect (all selectable); environments
+  production/preview; per-drain sampling rules.
   Pro/Enterprise plans only; usage-billed. Vercel emails and flags the drain as
-  errored if >80% of deliveries fail or >50 failures in an hour; no per-batch retry
-  schedule is documented. Configure via dashboard (Team Settings > Drains, "Logs"
-  data type) or REST API POST /v1/drains with delivery {encoding: json|ndjson,
-  secret, headers}; legacy /v1/log-drains and /v2/integrations/log-drains are
-  deprecated. Optional gzip compression and custom auth headers. Message fields may
+  errored if >80% of deliveries fail or >50 failures in an hour; no timeout, retry
+  schedule or resend is documented. Configure via dashboard (Team Settings > Drains, "Logs"
+  data type), `vercel drains create --type logs`, or REST API POST /v1/drains with
+  schemas {log: {version: v1}} and delivery {type: http, endpoint, encoding:
+  json|ndjson, secret, headers}; legacy /v1/log-drains and /v2/integrations/log-drains are
+  deprecated. Optional gzip compression (REST API) and custom auth headers. Message fields may
   truncate over 256 KB; statusCode -1 means the lambda crashed.
 testScenario:
   events:
@@ -27,4 +30,4 @@ testScenario:
 sdks:
   npm: ["@vercel/sdk"]
 catalog:
-  summary: Verify Vercel Log Drain deliveries (`x-vercel-signature`, HMAC-SHA1) and the x-vercel-verify handshake, handle batched json/ndjson log events
+  summary: Verify Vercel Log Drain deliveries (`x-vercel-signature`, HMAC-SHA1), pass the drain's endpoint test, handle batched json/ndjson log events

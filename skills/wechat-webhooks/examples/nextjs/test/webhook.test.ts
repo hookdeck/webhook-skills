@@ -128,7 +128,7 @@ describe('WeChat Pay Webhook Route', () => {
     expect(res.status).toBe(400);
     const json = await res.json();
     expect(json.message).toContain('No platform key configured for serial SOME_OTHER_SERIAL');
-    expect(json.message).toContain('/v3/certificates');
+    expect(json.message).toContain('/v3/global/certificates');
   });
 
   it('should verify against the key matching Wechatpay-Serial after a rotation', async () => {

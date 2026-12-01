@@ -52,8 +52,10 @@ pytest test_webhook.py -v
 npx hookdeck-cli listen 8000 zoom --path /webhooks/zoom
 ```
 
-Use the printed URL (with the `/webhooks/zoom` path) as the Event notification
-endpoint URL in the Zoom App Marketplace.
+Create the `zoom` source in the Hookdeck dashboard first, with the **Zoom** source
+type and your Secret Token, so Hookdeck answers Zoom's `endpoint.url_validation`
+check. Then use the source's URL as the Event notification endpoint URL in the
+Zoom App Marketplace; events are forwarded to your local server.
 
 ## Endpoint
 

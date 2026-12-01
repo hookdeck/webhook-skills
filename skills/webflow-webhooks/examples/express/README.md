@@ -22,7 +22,7 @@ Minimal example of receiving Webflow webhooks with signature verification using 
 
 3. Add your Webflow webhook signing secret to `.env`:
    - For OAuth app webhooks: Use your OAuth client secret
-   - For API-created webhooks: Use the `secret` field from the creation response
+   - For webhooks created with the API and a site token: use the `secretKey` field from the creation response
 
 ## Run
 

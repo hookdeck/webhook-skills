@@ -51,7 +51,13 @@ npm test
 
 ### Receive webhooks locally
 
+Zift retries any notification that isn't answered with its `notificationId`,
+so forward from a Hookdeck source of the **Zift** type, which sends that
+acknowledgement. Create a source named `zift` with that type, give Zift support
+its URL, then run:
+
 ```bash
+npx hookdeck-cli login
 npx hookdeck-cli listen 3000 zift --path /webhooks/zift
 ```
 

@@ -60,7 +60,7 @@ def handle_log_entry(log: dict) -> None:
     if source == "lambda":
         print(f"[lambda] {log.get('level')} {log.get('statusCode', '')} "
               f"{log.get('path', '')}: {log.get('message', '')}")
-        # TODO: forward function logs / errors to your observability stack
+        # Your code: forward function logs / errors to your observability stack
     elif source == "edge":
         print(f"[edge] {log.get('level')} {log.get('path', '')}: {log.get('message', '')}")
     elif source == "build":
@@ -85,14 +85,17 @@ def handle_log_entry(log: dict) -> None:
 
 @app.post("/webhooks/vercel-log-drains")
 async def vercel_log_drain(request: Request):
-    # Echo the verification token so the create/test handshake succeeds.
+    # Vercel's Terraform provider documents an x-vercel-verify response header
+    # (a team code from GET /v1/verify-endpoint); the drain docs only ask for a
+    # 200. Send it when VERCEL_VERIFY is set.
     verify_headers = {"x-vercel-verify": verify_token} if verify_token else {}
 
     raw_body = await request.body()
     signature_header = request.headers.get("x-vercel-signature")
 
-    # The create/test probe is unsigned. Treat a missing signature as the
-    # handshake: acknowledge with 200 and do not process logs.
+    # Vercel's docs don't say whether the creation test is signed, and a drain
+    # created without a secret may send none. Acknowledge an unsigned request
+    # with 200 and don't process it.
     if not signature_header:
         return JSONResponse(
             content={"received": True, "handshake": True},

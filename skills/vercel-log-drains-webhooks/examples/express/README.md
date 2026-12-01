@@ -21,8 +21,8 @@ verification (HMAC-SHA1) using Express.
    cp .env.example .env
    ```
 
-3. Add your drain signature secret (`VERCEL_LOG_DRAIN_SECRET`) and verification
-   token (`VERCEL_VERIFY`) to `.env`.
+3. Add your drain signature secret (`VERCEL_LOG_DRAIN_SECRET`), and optionally
+   an `x-vercel-verify` code (`VERCEL_VERIFY`), to `.env`.
 
 ## Run
 
@@ -52,8 +52,10 @@ your app to generate logs.
 
 ## How It Works
 
-- The `x-vercel-verify` response header is echoed so the drain create/test
-  handshake succeeds (the probe request is unsigned).
+- Requests without `x-vercel-signature` get a 200 and aren't processed, since
+  Vercel's docs don't say whether the creation test is signed. If
+  `VERCEL_VERIFY` is set, it's returned as the `x-vercel-verify` response header,
+  which Vercel's Terraform provider documents.
 - Signed deliveries are verified with HMAC-SHA1 over the **raw body**; invalid
   signatures return `403`.
 - Verified batches are parsed as a JSON array or NDJSON and dispatched by log

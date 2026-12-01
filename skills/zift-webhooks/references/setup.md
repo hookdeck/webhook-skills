@@ -44,10 +44,11 @@ Ask Zift to enable the events you need, using their trigger names:
 - `reversal`
 - `NOC`
 
-The trigger names use `~` (e.g. `subscription~create`); the delivered payload's
-`eventCode` uses the dotted `category.entity-action` form (e.g.
-`billing.subscription-created`). Confirm the exact delivered `eventCode`
-literals with Zift support — see [overview.md](overview.md).
+The trigger names never appear in the delivered body. The payload's `eventCode`
+is a different, dotted value: the `return` trigger's sample carries
+`processing.return-processed`. Zift doesn't publish the code for every trigger,
+so confirm the delivered `eventCode` values with Zift support — see
+[overview.md](overview.md).
 
 ## Acknowledgement (Required)
 
@@ -65,10 +66,14 @@ an empty body) is not an acknowledgement** and causes Zift to retry at +5 min,
 
 ## Test Mode vs Live Mode
 
-Zift does not expose a dashboard "send test event" button for webhooks. To test
-locally, use the Hookdeck CLI tunnel (see the example READMEs):
+Zift does not expose a dashboard "send test event" button for webhooks. Zift
+retries any notification that isn't answered with its `notificationId`, so a
+plain tunnel URL leaves test notifications retrying. To test locally, create a
+Hookdeck source named `zift` with the **Zift** source type (it sends the
+acknowledgement), give Zift support its URL, and forward it with the CLI:
 
 ```bash
+npx hookdeck-cli login
 npx hookdeck-cli listen 3000 zift --path /webhooks/zift
 ```
 

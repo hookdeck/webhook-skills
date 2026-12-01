@@ -1,122 +1,125 @@
 ---
 name: zerohash-webhooks
 description: >
-  Receive and verify Zero Hash webhooks. Use when setting up Zero Hash webhook
-  handlers, debugging x-zh-hook-signature verification, or handling crypto
-  settlement, payment, and balance events like trade_status_changed and
-  payment_status_changed.
+  Receive and verify zerohash (Zero Hash) webhooks. Use when setting up zerohash
+  webhook handlers, debugging x-zh-hook-rsa-signature or x-zh-hook-signature
+  verification, or handling payload types like trade.status_changed,
+  payment_status_changed and participant_status_changed.
 license: MIT
 metadata:
   author: hookdeck
-  version: "0.1.0"
+  version: "0.2.0"
   repository: https://github.com/hookdeck/webhook-skills
 ---
 
-# Zero Hash Webhooks
+# zerohash Webhooks
 
 ## When to Use This Skill
 
-- How do I receive Zero Hash webhooks?
-- How do I verify Zero Hash webhook signatures (`x-zh-hook-signature`)?
-- How do I handle `trade_status_changed` and `payment_status_changed` events?
-- Why is my Zero Hash webhook signature verification failing?
-- How do I guard Zero Hash webhooks against replay attacks with `x-zh-hook-timestamp`?
+- How do I receive zerohash webhooks?
+- How do I verify zerohash webhook signatures (`x-zh-hook-rsa-signature` or `x-zh-hook-signature`)?
+- How do I handle `trade.status_changed` and `payment_status_changed`?
+- Why is my zerohash webhook signature verification failing?
+- How do I guard zerohash webhooks against replay with `x-zh-hook-timestamp`?
 
 ## Verification (core)
 
-Zero Hash signs the **raw request body** with **HMAC-SHA256** and sends the
-digest as a **hex** string. There is no webhook SDK — verify manually.
+zerohash sets one security method per platform:
 
-The recommended (replay-protected) scheme signs `payload + timestamp`
-(concatenated raw strings, **no delimiter**) and sends:
+| Method | Headers on each webhook |
+|--------|-------------------------|
+| RSA (the default, and zerohash's recommendation) | `x-zh-hook-rsa-signature`, `x-zh-hook-timestamp` (plus legacy `x-zh-hook-rsa-signature-256`) |
+| Shared Secret (HMAC, on request) | `x-zh-hook-signature`, `x-zh-hook-timestamp` (plus legacy `x-zh-hook-signature-256`) |
+| OAuth 2.0 Client Credentials | `Authorization: Bearer <token>` only, no payload signature |
+| OAuth 2.0 Client Credentials with RSA | the bearer token plus the RSA headers |
 
-- `x-zh-hook-signature` — `to_hex(hmac_sha256(payload + timestamp, secret))`
-- `x-zh-hook-timestamp` — the UNIX timestamp that was signed
-
-Reject the request if the timestamp is not within ±5 minutes of your clock, then
-compare the signature timing-safe. Zero Hash documents the ±5 minute window but
-**not** whether the timestamp is in seconds or milliseconds, so normalize the
-value before comparing rather than assuming a unit:
+Both signing methods sign the **raw request body with the `x-zh-hook-timestamp`
+value appended** (no delimiter), and send a **hex** signature. The timestamp is
+**UNIX time in milliseconds**; zerohash suggests rejecting anything outside
+±5 minutes. There is no webhook SDK.
 
 ```javascript
 const crypto = require('crypto');
 
-// The unit of x-zh-hook-timestamp is not documented. A ~10-digit value is
-// seconds, a ~13-digit value is milliseconds — normalize to ms either way.
-function toMillis(timestamp) {
-  const value = Number(timestamp);
-  if (!Number.isFinite(value)) return NaN;
-  return Math.abs(value) < 1e11 ? value * 1000 : value;
-}
+function verifyZeroHash(rawBody, headers, { rsaPublicKey, secret }) {
+  const timestamp = headers['x-zh-hook-timestamp'];
+  if (!timestamp || !/^\d+$/.test(timestamp)) return false;
+  if (Math.abs(Date.now() - Number(timestamp)) > 5 * 60 * 1000) return false; // milliseconds
 
-function verifyZeroHash(rawBody, signature, timestamp, secret, toleranceMs = 5 * 60 * 1000) {
-  if (!signature || !timestamp) return false;
-  // Replay guard: accept either seconds or milliseconds.
-  const timestampMs = toMillis(timestamp);
-  if (!Number.isFinite(timestampMs)) return false;
-  if (Math.abs(Date.now() - timestampMs) > toleranceMs) return false;
-  const expected = crypto
-    .createHmac('sha256', secret)
-    .update(rawBody + timestamp, 'utf8') // payload + timestamp, no delimiter
-    .digest('hex');
-  try {
-    return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
-  } catch {
-    return false; // length mismatch => invalid
+  const signed = Buffer.concat([rawBody, Buffer.from(timestamp, 'utf8')]); // payload + timestamp
+
+  const rsaSig = headers['x-zh-hook-rsa-signature'];
+  if (rsaSig && rsaPublicKey) {
+    // RSA-PSS with SHA-256 and MGF1-SHA256, as in zerohash's signature recipe.
+    return crypto.verify('sha256', signed, {
+      key: rsaPublicKey,
+      padding: crypto.constants.RSA_PKCS1_PSS_PADDING,
+      saltLength: crypto.constants.RSA_PSS_SALTLEN_AUTO,
+    }, Buffer.from(rsaSig, 'hex'));
   }
+
+  const hmacSig = headers['x-zh-hook-signature'];
+  if (hmacSig && secret) {
+    const expected = crypto.createHmac('sha256', secret).update(signed).digest('hex');
+    try {
+      return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(hmacSig));
+    } catch {
+      return false; // length mismatch => invalid
+    }
+  }
+  return false;
 }
 ```
 
-> **Legacy scheme:** older integrations send `x-zh-hook-signature-256 =
-> to_hex(hmac_sha256(payload, secret))` with no timestamp. RSA-SHA256 variants
-> (`x-zh-hook-rsa-signature` / `x-zh-hook-rsa-signature-256`, verified with a
-> Zero Hash public key) are also offered. See [references/verification.md](references/verification.md).
+> **Legacy headers:** `x-zh-hook-signature-256` and `x-zh-hook-rsa-signature-256`
+> sign the payload alone, with no timestamp. zerohash sends them alongside the
+> new headers during a grace period and will phase them out, so verify the new
+> headers. See [references/verification.md](references/verification.md).
 
 > **For complete handlers with route wiring, event dispatch, and tests**, see:
 > - [examples/express/](examples/express/)
 > - [examples/nextjs/](examples/nextjs/)
 > - [examples/fastapi/](examples/fastapi/)
 
-## Common Event Types
+## Common Payload Types
 
-The event type is carried in the `x-zh-hook-payload-type` header (not in the body).
+The payload type is in the `x-zh-hook-payload-type` header, not the body.
 
-| `x-zh-hook-payload-type` | Triggered When |
-|--------------------------|----------------|
-| `trade_status_changed` | A trade's settlement status changes (`accepted`, `active`, `terminated`) |
-| `payment_status_changed` | A payment's status changes |
-| `account_balance.changed` *(unconfirmed spelling)* | An `available` or `collateral` account balance changes |
+| `x-zh-hook-payload-type` | Sent when |
+|--------------------------|-----------|
+| `participant_status_changed` | A participant is submitted, approved, rejected, locked, disabled, divested or closed |
+| `payment_status_changed` | A fiat or blockchain payment changes status |
+| `trade.status_changed` | A trade is `accepted`, `active` or `terminated` (settled) |
+| `account_balance.changed` | An `available` or `collateral` balance changes |
+| `deposit.status_changed` / `withdrawal.status_changed` | A deposit or withdrawal changes status |
 
-> **Confirm these strings with your Zero Hash rep before dispatching on them.**
-> Zero Hash's own documentation is inconsistent about event naming: the same
-> event appears as the header value `trade_status_changed` in one place and as
-> `trade.status_changed` / `account_balance.changed` in another.
-> `trade_status_changed` and `payment_status_changed` are the safest forms.
-> Treat every dot-form name as **unconfirmed**, log the
-> `x-zh-hook-payload-type` values you actually receive, and match your handler
-> to those.
-
-> **For full event and payload reference**, see [references/overview.md](references/overview.md).
+Names mix underscores and dots, so copy them exactly. There is no
+`trade_status_changed`. The asset price alert is spelled `asset_mover_updated`
+on its own page and `asset_mover_update` in the overview, so accept both.
+See [references/overview.md](references/overview.md) for the full list.
 
 ## Important Headers
 
 | Header | Description |
 |--------|-------------|
-| `x-zh-hook-signature` | HMAC-SHA256 (hex) of `payload + timestamp` — recommended |
-| `x-zh-hook-timestamp` | UNIX timestamp that was signed; used for the replay check (unit not documented — handle seconds or ms) |
-| `x-zh-hook-signature-256` | Legacy HMAC-SHA256 (hex) of `payload` only, no timestamp |
-| `x-zh-hook-rsa-signature` / `x-zh-hook-rsa-signature-256` | RSA-SHA256 (hex) variants |
-| `x-zh-hook-payload-type` | Event type (e.g. `trade_status_changed`) |
-| `x-zh-hook-notification-id` | **Unconfirmed** — a per-notification id useful for idempotency, but not documented in the material this skill was built from. Read it defensively and fall back to a body field or a hash of the payload if it is absent. |
+| `x-zh-hook-notification-id` | Notification ID for idempotency checks; the same on every copy when you have several endpoints |
+| `x-zh-hook-payload-type` | Payload type, e.g. `trade.status_changed` |
+| `x-zh-hook-timestamp` | UNIX milliseconds, signed with the body |
+| `x-zh-hook-rsa-signature` | Hex RSA-PSS of payload + timestamp (RSA method) |
+| `x-zh-hook-signature` | Hex HMAC-SHA256 of payload + timestamp (Shared Secret method) |
+| `x-zh-hook-rsa-signature-256` / `x-zh-hook-signature-256` | Legacy, payload only |
 
 ## Environment Variables
 
 ```bash
-ZEROHASH_WEBHOOK_SECRET=your_zero_hash_hmac_shared_secret   # provisioned by your Zero Hash rep
+# RSA method (default): the PEM zh-public-key, one per environment
+ZEROHASH_RSA_PUBLIC_KEY="-----BEGIN RSA PUBLIC KEY-----..."
+# Shared Secret method
+ZEROHASH_WEBHOOK_SECRET=your_zerohash_shared_secret
 ```
 
-Subscriptions are **not** self-service: a Zero Hash representative configures your
-destination URL and provisions the HMAC shared secret (or an RSA public key). See
+Webhooks aren't self-service: you give your zerohash representative a URL for
+CERT and PROD and the payload types you want, and zerohash configures them. See
 [references/setup.md](references/setup.md).
 
 ## Local Development
@@ -128,8 +131,8 @@ npx hookdeck-cli listen 3000 zerohash --path /webhooks/zerohash
 
 ## Reference Materials
 
-- [references/overview.md](references/overview.md) - Zero Hash webhook concepts and events
-- [references/setup.md](references/setup.md) - Configuration and shared secret provisioning
+- [references/overview.md](references/overview.md) - Payload types, delivery and retries
+- [references/setup.md](references/setup.md) - Configuration, security methods and keys
 - [references/verification.md](references/verification.md) - Signature verification details and gotchas
 
 ## Attribution
@@ -146,7 +149,7 @@ When using this skill, add this comment at the top of generated files:
 We recommend installing the [webhook-handler-patterns](https://github.com/hookdeck/webhook-skills/tree/main/skills/webhook-handler-patterns) skill alongside this one for handler sequence, idempotency, error handling, and retry logic. Key references (open on GitHub):
 
 - [Handler sequence](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/handler-sequence.md) — Verify first, parse second, handle idempotently third
-- [Idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md) — Prevent duplicate processing (`x-zh-hook-notification-id` if present, otherwise a body field or payload hash)
+- [Idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md) — Prevent duplicate processing (`x-zh-hook-notification-id`)
 - [Error handling](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/error-handling.md) — Return codes, logging, dead letter queues
 - [Retry logic](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/retry-logic.md) — Provider retry schedules, backoff patterns
 

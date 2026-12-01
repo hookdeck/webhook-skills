@@ -86,9 +86,9 @@ app.post('/webhooks/usps',
 
     console.log(`Received ${subscriptionType} notification (${envelope.subscriptionId})`);
 
-    // Dispatch on subscription type. `TRACKING` is the confirmed value; USPS also
-    // delivers a scan-event-extract schema (a single raw scan record), so always
-    // keep the default branch - see references/overview.md.
+    // Dispatch on subscription type. Both documented tracking shapes (standard and
+    // Detailed Scan) carry `TRACKING`; keep the default branch for other topics
+    // - see references/overview.md.
     switch (subscriptionType) {
       case 'TRACKING':
         handleTrackingEvent(tracking);
@@ -97,45 +97,27 @@ app.post('/webhooks/usps',
         console.log(`Unhandled subscriptionType: ${subscriptionType}`);
     }
 
-    // Acknowledge quickly. USPS has no documented retry - do heavy work async.
+    // Acknowledge quickly with exactly 200: USPS retries anything else for 24 hours,
+    // then suspends the listener URL. Do heavy work async.
     res.status(200).send('OK');
   }
 );
 
 /**
- * Handle a TRACKING notification payload, dispatching on tracking status.
+ * Handle a TRACKING notification payload.
+ *
+ * `status` is free text (e.g. "Delivered, Front Door/Porch"), so route on each
+ * scan's `eventCode` (USPS Publication 199, Appendix G) instead of exact status
+ * strings. There is no delivery ID: store scans keyed on tracking number,
+ * `eventCode` and `GMTTimestamp` so a retried notification is a no-op.
  */
 function handleTrackingEvent(tracking) {
-  const status = tracking.status;
-  console.log(`Tracking ${tracking.trackingNumber}: ${status}`);
+  console.log(`Tracking ${tracking.trackingNumber}: ${tracking.status}`);
 
-  switch (status) {
-    case 'Pre-Shipment':
-      // TODO: Show "label created" in the customer's order status
-      break;
-    case 'Accepted':
-      // TODO: Mark order as shipped / in-network
-      break;
-    case 'In Transit':
-      // TODO: Update ETA / live tracking timeline
-      break;
-    case 'Out for Delivery':
-      // TODO: Send "arriving today" notification
-      break;
-    case 'Delivered':
-      // TODO: Close the shipment, request a review, release funds
-      break;
-    case 'Available for Pickup':
-      // TODO: Notify customer to collect the package
-      break;
-    case 'Delivery Attempt':
-      // TODO: Prompt customer to reschedule / update address
-      break;
-    case 'Alert':
-      // TODO: Alert support, notify customer of a delay
-      break;
-    default:
-      console.log(`Unhandled tracking status: ${status}`);
+  for (const scan of tracking.trackingEvents || []) {
+    console.log(`  scan ${scan.eventCode} (${scan.eventType}) at ${scan.GMTTimestamp}`);
+    // Your code: upsert the scan by trackingNumber + eventCode + GMTTimestamp,
+    // and update the item's status only if GMTTimestamp is newer than what you have
   }
 }
 

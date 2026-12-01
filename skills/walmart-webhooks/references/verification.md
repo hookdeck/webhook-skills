@@ -1,143 +1,69 @@
-# How to Verify Walmart Webhook Signatures
+# Authenticating Walmart Webhooks
 
-## Why Signature Verification Matters
+## There is no payload signature
 
-Walmart performance webhooks arrive at a public HTTPS endpoint. Without verification, anyone who knows your URL could POST fake events. Verifying the `WM_SEC.SIGNATURE` HMAC-SHA256 signature proves the delivery came from Walmart and was not tampered with in transit.
+Walmart doesn't sign notification payloads. What it offers instead is a credential per subscription, set in `authDetails` and sent in the header you name as `authHeaderName`. A subscription created without `authDetails` sends no credential, so anyone who learns the URL can post a fake order. Always set one.
 
-## How It Works
+From Walmart's [Create subscription](https://developer.walmart.com/us-marketplace/reference/createsubscription) reference:
 
-Walmart does **not** HMAC the raw body directly. It builds a **canonical string** from four components, joined by newline (`\n`) characters, and HMACs that string:
+| `authMethod` | Header value |
+|---|---|
+| `BASIC_AUTH` | "the Base64-encoded userName:password". Walmart's [supplier notifications docs](https://developer.walmart.com/suppliers/docs/notifications-overview), for the same API, show it as `Basic <base64(username:password)>` |
+| `OAUTH` | `Bearer <access_token>`, from a token Walmart requests from your `authUrl` |
+| `HMAC` | "HMACSHA256 of the complete response", keyed with `clientSecret`. No encoding or exact signed bytes are published |
 
-```
-<HTTP_METHOD>\n<REQUEST_PATH_AND_QUERY>\n<WM_SEC.TIMESTAMP>\n<SHA256_HEX_OF_RAW_BODY>
-```
-
-| Component | Value |
-|-----------|-------|
-| HTTP method | Uppercased request method (`POST`) |
-| Path + query | Request path **including query string**, exactly as received |
-| Timestamp | The `WM_SEC.TIMESTAMP` header (Unix epoch **seconds**) |
-| Body hash | `SHA256(raw_body)` as **lowercase hex** |
-
-Then:
-
-```
-signature = base64( HMAC_SHA256(secret, stringToSign) )
-```
-
-Compare it timing-safe against the `WM_SEC.SIGNATURE` header.
-
-### Headers
-
-| Header | Meaning |
-|--------|---------|
-| `WM_SEC.TIMESTAMP` | Unix epoch seconds when the event was created |
-| `WM_SEC.SIGNATURE` | Base64 HMAC-SHA256 signature to compare against |
-| `WM_SEC.KEY_ID` | Optional — identifies the active secret during rotation |
-
-Header names are case-insensitive; frameworks typically lowercase them (`wm_sec.timestamp`, `wm_sec.signature`, `wm_sec.key_id`).
-
-## Implementation
+## BASIC_AUTH (recommended for a simple receiver)
 
 ### Node.js
 
 ```javascript
 const crypto = require('crypto');
 
-function verifyWalmartWebhook({ method, pathWithQuery, timestamp, rawBody, signature, secret }) {
-  if (!timestamp || !signature) return false;
-  const bodyHash = crypto.createHash('sha256').update(rawBody).digest('hex'); // lowercase hex
-  const stringToSign = [method.toUpperCase(), pathWithQuery, timestamp, bodyHash].join('\n');
-  const expected = crypto.createHmac('sha256', secret).update(stringToSign).digest('base64');
-  try {
-    return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
-  } catch {
-    return false; // length mismatch = invalid
-  }
+function verifyWalmartBasicAuth(headerValue, user, pass) {
+  if (!user || !pass) return null; // not configured: fail closed
+  if (typeof headerValue !== 'string' || headerValue === '') return false;
+  const expected = Buffer.from(`${user}:${pass}`).toString('base64');
+  const value = headerValue.replace(/^basic\s+/i, '').trim();
+  const a = Buffer.from(value);
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 ```
-
-- Express: get `pathWithQuery` from `req.originalUrl`, `rawBody` from `express.raw()`.
-- Next.js: `const url = new URL(request.url); const pathWithQuery = url.pathname + url.search;` and `rawBody = await request.text();`
 
 ### Python
 
 ```python
-import hmac, hashlib, base64
+import base64, hmac, re
 
-def verify_walmart_webhook(method, path_with_query, timestamp, raw_body, signature, secret):
-    if not timestamp or not signature:
+def verify_walmart_basic_auth(header_value, user, password):
+    if not user or not password:
+        return None
+    if not header_value:
         return False
-    body_hash = hashlib.sha256(raw_body).hexdigest()  # lowercase hex
-    string_to_sign = "\n".join([method.upper(), path_with_query, timestamp, body_hash])
-    expected = base64.b64encode(
-        hmac.new(secret.encode(), string_to_sign.encode(), hashlib.sha256).digest()
-    ).decode()
-    return hmac.compare_digest(signature, expected)
+    expected = base64.b64encode(f"{user}:{password}".encode()).decode()
+    value = re.sub(r"^basic\s+", "", header_value, flags=re.IGNORECASE).strip()
+    return hmac.compare_digest(value, expected)
 ```
 
-FastAPI: build `path_with_query` from `request.url.path` (append `?` + `request.url.query` when present) and pass `await request.body()` as `raw_body`.
+## OAUTH
+
+Walmart posts `grant_type=client_credentials` to your `authUrl`, with `Authorization` (in `authHeaderName`) set to the Base64 of `clientId:clientSecret`. Your token endpoint must return HTTP 200 with `access_token` and `expires_in`. Walmart then sends `Bearer <access_token>` on each notification. Validate that token against the ones your endpoint issued. Walmart calls OAuth the recommended method.
+
+## HMAC
+
+Walmart doesn't say whether the digest is hex or base64, or exactly which bytes are signed. Before relying on it, run Test notification with `authMethod: HMAC` and a known `clientSecret`, and compare the header with both encodings of an HMAC-SHA256 over the raw body.
 
 ## Common Gotchas
 
-### 1. Hash the RAW body, not parsed JSON
+1. **No credential arrives.** The subscription has no `authDetails`. Update it and run Test notification again.
+2. **Wrong header.** Walmart uses the header you set in `authHeaderName`. Most frameworks lowercase header names.
+3. **`Basic ` prefix.** Accept the value with or without it, and compare the encoded string in constant time.
+4. **Credentials changed in one place.** They live on each subscription. Update every subscription that sends to the URL.
+5. **Looking for `WM_SEC.SIGNATURE`.** No current Walmart page documents it on deliveries. `WM_SEC.ACCESS_TOKEN` and the legacy `WM_SEC.AUTH_SIGNATURE` RSA scheme authenticate your calls to Walmart, not Walmart's calls to you.
 
-The body hash must be `SHA256` of the exact bytes Walmart sent. If you parse JSON and re-serialize, key order and whitespace change and the hash won't match. Always capture the raw body **before** any JSON parsing.
+## Beyond the credential
 
-```javascript
-// WRONG — re-serialized body produces a different hash
-app.use(express.json());
-const bodyHash = crypto.createHash('sha256').update(JSON.stringify(req.body)).digest('hex');
-
-// CORRECT — raw bytes
-app.post('/webhooks/walmart', express.raw({ type: '*/*' }), (req, res) => {
-  const bodyHash = crypto.createHash('sha256').update(req.body).digest('hex');
-});
-```
-
-### 2. Body hash is lowercase HEX; the signature is BASE64
-
-Two different encodings in one algorithm. The body hash inside the canonical string is **lowercase hex**; the final HMAC output compared against `WM_SEC.SIGNATURE` is **base64**. Mixing these up is the most common failure.
-
-### 3. Include the query string in the path component
-
-The path component is the path **and** query string exactly as received (`/webhooks/walmart?foo=bar`), not just the path. Behind a proxy or tunnel, make sure the path you sign matches the path Walmart used.
-
-### 4. Timestamp is in SECONDS
-
-`WM_SEC.TIMESTAMP` is Unix epoch **seconds**, not milliseconds. Use it verbatim (as a string) inside the canonical string, and compare it against `now` in seconds for the replay check.
-
-### 5. Timing-safe comparison
-
-Always compare with a constant-time function (`crypto.timingSafeEqual` / `hmac.compare_digest`). Guard against length mismatches (wrap `timingSafeEqual` in try/catch, or check lengths first) so a bad-length signature returns `false` instead of throwing.
-
-## Beyond the Signature
-
-A valid signature is necessary but not sufficient. Also:
-
-- **Enforce a replay window** — reject deliveries whose `WM_SEC.TIMESTAMP` is more than 5 minutes away from your current time **in either direction**. The examples use a symmetric ±5 minute window (`REPLAY_TOLERANCE_SECONDS = 5 * 60`), which rejects stale replays and also absorbs modest clock skew between your server and Walmart's.
-- **HTTPS/TLS 1.2+ only.**
-- **Confirm the seller identity** in the payload (`sellerId`) is one you're authorized to process.
-- **Dedupe by delivery/event id** for ~7 days to handle retries idempotently.
-- **Return `2xx` only after a durable write**, within 3 seconds.
-
-## Debugging Verification Failures
-
-Log each canonical component and compare:
-
-```javascript
-console.log('method:', req.method.toUpperCase());
-console.log('pathWithQuery:', req.originalUrl);
-console.log('timestamp:', req.headers['wm_sec.timestamp']);
-console.log('bodyHash:', crypto.createHash('sha256').update(req.body).digest('hex'));
-console.log('expected:', expected);
-console.log('received:', req.headers['wm_sec.signature']);
-```
-
-- **Signatures never match** → check body-hash encoding (lowercase hex) vs final encoding (base64), and confirm you're hashing the raw body.
-- **Works locally, fails behind a tunnel** → the signed path/query differs from what your app sees. Sign the path Walmart actually requested.
-- **Intermittent failures after a secret change** → use `WM_SEC.KEY_ID` to select the correct secret during rotation.
-
-## Full Documentation
-
-See [Security and authenticity](https://developer.walmart.com/us-marketplace/docs/security-and-authenticity) on the Walmart Developer Portal.
+- Check `payload.partnerId` is a seller you serve.
+- Dedupe on `source.eventId` + `source.eventType` + sub-type.
+- Return `2xx` within 3 seconds, after a durable write.
+- Confirm consequential events, such as a new order, with the Orders API before acting.

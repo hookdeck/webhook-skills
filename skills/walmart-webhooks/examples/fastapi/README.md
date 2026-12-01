@@ -1,66 +1,50 @@
 # Walmart Webhooks - FastAPI Example
 
-Minimal example of receiving Walmart Marketplace performance webhooks with signature verification using FastAPI.
+Minimal example of receiving Walmart Marketplace notifications with FastAPI, checking the BASIC_AUTH credential Walmart sends.
 
 ## Prerequisites
 
-- Python 3.9+
-- A Walmart Marketplace webhook secret (from the Performance webhook endpoint setup)
+- Python 3.10+
+- A Walmart Marketplace subscription whose `authDetails` uses `BASIC_AUTH` with a username and password you chose
 
 ## Setup
 
-1. Create a virtual environment:
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
-
-2. Install dependencies:
+1. Install dependencies:
    ```bash
    pip install -r requirements.txt
    ```
 
-3. Copy environment variables:
+2. Copy environment variables:
    ```bash
    cp .env.example .env
    ```
 
-4. Add your `WALMART_WEBHOOK_SECRET` to `.env`
+3. Set `WALMART_WEBHOOK_USERNAME` and `WALMART_WEBHOOK_PASSWORD` to the values in the subscription's `authDetails`. If you set an `authHeaderName` other than `Authorization`, set `WALMART_AUTH_HEADER` too.
 
 ## Run
 
 ```bash
-uvicorn main:app --reload --port 8000
+uvicorn main:app --reload --port 3000
 ```
-
-Server runs on http://localhost:8000
 
 ## Test
 
 ```bash
-pytest test_webhook.py -v
+pytest
 ```
 
-### Receive real webhooks locally
+### Receive real notifications locally
 
 ```bash
-# Forward webhooks to localhost (no account required)
-npx hookdeck-cli listen 8000 walmart --path /webhooks/walmart
+npx hookdeck-cli listen 3000 walmart --path /webhooks/walmart
 ```
 
-Register the Hookdeck URL as your Walmart performance webhook endpoint.
+Use the Hookdeck URL as the `eventUrl` in Walmart's Test notification API (`POST /v3/webhooks/test`) or in a subscription.
 
 ## How verification works
 
-The handler reads the **raw** request body with `await request.body()`, rebuilds Walmart's canonical string:
-
-```
-<METHOD>\n<PATH_AND_QUERY>\n<WM_SEC.TIMESTAMP>\n<SHA256_HEX_OF_RAW_BODY>
-```
-
-then compares `base64(HMAC_SHA256(secret, string_to_sign))` with `hmac.compare_digest` against `WM_SEC.SIGNATURE`, rejects stale timestamps, and only parses JSON after verification.
+Walmart doesn't sign notifications. Each subscription can carry optional `authDetails`, and Walmart sends the credential in the header named by `authHeaderName`. With `BASIC_AUTH` that's the Base64 of `userName:password`; Walmart's supplier docs show it with a `Basic ` prefix and the Marketplace reference without, so the handler accepts both and compares in constant time. It fails closed with a 500 when the credentials aren't set, then routes on `source.eventType`.
 
 ## Endpoint
 
-- `POST /webhooks/walmart` - Receives and verifies Walmart webhook events
-- `GET /health` - Health check
+- `POST /webhooks/walmart` - Receives Walmart notifications

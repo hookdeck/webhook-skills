@@ -12,12 +12,9 @@
 
 ⚠️ **Note**: Webhooks created through the dashboard do NOT include signature headers for verification.
 
-1. Go to your Webflow project
-2. Navigate to **Project Settings** → **Integrations** → **Webhooks**
-3. Click **Add Webhook**
-4. Select the trigger event
-5. Enter your endpoint URL
-6. Save the webhook
+You can add a webhook for a site in the Webflow dashboard without the API; see
+[Webflow's help article](https://help.webflow.com/hc/en-us/articles/33961356296723)
+for the steps. Use this only where you don't need to verify deliveries.
 
 ### 2. Via API (Recommended - Includes Signatures)
 
@@ -26,20 +23,18 @@ This method provides signature headers for secure verification.
 #### Get Your API Credentials
 
 **For OAuth Apps:**
-1. Go to [Webflow Dashboard](https://webflow.com/dashboard/account/apps)
-2. Create or select your app
-3. Note your **Client ID** and **Client Secret**
-4. The Client Secret will be your webhook signing secret
+1. Register a Webflow App with a Data Client and note its **Client ID** and **Client Secret**
+2. The Client Secret is the signing key for every webhook the app creates
 
 **For Site API Tokens:**
-1. Go to **Project Settings** → **Integrations** → **API Access**
-2. Generate a site token
-3. For webhooks created after April 2025, you'll receive a webhook-specific secret
+1. In the site's settings, open **Apps & integrations** and scroll to **API access**
+2. Click **Generate API token** and choose the scopes you need (`sites:write` to create webhooks, plus the read scope for each trigger type)
+3. Webhooks you create with the token after April 14, 2025 each get their own secret key
 
 #### Create Webhook via API
 
 ```bash
-curl -X POST https://api.webflow.com/sites/{site_id}/webhooks \
+curl -X POST https://api.webflow.com/v2/sites/{site_id}/webhooks \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -51,22 +46,31 @@ curl -X POST https://api.webflow.com/sites/{site_id}/webhooks \
   }'
 ```
 
-Response (for webhooks after April 2025):
+`filter` is only supported for `form_submission`, and names the form to send.
+Each trigger type allows up to 75 registrations per site.
+
+Response (Webflow's example; `secretKey` is only present when you use a site token):
 ```json
 {
-  "id": "65a5d7a8f7e2b40012345684",
+  "id": "582266e0cd48de0f0e3c6d8b",
   "triggerType": "form_submission",
-  "url": "https://your-app.com/webhooks/webflow",
-  "secret": "whsec_1234567890abcdef",
-  "createdOn": "2024-01-15T14:45:00.000Z"
+  "siteId": "562ac0395358780a1f5e6fbd",
+  "workspaceId": "4f4e46fd476ea8c507000001",
+  "createdOn": "2022-11-08T23:59:28.572Z",
+  "lastTriggered": "2023-02-08T23:59:28.572Z",
+  "filter": null,
+  "url": "https://webhook.site/7f7f7f7f-7f7f-7f7f-7f7f-7f7f7f7f7f7f",
+  "secretKey": "2b4acfd1c5518bf03c73a4889d197d77251353857c22694bf150b9e3402ba15f"
 }
 ```
 
-Save the `secret` field - this is your webhook signing secret.
+Save the `secretKey` field - this is your webhook signing secret.
 
 ## Required Scopes
 
 Different webhook types require different API scopes:
+
+Creating a webhook needs `sites:write`. Each trigger type also needs its read scope:
 
 | Webhook Type | Required Scope |
 |--------------|----------------|
@@ -77,36 +81,27 @@ Different webhook types require different API scopes:
 | `site_publish` | `sites:read` |
 | `comment_created` | `comments:read` |
 
-The `user_account_*` events this skill previously listed are deprecated as of
-2026-10-17 — they are not valid Data API v2 `triggerType` values, so there is no
-scope to request for them. See [overview.md](./overview.md#deprecated-event-types).
+The `user_account_*` webhooks were removed on January 29, 2026, so there is no
+scope to request for them. See [overview.md](./overview.md#removed-event-types).
 
 ## Managing Webhooks
 
 ### List Existing Webhooks
 
 ```bash
-curl -X GET https://api.webflow.com/sites/{site_id}/webhooks \
+curl -X GET https://api.webflow.com/v2/sites/{site_id}/webhooks \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
-```
-
-### Update a Webhook
-
-```bash
-curl -X PATCH https://api.webflow.com/webhooks/{webhook_id} \
-  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "url": "https://your-new-endpoint.com/webhooks/webflow"
-  }'
 ```
 
 ### Delete a Webhook
 
 ```bash
-curl -X DELETE https://api.webflow.com/webhooks/{webhook_id} \
+curl -X DELETE https://api.webflow.com/v2/webhooks/{webhook_id} \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
 ```
+
+The Data API has no endpoint to update a webhook. To change its URL, delete it
+and create a new one (a site-token webhook then gets a new `secretKey`).
 
 ## Testing Your Webhook
 
@@ -120,15 +115,13 @@ npx hookdeck-cli listen 3000 webflow --path /webhooks/webflow
 ### 2. Test Events
 
 **Form Submission Test:**
-1. Create a test form on your Webflow site
-2. Publish the site
-3. Submit the form
-4. Check your webhook endpoint logs
+1. Add a form to your Webflow site and publish the site
+2. Submit the form
+3. Check your webhook endpoint logs
 
 **CMS Event Test:**
 1. Create or update a CMS item
-2. Publish the changes
-3. Verify webhook delivery
+2. Verify webhook delivery
 
 ## Environment Setup
 
@@ -138,8 +131,8 @@ Create a `.env` file for your application:
 # For OAuth App webhooks
 WEBFLOW_WEBHOOK_SECRET=your_oauth_client_secret
 
-# For API-created webhooks (after April 2025)
-WEBFLOW_WEBHOOK_SECRET=whsec_xxxxxxxxxxxxx
+# For webhooks created via the API with a site token (after April 14, 2025)
+WEBFLOW_WEBHOOK_SECRET=your_webhook_secret_key
 
 # Optional: For making API calls
 WEBFLOW_API_TOKEN=your_api_token
@@ -149,19 +142,18 @@ WEBFLOW_SITE_ID=your_site_id
 ## Troubleshooting
 
 ### Webhook Not Firing
-- Ensure the site is published (draft changes don't trigger webhooks)
-- Check the webhook is enabled in settings
-- Verify your endpoint returns a 200 status
+- Check the webhook still exists: Webflow deactivates a webhook that keeps failing and emails you
+- Verify your endpoint returns a 200 status without redirecting; any other response is a failure
 
 ### Signature Verification Failing
 - Confirm you're using the raw request body (not parsed JSON)
-- Check you're using the correct secret (OAuth client secret vs webhook secret)
+- Check you're using the correct secret (OAuth client secret vs the webhook's `secretKey`)
 - Verify headers are lowercase in your framework (some normalize to lowercase)
 - Ensure timestamp is within 5-minute window
 
 ### Missing Headers
 - Dashboard-created webhooks don't include signature headers
-- Only OAuth app or API-created webhooks have `x-webflow-signature` and `x-webflow-timestamp`
+- Only webhooks created by an OAuth app, or with the API using a site token after April 14, 2025, have `x-webflow-signature` and `x-webflow-timestamp`
 
 ## Best Practices
 
@@ -170,4 +162,4 @@ WEBFLOW_SITE_ID=your_site_id
 3. **Return 200 quickly** to avoid timeouts (process async if needed)
 4. **Log raw payloads** during development for debugging
 5. **Use HTTPS** for production endpoints
-6. **Handle retries** - Webflow retries failed webhooks up to 3 times
+6. **Handle retries** - Webflow retries failed webhooks up to 3 times, 10 minutes apart

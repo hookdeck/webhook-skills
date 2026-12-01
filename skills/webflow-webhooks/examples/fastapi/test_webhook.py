@@ -78,17 +78,17 @@ class TestWebflowWebhook:
             {
                 "triggerType": "ecomm_new_order",
                 "payload": {
-                    "orderId": "order123",
-                    "total": 99.99,
-                    "currency": "USD"
+                    "orderId": "dfa-3f1",
+                    "status": "unfulfilled",
+                    "customerPaid": {"unit": "USD", "value": 6099, "string": "$60.99"}
                 }
             },
             {
                 "triggerType": "collection_item_created",
                 "payload": {
-                    "_id": "item123",
-                    "name": "New Item",
-                    "_cid": "collection123"
+                    "id": "582b900cba19143b2bb8a759",
+                    "collectionId": "1111111",
+                    "fieldData": {"name": "hello world", "slug": "hello-world"}
                 }
             },
             {
@@ -98,7 +98,7 @@ class TestWebflowWebhook:
             {
                 "triggerType": "collection_item_published",
                 "payload": {
-                    "_id": "item123"
+                    "id": "582b900cba19143b2bb8a759"
                 }
             }
         ]

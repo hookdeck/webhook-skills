@@ -23,20 +23,28 @@ Every notification uses the same envelope:
 
 ```json
 {
-  "notificationId": 272638,
-  "eventCode": "billing.subscription-created",
-  "eventDate": 1753670400000,
-  "dataType": "subscription",
-  "data": { }
+  "notificationId": 81104,
+  "eventCode": "billing.transaction-created",
+  "eventDate": 1685741738000,
+  "dataType": "object",
+  "data": {
+    "objectType": "payment",
+    "accountId": 7128001,
+    "customerId": 189924,
+    "customerCode": "189924",
+    "id": 1824364,
+    "code": "1824364",
+    "type": "RI"
+  }
 }
 ```
 
 | Field | Type | Meaning |
 |-------|------|---------|
-| `notificationId` | int or string | Unique delivery id. **Echo this back to acknowledge.** Zift accepts either an integer (`272638`) or a string (`"272638"`). |
+| `notificationId` | int or string | Unique delivery id. **Echo this back to acknowledge.** Zift accepts either an integer (`272638`) or a string (`"272638"`), per its release 9.2.3 notes. |
 | `eventCode` | string | Dotted event name, `category.entity-action`, e.g. `billing.subscription-created`. |
 | `eventDate` | number | Event timestamp in **epoch milliseconds**. |
-| `dataType` | string | Names the shape of `data` (e.g. `subscription`, `chargeback`). |
+| `dataType` | string | Names the shape of `data`: `object` for billing, `transaction` for processing. |
 | `data` | object | The event-specific payload. |
 
 ## Event Categories
@@ -54,26 +62,38 @@ the table below.
 
 ## Common Event Types
 
-Only `billing.subscription-created` is documented verbatim. The remaining
-`eventCode` strings below are derived from Zift's **setup trigger names** using
-the `category.entity-action` pattern — **confirm the exact literals with Zift
-support at onboarding** before hard-coding equality checks. Dispatching on the
-`billing` / `processing` prefix is robust regardless.
+Zift prints only three `eventCode` values and doesn't publish which code each
+setup trigger sends. Dispatch on the `billing` / `processing` prefix, and log
+any code you haven't seen before adding an equality check.
 
-| Setup trigger name | Likely `eventCode` | Category | Triggered when |
-|--------------------|--------------------|----------|----------------|
-| `subscription~create` | `billing.subscription-created` | billing | A recurring subscription is created |
-| `payment-option~create` | `billing.payment-option-created` | billing | A payment option (method) is added |
-| `allocation~create` | `billing.allocation-created` | billing | A billing allocation is created |
-| `payment~process` | `billing.payment-processed` | billing | A scheduled billing payment is processed |
-| `chargeback` | `processing.chargeback` | processing | A chargeback is received |
-| `return` | `processing.return` | processing | An ACH / eCheck return occurs |
-| `reversal` | `processing.reversal` | processing | A transaction is reversed |
-| `NOC` | `processing.noc` | processing | An ACH Notice of Change is received |
+| `eventCode` | Category | Where Zift prints it |
+|-------------|----------|----------------------|
+| `billing.subscription-created` | billing | Example value in the Billing Webhook Fields table |
+| `billing.transaction-created` | billing | Billing Notifications sample payload (`data.objectType: payment`) |
+| `processing.return-processed` | processing | Processing Notifications sample payload (`data.objectType: return`) |
 
-> **ACH detail.** `processing.return` and `processing.noc` carry ACH-specific
-> detail — return reason codes, and (for NOC) token changes, routing-number
-> updates, and account-type modifications.
+Setup trigger names, which never appear in the body:
+
+| Setup trigger name | Category | Triggered when |
+|--------------------|----------|----------------|
+| `subscription~create` | billing | A recurring subscription is created |
+| `payment-option~create` | billing | A payment option (method) is added |
+| `allocation~create` | billing | A billing allocation is created |
+| `payment~process` | billing | A billing payment is processed |
+| `chargeback` | processing | A cardholder disputes a transaction |
+| `return` | processing | An ACH transaction is returned |
+| `reversal` | processing | The merchant wins a chargeback dispute |
+| `NOC` | processing | An ACH Notice of Change arrives |
+
+The `return` trigger's sample carries `processing.return-processed`, which is
+why guessing codes from trigger names (`processing.return`,
+`processing.chargeback`) isn't safe.
+
+> **ACH detail.** Return and NOC notifications carry ACH detail in `data`:
+> `responseCode` and `responseMessage`, and for a NOC `tokenUpdated`,
+> `accountNumberUpdated`, `accountAccessoryUpdated` (routing number) and
+> `accountTypeUpdated`. Zift's field table names the replaced token
+> `tokenOriginal`, while its release notes call it `originalToken`; read both.
 
 ## Retry Behaviour
 
@@ -91,6 +111,6 @@ your handler idempotent (dedupe on `notificationId`).
 ## Full Event Reference
 
 Zift's webhook behaviour is documented at
-[api.zift.io](https://api.zift.io/#webhooks). Because the public docs do not
-exhaustively enumerate every `eventCode`, confirm the precise event strings and
-`data` shapes you will receive with Zift support during onboarding.
+[api.zift.io](https://api.zift.io/#webhooks). The public docs don't
+enumerate every `eventCode`, so confirm the codes and `data` shapes you will
+receive with Zift support during onboarding.

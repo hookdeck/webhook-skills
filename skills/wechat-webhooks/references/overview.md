@@ -19,7 +19,9 @@ This skill targets the **Global (English) APIv3** endpoint, which defines the fo
 | `REFUND.SUCCESS` | A refund was processed successfully | Update order/refund status, notify customer |
 | `REFUND.CLOSED` | A refund was closed without completing | Flag for manual review, retry, or reconciliation |
 
-> **Note:** The mainland-China-only `REFUND.ABNORMAL` event is **not** part of the global endpoint this skill targets — do not handle it here.
+Auto-Debit (entrusted deduction) also sends `PAPAY.SIGN` and `PAPAY.TERMINATE` when a contract is signed or terminated.
+
+> **Note:** The mainland China merchant docs add `REFUND.ABNORMAL` (the refund to the buyer's bank card failed). The global refund notification lists only `REFUND.SUCCESS` and `REFUND.CLOSED`.
 
 ## Notification Payload Structure
 
@@ -44,7 +46,7 @@ The outer (signed, but unencrypted) envelope:
 
 | Field | Description |
 |-------|-------------|
-| `id` | Unique notification ID (use for idempotency) |
+| `id` | Unique notification ID |
 | `create_time` | RFC3339 timestamp of the notification |
 | `event_type` | Event string, e.g. `TRANSACTION.SUCCESS` |
 | `resource_type` | Always `encrypt-resource` |
@@ -62,7 +64,7 @@ After decrypting `resource.ciphertext` you get the business object, e.g. for a t
   "mchid": "1230000109",
   "appid": "wxd678efh567hg6787",
   "out_trade_no": "1217752501201407033233368018",
-  "transaction_id": "1217752501201407033233368018",
+  "id": "4200000000002106108200370006",
   "trade_state": "SUCCESS",
   "success_time": "2018-06-08T10:34:56+08:00",
   "amount": { "total": 100, "currency": "USD", "payer_total": 100, "payer_currency": "USD" }
@@ -75,7 +77,7 @@ After decrypting `resource.ciphertext` you get the business object, e.g. for a t
 
 Acknowledge with HTTP **200** or **204**. The documented success body is `{"code":"SUCCESS","message":"OK"}` (optional). On failure, return a non-2xx status.
 
-WeChat Pay retries failed notifications on a fixed schedule (~15s, 15s, 30s, 3m, 10m, 20m, 30m, 30m, 30m, 60m, 3h, 3h, 3h, 6h, 6h — roughly 24h total). Because retries and network conditions can deliver the same notification more than once, **process notifications idempotently** keyed on `id` or `transaction_id`.
+WeChat Pay retries failed notifications on a fixed schedule (~15s, 15s, 30s, 3m, 10m, 20m, 30m, 30m, 30m, 60m, 3h, 3h, 3h, 6h, 6h — roughly 24h total). Because retries and network conditions can deliver the same notification more than once, **process notifications idempotently**. WeChat Pay recommends checking the order's or refund's status first (by `out_trade_no` or `out_refund_no` in the decrypted resource) under a lock, and returning success if it's already processed.
 
 ## Full Event Reference
 

@@ -4,162 +4,149 @@ require('dotenv').config();
 const express = require('express');
 const crypto = require('crypto');
 
+// Walmart Marketplace notifications are NOT signed.
+//
+// Walmart sends no payload signature. Each subscription can carry optional
+// `authDetails`, and Walmart sends the credential you chose in the header you
+// named as `authHeaderName` (Walmart's examples use `Authorization`):
+//   - BASIC_AUTH: the Base64 of `userName:password`. Walmart's supplier docs
+//     show it as `Basic <base64(username:password)>`; the Marketplace reference
+//     says only "the Base64-encoded userName:password", so both forms are accepted.
+//   - OAUTH: `Bearer <access_token>`, a token Walmart first gets from your own
+//     authUrl. Check it against the tokens your token endpoint issued.
+//   - HMAC: an HMAC-SHA256 keyed with your clientSecret. Walmart doesn't publish
+//     its encoding or exact signed bytes, so it isn't implemented here.
+// A subscription without authDetails arrives with no credential at all.
+//
+// This handler checks BASIC_AUTH, the method in Walmart's subscription examples.
+
+const authHeaderName = () => (process.env.WALMART_AUTH_HEADER || 'authorization').toLowerCase();
+const username = () => process.env.WALMART_WEBHOOK_USERNAME || '';
+const password = () => process.env.WALMART_WEBHOOK_PASSWORD || '';
+
 const app = express();
 
-// Reject deliveries whose timestamp differs from now by more than this, in either
-// direction (a symmetric ±5 min window that also absorbs modest clock skew).
-// Walmart's WM_SEC.TIMESTAMP is Unix epoch seconds.
-const REPLAY_TOLERANCE_SECONDS = 5 * 60;
+function safeEqual(a, b) {
+  const ab = Buffer.from(a);
+  const bb = Buffer.from(b);
+  return ab.length === bb.length && crypto.timingSafeEqual(ab, bb);
+}
 
 /**
- * Verify a Walmart performance webhook signature.
+ * Check the BASIC_AUTH credential Walmart sends in the authHeaderName header.
  *
- * Walmart signs a canonical string, NOT the raw body directly:
- *   <METHOD>\n<PATH_AND_QUERY>\n<WM_SEC.TIMESTAMP>\n<SHA256_HEX_OF_RAW_BODY>
- * signature = base64(HMAC_SHA256(secret, stringToSign))
- *
- * @param {object} params
- * @param {string} params.method        - HTTP method (uppercased internally)
- * @param {string} params.pathWithQuery - Request path including query string
- * @param {string} params.timestamp     - WM_SEC.TIMESTAMP header value
- * @param {Buffer|string} params.rawBody - Raw request body (unparsed)
- * @param {string} params.signature     - WM_SEC.SIGNATURE header value (base64)
- * @param {string} params.secret        - Shared webhook secret
- * @returns {boolean}
+ * @param {string|undefined} headerValue - value of the authHeaderName header
+ * @param {string} user - the userName set in the subscription's authDetails
+ * @param {string} pass - the password set in the subscription's authDetails
+ * @returns {boolean|null} null when credentials aren't configured (fail closed)
  */
-function verifyWalmartWebhook({ method, pathWithQuery, timestamp, rawBody, signature, secret }) {
-  if (!timestamp || !signature) return false;
+function verifyWalmartBasicAuth(headerValue, user, pass) {
+  if (!user || !pass) return null;
+  if (typeof headerValue !== 'string' || headerValue === '') return false;
+  const expected = Buffer.from(`${user}:${pass}`).toString('base64');
+  const value = headerValue.replace(/^basic\s+/i, '').trim();
+  return safeEqual(value, expected);
+}
 
-  const bodyHash = crypto.createHash('sha256').update(rawBody).digest('hex'); // lowercase hex
-  const stringToSign = [method.toUpperCase(), pathWithQuery, timestamp, bodyHash].join('\n');
-  const expected = crypto.createHmac('sha256', secret).update(stringToSign).digest('base64');
+/**
+ * The type Walmart puts in `source.eventType`, plus the sub-type that some events
+ * carry: ORDER_UPDATES (payload.meta.subEventType in Walmart's examples,
+ * payload.subEventType in its prose), SELLER_PERFORMANCE_NOTIFICATIONS
+ * (payload.notificationType) and MCS returns (payload.header.eventName).
+ */
+function describeEvent(body) {
+  const source = body && typeof body.source === 'object' ? body.source : {};
+  const payload = body && typeof body.payload === 'object' && body.payload ? body.payload : {};
+  const subType =
+    (payload.meta && payload.meta.subEventType) ||
+    payload.subEventType ||
+    payload.notificationType ||
+    (payload.header && payload.header.eventName) ||
+    null;
+  return {
+    eventType: source.eventType || null,
+    eventId: source.eventId || null,
+    eventTime: source.eventTime || null,
+    subType,
+    // Walmart says to dedupe on eventId, but its examples reuse one eventId
+    // across different events, so key on the type and sub-type as well.
+    dedupeKey: [source.eventId, source.eventType, subType].filter(Boolean).join(':'),
+    payload,
+  };
+}
 
+app.post('/webhooks/walmart', express.raw({ type: '*/*' }), (req, res) => {
+  const ok = verifyWalmartBasicAuth(req.headers[authHeaderName()], username(), password());
+  if (ok === null) {
+    console.error('WALMART_WEBHOOK_USERNAME / WALMART_WEBHOOK_PASSWORD not set');
+    return res.status(500).send('Webhook credentials not configured');
+  }
+  if (!ok) {
+    return res.status(401).send('Invalid credentials');
+  }
+
+  let body;
   try {
-    return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
+    body = JSON.parse(req.body.toString('utf8'));
   } catch {
-    return false; // length mismatch = invalid
+    return res.status(400).send('Invalid JSON');
   }
-}
 
-/**
- * Reject stale deliveries to mitigate replay attacks.
- * @param {string} timestamp - WM_SEC.TIMESTAMP (Unix epoch seconds)
- */
-function isTimestampFresh(timestamp, toleranceSeconds = REPLAY_TOLERANCE_SECONDS) {
-  const ts = Number(timestamp);
-  if (!Number.isFinite(ts)) return false;
-  const now = Math.floor(Date.now() / 1000);
-  return Math.abs(now - ts) <= toleranceSeconds;
-}
-
-// Walmart webhook endpoint - must use the RAW body for signature verification.
-app.post('/webhooks/walmart',
-  express.raw({ type: '*/*' }),
-  async (req, res) => {
-    const timestamp = req.headers['wm_sec.timestamp'];
-    const signature = req.headers['wm_sec.signature'];
-    // const keyId = req.headers['wm_sec.key_id']; // optional: select secret during rotation
-
-    // 1. Verify the signature over the raw body.
-    const valid = verifyWalmartWebhook({
-      method: req.method,
-      pathWithQuery: req.originalUrl,
-      timestamp,
-      rawBody: req.body,
-      signature,
-      secret: process.env.WALMART_WEBHOOK_SECRET,
-    });
-
-    if (!valid) {
-      console.error('Webhook signature verification failed');
-      return res.status(400).send('Invalid signature');
-    }
-
-    // 2. Reject stale/replayed deliveries.
-    if (!isTimestampFresh(timestamp)) {
-      console.error('Webhook timestamp outside replay window');
-      return res.status(400).send('Stale timestamp');
-    }
-
-    // 3. Parse only after verification.
-    const payload = JSON.parse(req.body.toString('utf8'));
-    const eventType = payload.eventType;
-
-    // 4. Confirm the seller is one you're authorized to process.
-    // if (!isAuthorizedSeller(payload.sellerId)) return res.status(202).send('Ignored');
-
-    console.log(`Received ${eventType} (${payload.resourceName}) for seller ${payload.sellerId}`);
-
-    // 5. Handle the event by type.
-    switch (eventType) {
-      case 'PO_CREATED':
-        console.log('New purchase order:', payload.resource?.purchaseOrderId);
-        // TODO: reserve inventory, acknowledge order, start pick/pack/ship
-        break;
-
-      case 'PO_LINE_AUTOCANCELLED':
-        console.log('PO line auto-cancelled:', payload.resource?.purchaseOrderId);
-        // TODO: release inventory, update OMS
-        break;
-
-      case 'INTENT_TO_CANCEL':
-        console.log('Customer intent to cancel:', payload.resource?.purchaseOrderId);
-        // TODO: halt fulfillment if not yet shipped
-        break;
-
-      case 'INVENTORY_OOS':
-        console.log('Item out of stock:', payload.resource);
-        // TODO: trigger replenishment
-        break;
-
-      case 'OFFER_PUBLISHED':
-        console.log('Offer published:', payload.resource);
-        // TODO: enable listing in your catalog
-        break;
-
-      case 'OFFER_UNPUBLISHED':
-        console.log('Offer unpublished:', payload.resource);
-        // TODO: investigate suppression
-        break;
-
-      case 'BUY_BOX_CHANGED':
-        console.log('Buy Box changed:', payload.resource);
-        // TODO: reprice, alert pricing team
-        break;
-
-      case 'RETURN_CREATED':
-        console.log('Return created:', payload.resource);
-        // TODO: start returns workflow
-        break;
-
-      case 'REPORT_STATUS':
-        console.log('Report ready:', payload.resource);
-        // TODO: download and ingest the report
-        break;
-
-      case 'SELLER_PERFORMANCE_ALARMS':
-        console.log('Seller performance alarm:', payload.resource);
-        // TODO: alert account team
-        break;
-
-      default:
-        console.log(`Unhandled eventType: ${eventType}`);
-    }
-
-    // 6. Acknowledge only AFTER durable work. Respond within 3 seconds.
-    res.status(200).send('OK');
+  const event = describeEvent(body);
+  if (!event.eventType) {
+    return res.status(400).send('Missing source.eventType');
   }
-);
 
-// Health check endpoint
+  // Your code: skip the event if event.dedupeKey was already processed, store
+  // the body durably, then return 2xx. Walmart times out after 3 seconds.
+  console.log(`Received ${event.eventType}${event.subType ? `/${event.subType}` : ''} (${event.eventId})`);
+
+  switch (event.eventType) {
+    case 'ORDER_UPDATES':
+      // subType: PO_CREATED, PO_LINE_AUTOCANCELLED, INTENT_TO_CANCEL or FRAUD_CANCEL
+      // Your code: queue fulfilment or cancellation for event.payload.order
+      break;
+    case 'PO_CREATED':
+    case 'PO_LINE_AUTOCANCELLED':
+    case 'INTENT_TO_CANCEL':
+      // Legacy standalone order events, removed on December 15, 2026.
+      // Your code: move these flows to ORDER_UPDATES
+      break;
+    case 'DRIVER_STATUS':
+      // Your code: update delivery tracking from event.payload.deliveryStatus
+      break;
+    case 'INVENTORY_OOS':
+    case 'OFFER_PUBLISHED':
+    case 'OFFER_UNPUBLISHED':
+    case 'BUY_BOX_CHANGED':
+      // Your code: update listing, stock or pricing for event.payload.sku
+      break;
+    case 'RETURN_CREATED':
+    case 'RETURN_DELIVERED':
+    case 'RETURN_INVOICED':
+      // Your code: update the return in your order system
+      break;
+    case 'REPORT_STATUS':
+      // Your code: download the report for event.payload.requestId
+      break;
+    case 'SELLER_PERFORMANCE_NOTIFICATIONS':
+      // subType: ALARMS or REPORT
+      // Your code: route alarms to operations and reports to analytics
+      break;
+    default:
+      // Unknown or new event types: accept and ignore.
+      break;
+  }
+
+  return res.status(200).send('OK');
+});
+
 app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-// Export app for testing
-module.exports = { app, verifyWalmartWebhook, isTimestampFresh };
+module.exports = { app, verifyWalmartBasicAuth, describeEvent };
 
-// Start server only when run directly (not when imported for testing)
 if (require.main === module) {
   const PORT = process.env.PORT || 3000;
   app.listen(PORT, () => {

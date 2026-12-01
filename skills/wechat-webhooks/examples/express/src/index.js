@@ -14,7 +14,7 @@ const TIMESTAMP_TOLERANCE_SECONDS = 300; // 5 minutes
 /**
  * Build the serial -> platform public key (PEM) map used to verify signatures.
  * WECHAT_PAY_PLATFORM_KEYS is a JSON object of {"<serial>": "<PEM>"} entries —
- * refresh it from GET /v3/certificates (e.g. every 12h) so new serials are
+ * refresh it from GET /v3/global/certificates (e.g. every 12h) so new serials are
  * present before WeChat Pay starts signing with them.
  * The single-key WECHAT_PAY_PUBLIC_KEY + WECHAT_PAY_PLATFORM_SERIAL pair is
  * folded in as a one-entry map for backwards compatibility.
@@ -94,7 +94,7 @@ app.post('/webhooks/wechat', express.raw({ type: '*/*' }), (req, res) => {
   if (!publicKey) {
     const message =
       `No platform key configured for serial ${serial} — ` +
-      'fetch the current certs via GET /v3/certificates and add it';
+      'fetch the current certs via GET /v3/global/certificates and add it';
     console.error(message);
     return res.status(400).json({ code: 'FAIL', message });
   }
@@ -115,21 +115,21 @@ app.post('/webhooks/wechat', express.raw({ type: '*/*' }), (req, res) => {
   }
 
   // Handle the event. Re-verify amounts against your order before fulfilling,
-  // and process idempotently keyed on notification.id / resource.transaction_id.
+  // and process idempotently keyed on resource.out_trade_no / resource.out_refund_no.
   switch (notification.event_type) {
     case 'TRANSACTION.SUCCESS':
       console.log('Payment succeeded:', resource.out_trade_no, resource.amount);
-      // TODO: mark order paid, fulfill, send receipt
+      // Your code: mark order paid, fulfill, send receipt
       break;
 
     case 'REFUND.SUCCESS':
       console.log('Refund succeeded:', resource.out_refund_no);
-      // TODO: update refund status, notify customer
+      // Your code: update refund status, notify customer
       break;
 
     case 'REFUND.CLOSED':
       console.log('Refund closed:', resource.out_refund_no);
-      // TODO: flag for manual review / reconciliation
+      // Your code: flag for manual review / reconciliation
       break;
 
     default:

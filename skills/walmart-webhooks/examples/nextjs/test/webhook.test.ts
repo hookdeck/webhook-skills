@@ -1,107 +1,83 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import crypto from 'crypto';
-import { verifyWalmartWebhook, isTimestampFresh } from '../app/webhooks/walmart/route';
+import { NextRequest } from 'next/server';
+import { verifyWalmartBasicAuth, describeEvent, POST } from '../app/webhooks/walmart/route';
 
 beforeAll(() => {
-  process.env.WALMART_WEBHOOK_SECRET = 'test_walmart_secret';
+  process.env.WALMART_WEBHOOK_USERNAME = 'test_user';
+  process.env.WALMART_WEBHOOK_PASSWORD = 'test_password';
+  delete process.env.WALMART_AUTH_HEADER;
 });
 
-const SECRET = 'test_walmart_secret';
-const PATH = '/webhooks/walmart';
+const encoded = Buffer.from('test_user:test_password').toString('base64');
 
-/**
- * Generate a valid Walmart signature for testing, mirroring Walmart's algorithm:
- *   base64(HMAC_SHA256(secret, METHOD\nPATH\nTIMESTAMP\nSHA256_HEX(body)))
- */
-function generateWalmartSignature(
-  pathWithQuery: string,
-  timestamp: string,
-  body: string,
-  secret: string,
-  method = 'POST'
-): string {
-  const bodyHash = crypto.createHash('sha256').update(body).digest('hex');
-  const stringToSign = [method.toUpperCase(), pathWithQuery, timestamp, bodyHash].join('\n');
-  return crypto.createHmac('sha256', secret).update(stringToSign).digest('base64');
+// Walmart's OFFER_UNPUBLISHED example (offer-unpublished-event page).
+const offerUnpublished = {
+  source: {
+    eventType: 'OFFER_UNPUBLISHED',
+    eventTime: '2019-02-21T01:01:08.000Z',
+    eventId: '03d34580-61d4-11ea-9e23-cd38810ff7cd',
+  },
+  payload: {
+    partnerId: '12300014482',
+    sku: '83852627',
+    publishStatus: 'UNPUBLISHED',
+    lifecycleStatus: 'ACTIVE',
+    statusChangeReasons: { SHIPPING_INFO_MISSING: 'No shipping information was set up.' },
+  },
+};
+
+function post(body: unknown, auth?: string) {
+  const headers: Record<string, string> = { 'content-type': 'application/json' };
+  if (auth) headers.authorization = auth;
+  return new NextRequest('http://localhost/webhooks/walmart', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+  });
 }
 
-function nowSeconds(): string {
-  return String(Math.floor(Date.now() / 1000));
-}
-
-describe('verifyWalmartWebhook', () => {
-  it('validates a correct signature', () => {
-    const timestamp = nowSeconds();
-    const body = JSON.stringify({ eventType: 'PO_CREATED' });
-    const signature = generateWalmartSignature(PATH, timestamp, body, SECRET);
-
-    expect(
-      verifyWalmartWebhook({ method: 'POST', pathWithQuery: PATH, timestamp, rawBody: body, signature, secret: SECRET })
-    ).toBe(true);
+describe('verifyWalmartBasicAuth', () => {
+  it('accepts the Basic and bare Base64 forms', () => {
+    expect(verifyWalmartBasicAuth(`Basic ${encoded}`, 'test_user', 'test_password')).toBe(true);
+    expect(verifyWalmartBasicAuth(encoded, 'test_user', 'test_password')).toBe(true);
   });
 
-  it('rejects an invalid signature', () => {
-    const timestamp = nowSeconds();
-    expect(
-      verifyWalmartWebhook({ method: 'POST', pathWithQuery: PATH, timestamp, rawBody: '{}', signature: 'nope', secret: SECRET })
-    ).toBe(false);
+  it('rejects wrong or missing credentials', () => {
+    const wrong = Buffer.from('test_user:other').toString('base64');
+    expect(verifyWalmartBasicAuth(`Basic ${wrong}`, 'test_user', 'test_password')).toBe(false);
+    expect(verifyWalmartBasicAuth(null, 'test_user', 'test_password')).toBe(false);
   });
 
-  it('rejects a tampered payload', () => {
-    const timestamp = nowSeconds();
-    const body = JSON.stringify({ eventType: 'PO_CREATED', amount: 100 });
-    const signature = generateWalmartSignature(PATH, timestamp, body, SECRET);
-
-    expect(
-      verifyWalmartWebhook({
-        method: 'POST', pathWithQuery: PATH, timestamp,
-        rawBody: JSON.stringify({ eventType: 'PO_CREATED', amount: 999 }), signature, secret: SECRET,
-      })
-    ).toBe(false);
-  });
-
-  it('rejects the wrong secret', () => {
-    const timestamp = nowSeconds();
-    const body = JSON.stringify({ eventType: 'PO_CREATED' });
-    const signature = generateWalmartSignature(PATH, timestamp, body, SECRET);
-
-    expect(
-      verifyWalmartWebhook({ method: 'POST', pathWithQuery: PATH, timestamp, rawBody: body, signature, secret: 'wrong' })
-    ).toBe(false);
-  });
-
-  it('binds the signature to the path + query string', () => {
-    const timestamp = nowSeconds();
-    const pathWithQuery = `${PATH}?tenant=abc`;
-    const body = JSON.stringify({ eventType: 'PO_CREATED' });
-    const signature = generateWalmartSignature(pathWithQuery, timestamp, body, SECRET);
-
-    expect(
-      verifyWalmartWebhook({ method: 'POST', pathWithQuery, timestamp, rawBody: body, signature, secret: SECRET })
-    ).toBe(true);
-    // Dropping the query string must invalidate the same signature
-    expect(
-      verifyWalmartWebhook({ method: 'POST', pathWithQuery: PATH, timestamp, rawBody: body, signature, secret: SECRET })
-    ).toBe(false);
-  });
-
-  it('rejects missing headers', () => {
-    expect(
-      verifyWalmartWebhook({ method: 'POST', pathWithQuery: PATH, timestamp: null, rawBody: '{}', signature: null, secret: SECRET })
-    ).toBe(false);
+  it('returns null when not configured', () => {
+    expect(verifyWalmartBasicAuth(encoded, '', '')).toBe(null);
   });
 });
 
-describe('isTimestampFresh', () => {
-  it('accepts a current timestamp', () => {
-    expect(isTimestampFresh(nowSeconds())).toBe(true);
+describe('describeEvent', () => {
+  it('builds a key from eventId, eventType and sub-type', () => {
+    expect(describeEvent(offerUnpublished).dedupeKey).toBe(
+      '03d34580-61d4-11ea-9e23-cd38810ff7cd:OFFER_UNPUBLISHED'
+    );
+    expect(
+      describeEvent({ source: { eventType: 'ORDER_UPDATES' }, payload: { meta: { subEventType: 'PO_CREATED' } } })
+        .subType
+    ).toBe('PO_CREATED');
+  });
+});
+
+describe('POST', () => {
+  it('returns 200 with valid credentials', async () => {
+    const res = await POST(post(offerUnpublished, `Basic ${encoded}`));
+    expect(res.status).toBe(200);
   });
 
-  it('rejects an old timestamp', () => {
-    expect(isTimestampFresh(String(Math.floor(Date.now() / 1000) - 10 * 60))).toBe(false);
+  it('returns 401 without credentials', async () => {
+    const res = await POST(post(offerUnpublished));
+    expect(res.status).toBe(401);
   });
 
-  it('rejects a non-numeric timestamp', () => {
-    expect(isTimestampFresh('not-a-number')).toBe(false);
+  it('returns 400 without source.eventType', async () => {
+    const res = await POST(post({ eventType: 'OFFER_UNPUBLISHED' }, `Basic ${encoded}`));
+    expect(res.status).toBe(400);
   });
 });

@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
   // Parse the payload after verification. The event type is in the body.
   const payload = JSON.parse(body);
   const eventType = payload.event_type;
-  const resourceHref = payload.resource_href ?? payload.meta?.resource_href;
+  const resourceHref = payload.resource_href;
 
   console.log(`Received ${eventType} event (id: ${payload.event_id})`);
 
@@ -54,47 +54,49 @@ export async function POST(request: NextRequest) {
   switch (eventType) {
     case 'orders.notification':
       console.log('New order created:', resourceHref);
-      // TODO: Fetch the full order from resource_href, ingest into POS
+      // Your code: Fetch the full order from resource_href, ingest into POS
       break;
 
     case 'orders.cancel':
       console.log('Order cancelled:', resourceHref);
-      // TODO: Void the order, stop preparation
+      // Your code: Void the order, stop preparation
       break;
 
     case 'orders.failure':
       console.log('Order failed/cancelled (v1.0.0):', resourceHref);
-      // TODO: Void the order, alert staff
+      // Your code: Void the order, alert staff
       break;
 
     case 'orders.release':
       console.log('Order released (courier at geo-fence):', resourceHref);
-      // TODO: Start final preparation / hand-off
+      // Your code: Start final preparation / hand-off
       break;
 
     case 'orders.scheduled.notification':
       console.log('Scheduled order created:', resourceHref);
-      // TODO: Queue the order for its scheduled time
+      // Your code: Queue the order for its scheduled time
       break;
 
+    // Uber's docs print both spellings of this event
     case 'order.fulfillment_issues.resolved':
+    case 'orders.fulfillment_issues.resolved':
       console.log('Fulfillment issue resolved:', resourceHref);
-      // TODO: Update the order, resume preparation
+      // Your code: Update the order, resume preparation
       break;
 
     case 'store.provisioned':
       console.log('Store provisioned:', payload.meta?.resource_id);
-      // TODO: Begin syncing menu/availability
+      // Your code: Begin syncing menu/availability
       break;
 
     case 'store.deprovisioned':
       console.log('Store deprovisioned:', payload.meta?.resource_id);
-      // TODO: Stop syncing, clean up
+      // Your code: Stop syncing, clean up
       break;
 
     case 'store.status.changed':
       console.log('Store status changed:', payload.meta?.status);
-      // TODO: Reflect open/closed state in your system
+      // Your code: Reflect open/closed state in your system
       break;
 
     default:
