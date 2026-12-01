@@ -16642,7 +16642,7 @@
     },
     {
       "name": "upollo-webhooks",
-      "description": "Receive and verify Upollo webhooks. Use when setting up Upollo webhook handlers, debugging Upollo-Signature verification (HMAC-SHA512), or reacting to fraud/risk flags like ACCOUNT_SHARING and MULTIPLE_ACCOUNTS when a user is flagged and an action (CHALLENGE, DENY, PERMIT) is returned.",
+      "description": "Deprecated: Upollo has shut down and no longer sends webhooks. Receive and verify Upollo webhooks. Use when setting up Upollo webhook handlers, debugging Upollo-Signature verification (HMAC-SHA512), or reacting to fraud/risk flags like ACCOUNT_SHARING and MULTIPLE_ACCOUNTS when a user is flagged and an action (CHALLENGE, DENY, PERMIT) is returned.",
       "source": "./skills/upollo-webhooks",
       "strict": false,
       "skills": [
@@ -16705,7 +16705,7 @@
     },
     {
       "name": "usps-webhooks",
-      "description": "Receive and verify USPS webhooks (Subscriptions - Tracking API v3.2). Use when setting up USPS tracking webhook handlers, debugging X-HMAC signature verification, creating tracking subscriptions, or handling package tracking events like Out for Delivery, Delivered, or Available for Pickup.",
+      "description": "Receive and verify USPS webhooks (Subscriptions - Tracking API v3.2). Use when setting up USPS tracking webhook handlers, debugging X-HMAC signature verification, creating tracking subscriptions, or handling package tracking events, retries and subscription suspension.",
       "source": "./skills/usps-webhooks",
       "strict": false,
       "skills": [
@@ -16852,7 +16852,7 @@
     },
     {
       "name": "vercel-log-drains-webhooks",
-      "description": "Receive and verify Vercel Log Drains deliveries. Use when setting up a Vercel log drain HTTP endpoint, debugging x-vercel-signature verification, handling the x-vercel-verify endpoint handshake, or processing batched log entries from sources like lambda, edge, build, static, external, firewall, and redirect.",
+      "description": "Receive and verify Vercel Log Drains deliveries. Use when setting up a Vercel log drain HTTP endpoint, debugging x-vercel-signature verification, passing the drain's endpoint test, or processing batched log entries from sources like lambda, edge, build, static, external, firewall, and redirect.",
       "source": "./skills/vercel-log-drains-webhooks",
       "strict": false,
       "skills": [
@@ -17172,7 +17172,7 @@
     },
     {
       "name": "walmart-webhooks",
-      "description": "Receive and verify Walmart Marketplace performance webhooks. Use when setting up Walmart webhook handlers, debugging WM_SEC.SIGNATURE HMAC-SHA256 signature verification, or handling seller events like PO_CREATED, INVENTORY_OOS, OFFER_PUBLISHED, BUY_BOX_CHANGED, and RETURN_CREATED.",
+      "description": "Receive and authenticate Walmart Marketplace webhooks (notifications). Use when setting up Walmart webhook handlers, checking the authDetails credential Walmart sends, or handling events like ORDER_UPDATES, BUY_BOX_CHANGED, OFFER_UNPUBLISHED and SELLER_PERFORMANCE_NOTIFICATIONS.",
       "source": "./skills/walmart-webhooks",
       "strict": false,
       "skills": [
@@ -17692,7 +17692,7 @@
     },
     {
       "name": "xero-webhooks",
-      "description": "Receive and verify Xero webhooks. Use when setting up Xero webhook handlers, debugging x-xero-signature verification, passing Xero's Intent to Receive (ITR) validation, or handling accounting events like CONTACT/CREATE, INVOICE/UPDATE, CREDITNOTE, and SUBSCRIPTION changes.",
+      "description": "Receive and verify Xero webhooks. Use when setting up Xero webhook handlers, debugging x-xero-signature verification, passing Xero's Intent to Receive (ITR) validation, or handling accounting events like CONTACT/CREATE, INVOICE/UPDATE, PAYMENT, CREDITNOTE, and SUBSCRIPTION changes.",
       "source": "./skills/xero-webhooks",
       "strict": false,
       "skills": [
@@ -17947,7 +17947,7 @@
     },
     {
       "name": "zift-webhooks",
-      "description": "Receive and acknowledge Zift (Zift Payments / payment gateway) webhook notifications. Use when setting up a Zift webhook receiver, understanding why there is no signature/HMAC header to verify, returning the required {\"notificationId\": ...} acknowledgement, or handling billing and processing events like billing.subscription-created, processing.chargeback, and processing.return.",
+      "description": "Receive and acknowledge Zift (Zift Payments / payment gateway) webhook notifications. Use when setting up a Zift webhook receiver, understanding why there is no signature/HMAC header to verify, returning the required {\"notificationId\": ...} acknowledgement, or handling billing and processing events like billing.transaction-created and processing.return-processed.",
       "source": "./skills/zift-webhooks",
       "strict": false,
       "skills": [
