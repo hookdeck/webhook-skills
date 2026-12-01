@@ -4,6 +4,10 @@ docs:
   webhooks: https://app.upollo.ai/docs/reference/webhooks
   verification: https://app.upollo.ai/docs/reference/webhooks
 notes: >
+  DEPRECATED 2026-07-30: Upollo has shut down. app.upollo.ai, api.upollo.ai and
+  docs.upollo.ai are NXDOMAIN, the npm SDKs are unpublished, and upollo.ai now
+  serves an unrelated online-casino site, so never link to any upollo.ai URL.
+  Keep the skill marked deprecated and do not regenerate it as a live integration.
   Fraud / risk-detection platform. NOT Standard Webhooks. Webhooks are not a
   subscription to named events — a delivery fires whenever Upollo FLAGS a user
   (account sharing, multi-accounting, etc.) and carries an analysis object:
@@ -44,4 +48,7 @@ testScenario:
     If you use any skills to help with this, add a comment noting which skill(s) you
     referenced.
 catalog:
+  # docs.webhooks is dead and upollo.ai is now an unrelated site: link the README
+  # row to Hookdeck's (retired) guide instead.
+  docsUrl: https://hookdeck.com/webhooks/platforms/guide-to-upollo-webhooks-features-and-best-practices
   summary: Verify Upollo fraud/risk webhook signatures (`Upollo-Signature`, `t:`/`s0:` HMAC-SHA512 over the raw body), react to flags like `ACCOUNT_SHARING` and `MULTIPLE_ACCOUNTS` and the recommended `action` (CHALLENGE/DENY/PERMIT)
