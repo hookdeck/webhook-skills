@@ -14,17 +14,23 @@ Each event has an `eventCategory` and an `eventType`. Together they describe wha
 |-------|----------------|------------------|
 | `CONTACT/CREATE` | A new contact is added | Sync new customers/suppliers into a CRM |
 | `CONTACT/UPDATE` | An existing contact changes | Keep contact details in sync |
-| `INVOICE/CREATE` | A new invoice (ACCREC or ACCPAY) is raised | Trigger fulfilment, record receivables/payables |
-| `INVOICE/UPDATE` | An invoice changes (e.g. paid, voided, edited) | Reconcile payments, update order status |
+| `INVOICE/CREATE` | A new invoice is created | Trigger fulfilment, record receivables/payables |
+| `INVOICE/UPDATE` | An invoice changes, including being archived | Reconcile payments, update order status |
 | `CREDITNOTE/CREATE` | A new credit note is created | Track refunds and adjustments |
 | `CREDITNOTE/UPDATE` | A credit note changes | Update refund/adjustment records |
-| `SUBSCRIPTION/CREATE` | An app-store subscription starts (app partners) | Provision access on new subscription |
-| `SUBSCRIPTION/UPDATE` | An app-store subscription changes | Handle upgrades, cancellations, renewals |
+| `PAYMENT/CREATE` | A new payment is created (`data.Status` AUTHORISED) | Mark invoices paid |
+| `PAYMENT/UPDATE` | A payment is deleted (`data.Status` DELETED) | Reverse a recorded payment |
+| `PREPAYMENT/CREATE` | A new prepayment is created | Record prepaid amounts |
+| `PREPAYMENT/UPDATE` | A prepayment is updated | Track allocation and status |
+| `OVERPAYMENT/CREATE` | A new overpayment is created | Record overpaid amounts |
+| `OVERPAYMENT/UPDATE` | An overpayment is updated | Track allocation and status |
+| `SUBSCRIPTION/CREATE` | A new Xero App Store subscription is created | Provision access on new subscription |
+| `SUBSCRIPTION/UPDATE` | A Xero App Store subscription changes (upgrade, downgrade, cancel, renew) | Handle upgrades, cancellations, renewals |
 
-- **`eventCategory`** enum: `CONTACT`, `INVOICE`, `CREDITNOTE`, `SUBSCRIPTION`
-- **`eventType`** enum: `CREATE`, `UPDATE`
+- **`eventCategory`** values: `CONTACT`, `INVOICE`, `CREDITNOTE`, `PAYMENT`, `PREPAYMENT`, `OVERPAYMENT`, `SUBSCRIPTION`
+- **`eventType`** values: `CREATE`, `UPDATE`. Some of Xero's page examples print `Update`, so compare case-insensitively.
 
-Available categories depend on the subscriptions enabled for your app in the developer portal.
+You choose categories when you create the webhook; each category sends both `CREATE` and `UPDATE`. Credit note, payment, prepayment and overpayment events also carry a `data` object with the type and status.
 
 ## Event Payload Structure
 
@@ -34,18 +40,18 @@ The body is a JSON object with an `events` array plus sequencing/validation fiel
 {
   "events": [
     {
-      "resourceUrl": "https://api.xero.com/api.xro/2.0/Contacts/e0c7a2d1-...",
-      "resourceId": "e0c7a2d1-...",
-      "eventDateUtc": "2024-05-01T12:00:00.000",
-      "eventType": "CREATE",
+      "resourceUrl": "https://api.xero.com/api.xro/2.0/Contacts/717f2bfc-c6d4-41fd-b238-3f2f0c0cf777",
+      "resourceId": "717f2bfc-c6d4-41fd-b238-3f2f0c0cf777",
+      "eventDateUtc": "2024-06-21T01:15:39.902",
+      "eventType": "UPDATE",
       "eventCategory": "CONTACT",
-      "tenantId": "b1a2c3d4-...",
+      "tenantId": "c2cc9b6e-9458-4c7d-93cc-f02b81b0594f",
       "tenantType": "ORGANISATION"
     }
   ],
-  "firstEventSequence": 1,
   "lastEventSequence": 1,
-  "entropy": "S0m3R4nd0mStr1ng"
+  "firstEventSequence": 1,
+  "entropy": "S0m3r4Nd0mt3xt"
 }
 ```
 
@@ -66,14 +72,15 @@ The body is a JSON object with an `events` array plus sequencing/validation fiel
 | `resourceId` | string (UUID) | ID of the changed resource (e.g. ContactID, InvoiceID) |
 | `eventDateUtc` | string (date-time) | When the event occurred (UTC) |
 | `eventType` | enum | `CREATE` or `UPDATE` |
-| `eventCategory` | enum | `CONTACT`, `INVOICE`, `CREDITNOTE`, `SUBSCRIPTION` |
-| `tenantId` | string (UUID) | The organisation the event relates to (use as `Xero-tenant-id`) |
+| `eventCategory` | enum | `CONTACT`, `INVOICE`, `CREDITNOTE`, `PAYMENT`, `PREPAYMENT`, `OVERPAYMENT`, `SUBSCRIPTION` |
+| `tenantId` | string (UUID) | The organisation the event relates to (use as `Xero-tenant-id`), or the application for subscription events |
 | `tenantType` | enum | `ORGANISATION` or `APPLICATION` |
 
 ## Batching, Ordering, and Retries
 
-- **Batching:** Under load Xero may package multiple events into one delivery, so always iterate the whole `events` array.
-- **Retries:** If your endpoint doesn't return a timely `200`, Xero retries with exponential backoff. The same event can therefore arrive more than once — process **idempotently** by deduping on `resourceId` + `eventDateUtc`.
+- **Batching:** One delivery can carry several events, so always iterate the whole `events` array.
+- **Retries:** Your endpoint must answer with a 2xx within 5 seconds. If it doesn't, Xero retries immediately, then keeps retrying for up to 24 hours, then disables the webhook and emails the app's collaborators. Events raised while the webhook is retrying or disabled are kept for up to 31 days and replayed in order once it's healthy (re-enabling needs Intent to Receive again).
+- **Duplicates:** Xero says consumers must implement idempotency and support replay, and events have no ID. Dedupe on `eventCategory` + `eventType` + `resourceId` + `eventDateUtc`.
 - **Fetch to confirm:** Because payloads are thin, always fetch the resource from `resourceUrl` to get the authoritative current state. Use the `tenantId` from the event as the `Xero-tenant-id` header on that request.
 
 ## Fetching the Changed Resource

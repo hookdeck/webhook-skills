@@ -1,144 +1,97 @@
 # Generated with: walmart-webhooks skill
 # https://github.com/hookdeck/webhook-skills
-import os
-import hmac
-import hashlib
 import base64
+import hmac
 import json
-import time
+import os
+import re
+from typing import Optional
+
 from dotenv import load_dotenv
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 
 load_dotenv()
 
 app = FastAPI()
 
-WALMART_WEBHOOK_SECRET = os.environ.get("WALMART_WEBHOOK_SECRET", "")
+# Walmart Marketplace notifications are NOT signed. Each subscription can carry
+# optional `authDetails`, and Walmart sends the credential in the header named by
+# `authHeaderName` (Walmart's examples use `Authorization`). This handler checks
+# BASIC_AUTH: the Base64 of `userName:password`, with or without the `Basic `
+# prefix (Walmart's supplier docs show the prefix; the Marketplace reference
+# doesn't). OAUTH sends `Bearer <token>` from your own token URL; HMAC's encoding
+# isn't published, so it isn't implemented here.
 
-# Reject deliveries whose timestamp differs from now by more than this, in either
-# direction (a symmetric +/-5 min window that also absorbs modest clock skew).
-REPLAY_TOLERANCE_SECONDS = 5 * 60
 
-
-def verify_walmart_webhook(
-    method: str,
-    path_with_query: str,
-    timestamp: str,
-    raw_body: bytes,
-    signature: str,
-    secret: str,
-) -> bool:
-    """Verify a Walmart performance webhook signature.
-
-    Walmart signs a canonical string, NOT the raw body directly:
-        <METHOD>\\n<PATH_AND_QUERY>\\n<WM_SEC.TIMESTAMP>\\n<SHA256_HEX_OF_RAW_BODY>
-    signature = base64(HMAC_SHA256(secret, string_to_sign))
-    """
-    if not timestamp or not signature:
+def verify_walmart_basic_auth(header_value: Optional[str], user: str, password: str) -> Optional[bool]:
+    """Return None when credentials aren't configured, so the caller fails closed."""
+    if not user or not password:
+        return None
+    if not header_value:
         return False
-
-    body_hash = hashlib.sha256(raw_body).hexdigest()  # lowercase hex
-    string_to_sign = "\n".join([method.upper(), path_with_query, timestamp, body_hash])
-    expected = base64.b64encode(
-        hmac.new(secret.encode("utf-8"), string_to_sign.encode("utf-8"), hashlib.sha256).digest()
-    ).decode("utf-8")
-
-    return hmac.compare_digest(signature, expected)
+    expected = base64.b64encode(f"{user}:{password}".encode("utf-8")).decode("ascii")
+    value = re.sub(r"^basic\s+", "", header_value, flags=re.IGNORECASE).strip()
+    return hmac.compare_digest(value, expected)
 
 
-def is_timestamp_fresh(timestamp: str, tolerance_seconds: int = REPLAY_TOLERANCE_SECONDS) -> bool:
-    """Reject stale deliveries (replay protection). WM_SEC.TIMESTAMP is Unix epoch seconds."""
-    try:
-        ts = int(timestamp)
-    except (TypeError, ValueError):
-        return False
-    return abs(int(time.time()) - ts) <= tolerance_seconds
-
-
-def _path_with_query(request: Request) -> str:
-    path = request.url.path
-    if request.url.query:
-        path = f"{path}?{request.url.query}"
-    return path
+def describe_event(body: dict) -> dict:
+    """source.eventType plus the sub-type ORDER_UPDATES, performance and MCS returns carry."""
+    source = body.get("source") or {}
+    payload = body.get("payload") or {}
+    sub_type = (
+        (payload.get("meta") or {}).get("subEventType")
+        or payload.get("subEventType")
+        or payload.get("notificationType")
+        or (payload.get("header") or {}).get("eventName")
+    )
+    # Walmart's examples reuse one eventId across events: key on the type too.
+    key = ":".join(str(p) for p in (source.get("eventId"), source.get("eventType"), sub_type) if p)
+    return {
+        "event_type": source.get("eventType"),
+        "event_id": source.get("eventId"),
+        "sub_type": sub_type,
+        "dedupe_key": key,
+        "payload": payload,
+    }
 
 
 @app.post("/webhooks/walmart")
 async def walmart_webhook(request: Request):
-    # Read the RAW body for signature verification (do not parse first).
-    raw_body = await request.body()
-    timestamp = request.headers.get("wm_sec.timestamp")
-    signature = request.headers.get("wm_sec.signature")
-    # key_id = request.headers.get("wm_sec.key_id")  # optional: select secret during rotation
+    header_name = os.environ.get("WALMART_AUTH_HEADER", "authorization")
+    ok = verify_walmart_basic_auth(
+        request.headers.get(header_name),
+        os.environ.get("WALMART_WEBHOOK_USERNAME", ""),
+        os.environ.get("WALMART_WEBHOOK_PASSWORD", ""),
+    )
+    if ok is None:
+        raise HTTPException(status_code=500, detail="Webhook credentials not configured")
+    if not ok:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
 
-    # 1. Verify the signature.
-    if not verify_walmart_webhook(
-        request.method,
-        _path_with_query(request),
-        timestamp,
-        raw_body,
-        signature,
-        WALMART_WEBHOOK_SECRET,
-    ):
-        raise HTTPException(status_code=400, detail="Invalid signature")
+    try:
+        body = json.loads(await request.body())
+    except (ValueError, UnicodeDecodeError):
+        raise HTTPException(status_code=400, detail="Invalid JSON")
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="Invalid JSON")
 
-    # 2. Reject stale/replayed deliveries.
-    if not is_timestamp_fresh(timestamp):
-        raise HTTPException(status_code=400, detail="Stale timestamp")
+    event = describe_event(body)
+    if not event["event_type"]:
+        raise HTTPException(status_code=400, detail="Missing source.eventType")
 
-    # 3. Parse only after verification.
-    payload = json.loads(raw_body)
-    event_type = payload.get("eventType")
+    # Your code: skip event["dedupe_key"] if already processed, store the body,
+    # then return 2xx within Walmart's 3-second timeout and process from a queue.
+    event_type = event["event_type"]
+    if event_type == "ORDER_UPDATES":
+        pass  # sub_type: PO_CREATED, PO_LINE_AUTOCANCELLED, INTENT_TO_CANCEL or FRAUD_CANCEL
+    elif event_type in ("PO_CREATED", "PO_LINE_AUTOCANCELLED", "INTENT_TO_CANCEL"):
+        pass  # Legacy standalone order events, removed on December 15, 2026
+    elif event_type == "SELLER_PERFORMANCE_NOTIFICATIONS":
+        pass  # sub_type: ALARMS or REPORT
 
-    # 4. Confirm the seller is one you're authorized to process.
-    # if not is_authorized_seller(payload.get("sellerId")):
-    #     return {"received": True}
-
-    print(f"Received {event_type} ({payload.get('resourceName')}) for seller {payload.get('sellerId')}")
-
-    # 5. Handle the event by type.
-    resource = payload.get("resource", {})
-    if event_type == "PO_CREATED":
-        print(f"New purchase order: {resource.get('purchaseOrderId')}")
-        # TODO: reserve inventory, acknowledge order, start pick/pack/ship
-    elif event_type == "PO_LINE_AUTOCANCELLED":
-        print(f"PO line auto-cancelled: {resource.get('purchaseOrderId')}")
-        # TODO: release inventory, update OMS
-    elif event_type == "INTENT_TO_CANCEL":
-        print(f"Customer intent to cancel: {resource.get('purchaseOrderId')}")
-        # TODO: halt fulfillment if not yet shipped
-    elif event_type == "INVENTORY_OOS":
-        print(f"Item out of stock: {resource}")
-        # TODO: trigger replenishment
-    elif event_type == "OFFER_PUBLISHED":
-        print(f"Offer published: {resource}")
-        # TODO: enable listing in your catalog
-    elif event_type == "OFFER_UNPUBLISHED":
-        print(f"Offer unpublished: {resource}")
-        # TODO: investigate suppression
-    elif event_type == "BUY_BOX_CHANGED":
-        print(f"Buy Box changed: {resource}")
-        # TODO: reprice, alert pricing team
-    elif event_type == "RETURN_CREATED":
-        print(f"Return created: {resource}")
-        # TODO: start returns workflow
-    elif event_type == "REPORT_STATUS":
-        print(f"Report ready: {resource}")
-        # TODO: download and ingest the report
-    elif event_type == "SELLER_PERFORMANCE_ALARMS":
-        print(f"Seller performance alarm: {resource}")
-        # TODO: alert account team
-    else:
-        print(f"Unhandled eventType: {event_type}")
-
-    # 6. Acknowledge only AFTER durable work. Respond within 3 seconds.
     return {"received": True}
 
 
 @app.get("/health")
 async def health():
     return {"status": "ok"}
-
-
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)

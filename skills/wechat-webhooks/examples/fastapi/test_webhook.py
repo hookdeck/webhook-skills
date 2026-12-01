@@ -130,7 +130,7 @@ class TestWeChatWebhook:
         assert response.status_code == 400
         message = response.json()["message"]
         assert "No platform key configured for serial SOME_OTHER_SERIAL" in message
-        assert "/v3/certificates" in message
+        assert "/v3/global/certificates" in message
 
     def test_rotated_serial_selects_matching_key(self):
         body, headers = build_notification("TRANSACTION.SUCCESS", TRANSACTION,

@@ -23,24 +23,19 @@ Webflow webhooks are HTTP callbacks that notify your application when events occ
 | `collection_item_unpublished` | CMS item unpublished | Update content visibility |
 | `comment_created` | A comment is added to a page | Notify editors, route review workflows |
 
-### Deprecated event types
+### Removed event types
 
 | Event | Status |
 |-------|--------|
-| `user_account_added` | Deprecated 2026-10-17 — not a valid Data API v2 `triggerType` |
-| `user_account_updated` | Deprecated 2026-10-17 — not a valid Data API v2 `triggerType` |
-| `user_account_deleted` | Deprecated 2026-10-17 — not a valid Data API v2 `triggerType` |
+| `user_account_added` | Removed January 29, 2026 |
+| `user_account_updated` | Removed January 29, 2026 |
+| `user_account_deleted` | Removed January 29, 2026 |
 
-Earlier versions of this skill listed three `user_account_*` events. As of
-2026-10-17 they are not accepted `triggerType` values: they are absent from
-[All Events](https://developers.webflow.com/data/reference/all-events), their
-per-event reference pages (`/data/reference/webhooks/events/user-account-*`)
-return 404, and they are not in the `TriggerType` enum of Webflow's official
-`webflow-api` npm SDK (checked at both v3.3.4 and v1.3.0). They are kept listed
-here, marked deprecated, so existing integrations can recognise the names — do
-not register webhooks for them. If you need Webflow Users (Memberships) data,
-check the current Data API reference for a supported endpoint; this skill does
-not document one.
+Webflow's [changelog](https://developers.webflow.com/home/changelog/2026/1/29)
+says the User Accounts APIs and these three webhooks were removed from every
+API version on January 29, 2026, as part of the User Accounts sunset. They are
+not accepted `triggerType` values. They stay listed here so existing
+integrations can recognise the names; don't register webhooks for them.
 
 ## Event Payload Structure
 
@@ -57,82 +52,79 @@ All Webflow webhook events follow a consistent structure:
 
 ### Example: Form Submission Event
 
+From Webflow's [Working with webhooks](https://developers.webflow.com/data/docs/working-with-webhooks) tutorial, with the email replaced by a placeholder:
+
 ```json
 {
   "triggerType": "form_submission",
   "payload": {
-    "name": "Contact Us Form",
+    "name": "Email Form",
     "siteId": "65427cf400e02b306eaa049c",
     "data": {
-      "First Name": "John",
-      "Last Name": "Doe",
-      "email": "john.doe@example.com",
-      "message": "I'd like to learn more about your services"
+      "Email 2": "user@example.com"
     },
-    "submittedAt": "2024-01-15T14:30:00.000Z",
-    "id": "65a5d3c8f7e2b40012345678"
+    "submittedAt": "2024-07-30T20:07:15.220Z",
+    "id": "66a947f35b9d7ba400e22733",
+    "formId": "65429eadebe8a9f3a30f62d7"
   }
 }
 ```
 
-### Example: Ecommerce Order Event
+The keys under `data` are your form's field names.
 
-```json
-{
-  "triggerType": "ecomm_new_order",
-  "payload": {
-    "orderId": "65a5d4e9f7e2b40012345679",
-    "status": "pending",
-    "customerId": "65a5d4e9f7e2b40012345680",
-    "total": 149.99,
-    "currency": "USD",
-    "items": [
-      {
-        "productId": "65a5d4e9f7e2b40012345681",
-        "name": "Premium Widget",
-        "quantity": 2,
-        "price": 74.99
-      }
-    ],
-    "createdOn": "2024-01-15T14:35:00.000Z"
-  }
-}
-```
+### Ecommerce Order Events
+
+`ecomm_new_order` and `ecomm_order_changed` carry the full order: `orderId`,
+`status` (`pending`, `unfulfilled`, `fulfilled`, `disputed`, `dispute-lost` or
+`refunded`), `customerPaid` and `netAmount` (each `{unit, value, string}`),
+`customerInfo`, the addresses, `purchasedItems`, `stripeDetails` and `totals`.
+See the example on [All Events](https://developers.webflow.com/data/reference/all-events#ecomm_new_order).
 
 ### Example: CMS Collection Item Event
+
+From [All Events](https://developers.webflow.com/data/reference/all-events) (single locale; `fieldData` follows your collection's schema):
 
 ```json
 {
   "triggerType": "collection_item_created",
   "payload": {
-    "_id": "65a5d5f2f7e2b40012345682",
-    "name": "New Blog Post Title",
-    "slug": "new-blog-post-title",
-    "_cid": "65a5d5f2f7e2b40012345683",
-    "_draft": false,
-    "fields": {
-      "title": "New Blog Post Title",
-      "content": "Post content here...",
-      "author": "Jane Smith",
-      "publishDate": "2024-01-15T00:00:00.000Z"
+    "id": "582b900cba19143b2bb8a759",
+    "siteId": "1111111",
+    "workspaceId": "1111111",
+    "collectionId": "1111111",
+    "lastPublished": null,
+    "lastUpdated": "2023-03-27T22:26:40.926Z",
+    "createdOn": "2023-03-27T22:26:40.926Z",
+    "archived": false,
+    "draft": true,
+    "fieldData": {
+      "name": "hello world",
+      "slug": "hello-world",
+      "favoriteColor": "#ff00ff"
     }
   }
 }
 ```
 
+If you edit or delete an item across multiple locales, Webflow sends one
+webhook per locale.
+
 ## Webhook Limits
 
 | Criteria | Limit |
 |----------|-------|
-| Max webhooks per trigger type | 75 |
-| Retry attempts on failure | 3 |
-| Retry interval | 10 minutes |
-| Request timeout | 30 seconds |
-| Max payload size | 256 KB |
+| Max webhooks per trigger type, per site | 75 |
+| Retry attempts after a failed delivery | 3 |
+| Interval between retries | 10 minutes |
+
+Only an HTTP `200` counts as success. Any other status, a redirect, an SSL
+certificate problem or a slow response is a failure, and Webflow deactivates a
+webhook that fails repeatedly and notifies you by email. Webflow doesn't
+publish a timeout value.
 
 ## Security Considerations
 
-- **Signature Verification**: Webhooks created via OAuth apps or API include signature headers for verification
+- **Signature Verification**: Webhooks created by an OAuth app, or with the API using a site token after April 14, 2025, include signature headers; dashboard-created webhooks don't
 - **HTTPS Only**: Webhook endpoints must use HTTPS in production
 - **Timestamp Validation**: Check timestamps to prevent replay attacks (5-minute window)
 - **Raw Body**: Always use the raw request body for signature verification

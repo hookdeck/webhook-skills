@@ -36,7 +36,7 @@ Then Base64-decode `Wechatpay-Signature` and verify it against the platform publ
 WeChat Pay publishes new platform certificates roughly **24 hours before** it starts signing with them. A single pinned key therefore stops matching the moment a rotation lands, and every notification is rejected until you redeploy. Store the platform public keys **keyed by serial** and look up `Wechatpay-Serial` on each request:
 
 ```javascript
-// {"<serial>": "<PEM>", ...} — refresh from GET /v3/certificates (e.g. every 12h)
+// {"<serial>": "<PEM>", ...} — refresh from GET /v3/global/certificates (e.g. every 12h)
 const PLATFORM_KEYS = JSON.parse(process.env.WECHAT_PAY_PLATFORM_KEYS || '{}');
 
 const publicKey = PLATFORM_KEYS[serial];
@@ -44,7 +44,7 @@ if (!publicKey) {
   // A rotation you have not picked up yet — not a signature failure.
   throw new Error(
     `No platform key configured for serial ${serial} — ` +
-    'fetch the current certs via GET /v3/certificates and add it'
+    'fetch the current certs via GET /v3/global/certificates and add it'
   );
 }
 ```
@@ -161,7 +161,7 @@ These are useful when you also make outbound API calls and want automatic certif
 | Symptom | Likely Cause |
 |---------|--------------|
 | Always invalid | Body was parsed/re-serialized; missing trailing `\n`; wrong (merchant vs platform) key |
-| Worked, then broke | Platform certificate rotated — refresh `GET /v3/certificates` and add the new serial to your key store |
+| Worked, then broke | Platform certificate rotated — refresh `GET /v3/global/certificates` and add the new serial to your key store |
 | "No platform key configured for serial …" | A rotation landed on a serial you have not fetched yet — refresh the store |
 | Decryption throws | Wrong APIv3 key, wrong nonce, or auth tag not split from ciphertext |
 | Intermittent 401-style rejects | Timestamp outside the 5-minute tolerance (clock skew) |

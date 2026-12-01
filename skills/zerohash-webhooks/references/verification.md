@@ -1,93 +1,89 @@
-# How to Verify Zero Hash Webhook Signatures
+# How to Verify zerohash Webhook Signatures
 
 ## Why Signature Verification Matters
 
 Your webhook endpoint is public. Without verification, anyone could POST a fake
-`trade_status_changed` event claiming a trade settled, or a fake
-`account_balance.changed` event, and trick your app into acting on funds that
-never moved. Zero Hash signs every webhook so you can prove it is authentic
-before acting on it.
+`trade.status_changed` claiming a trade settled, or a fake
+`payment_status_changed`, and trick your app into acting on money that never
+moved.
 
 ## How It Works
 
-Zero Hash offers two schemes. Both are HMAC-SHA256 (an RSA-SHA256 variant is
-also available). All signatures are **hex**-encoded.
+zerohash sets one security method per platform. The two signing methods work
+the same way:
 
-### Recommended scheme (replay-protected)
+- **Timestamp header:** `x-zh-hook-timestamp`, UNIX time in **milliseconds**
+- **Signed content:** the raw request body with the timestamp string appended,
+  **no delimiter** (`payload + timestamp`)
+- **Encoding:** hex
+- **Replay guard:** zerohash suggests rejecting a timestamp more than ±5 minutes
+  from your clock
 
-- **Signature header:** `x-zh-hook-signature`
-- **Timestamp header:** `x-zh-hook-timestamp` (UNIX timestamp — see the unit note below)
-- **Algorithm:** HMAC-SHA256
-- **Encoding:** hexadecimal
-- **Signed content:** `payload + timestamp` — the raw request body string
-  concatenated with the timestamp string, **with no delimiter**
-- **Key:** your HMAC shared secret (provisioned by your Zero Hash rep)
-- **Replay guard:** reject if `x-zh-hook-timestamp` is not within **±5 minutes**
-  of your system clock
+### RSA (the default)
 
-> **Timestamp unit is not documented.** Zero Hash specifies the ±5 minute window
-> but not whether `x-zh-hook-timestamp` carries seconds or milliseconds. Guessing
-> wrong breaks every delivery: a seconds value compared against `Date.now()` is
-> ~55 years stale, so the replay guard rejects everything. The code below detects
-> the unit from the magnitude of the value (~10 digits = seconds, ~13 digits =
-> milliseconds) and normalizes to milliseconds before comparing. Note that only
-> the *staleness check* is unit-sensitive — the HMAC always covers the timestamp
-> string exactly as received, whatever unit it is in.
+- **Header:** `x-zh-hook-rsa-signature`
+- **Algorithm:** RSA-PSS with SHA-256 and MGF1-SHA256. zerohash's
+  [signature recipe](https://docs.zerohash.com/recipes/webhook-signatures)
+  computes the maximum salt length in Java and uses Go's `rsa.VerifyPSS` with
+  default options, so verify with an automatic salt length.
+- **Key:** the `zh-public-key` your zerohash representative provides, one per
+  environment
 
-```
-x-zh-hook-signature = to_hex(hmac_sha256(payload + timestamp, your-secret))
-```
+### Shared Secret (HMAC)
 
-### Legacy scheme (no timestamp)
-
-- **Signature header:** `x-zh-hook-signature-256`
-- **Signed content:** `payload` only (the raw request body)
+- **Header:** `x-zh-hook-signature`
+- **Algorithm:** HMAC-SHA256 with the secret zerohash configured
 
 ```
-x-zh-hook-signature-256 = to_hex(hmac_sha256(payload, your-secret))
+x-zh-hook-signature = to_hex(hmac(sha256(payload + timestamp), your-secret))
 ```
 
-### RSA variants
+### Legacy headers
 
-Zero Hash can also sign with RSA-SHA256, delivered in `x-zh-hook-rsa-signature`
-(over `payload + timestamp`) or `x-zh-hook-rsa-signature-256` (over `payload`).
-Verify these with the **Zero Hash public key** (`zh-public-key`) your rep
-provides — this is a dedicated webhook key, **not** the public key of a REST API
-key. Use RSA when your security policy prefers asymmetric verification.
+`x-zh-hook-signature-256` (HMAC) and `x-zh-hook-rsa-signature-256` (RSA) sign
+the payload alone, with no timestamp. They're sent alongside the new headers
+during a grace period and will be phased out, so verify the new headers.
+
+### OAuth 2.0 methods
+
+With OAuth 2.0 Client Credentials, zerohash sends `Authorization: Bearer <token>`
+issued by your identity provider and no payload signature; validate the token
+as your identity provider documents. The "with RSA" variant adds the RSA headers,
+so verify those too.
 
 ## Implementation
-
-There is **no Zero Hash webhook SDK** — verify manually. Always verify the
-**raw request body** exactly as received; never re-serialize parsed JSON.
 
 ### Node.js (Express / Next.js)
 
 ```javascript
 const crypto = require('crypto');
 
-// The unit of x-zh-hook-timestamp is not documented. A ~10-digit value is
-// seconds, a ~13-digit value is milliseconds — normalize to ms either way.
-function toMillis(timestamp) {
-  const value = Number(timestamp);
-  if (!Number.isFinite(value)) return NaN;
-  return Math.abs(value) < 1e11 ? value * 1000 : value;
-}
+function verifyZeroHash(rawBody, headers, { rsaPublicKey, secret }) {
+  const timestamp = headers['x-zh-hook-timestamp'];
+  if (!timestamp || !/^\d+$/.test(timestamp)) return false;
+  if (Math.abs(Date.now() - Number(timestamp)) > 5 * 60 * 1000) return false;
 
-function verifyZeroHash(rawBody, signature, timestamp, secret, toleranceMs = 5 * 60 * 1000) {
-  if (!signature || !timestamp) return false;
-  // Replay guard: accept either seconds or milliseconds.
-  const timestampMs = toMillis(timestamp);
-  if (!Number.isFinite(timestampMs)) return false;
-  if (Math.abs(Date.now() - timestampMs) > toleranceMs) return false;
-  const expected = crypto
-    .createHmac('sha256', secret)
-    .update(rawBody + timestamp, 'utf8') // payload + timestamp, no delimiter
-    .digest('hex');
-  try {
-    return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
-  } catch {
-    return false; // length mismatch => invalid
+  const signed = Buffer.concat([rawBody, Buffer.from(timestamp, 'utf8')]);
+
+  const rsaSig = headers['x-zh-hook-rsa-signature'];
+  if (rsaSig && rsaPublicKey) {
+    return crypto.verify('sha256', signed, {
+      key: rsaPublicKey,
+      padding: crypto.constants.RSA_PKCS1_PSS_PADDING,
+      saltLength: crypto.constants.RSA_PSS_SALTLEN_AUTO,
+    }, Buffer.from(rsaSig, 'hex'));
   }
+
+  const hmacSig = headers['x-zh-hook-signature'];
+  if (hmacSig && secret) {
+    const expected = crypto.createHmac('sha256', secret).update(signed).digest('hex');
+    try {
+      return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(hmacSig));
+    } catch {
+      return false;
+    }
+  }
+  return false;
 }
 ```
 
@@ -98,71 +94,61 @@ import hashlib
 import hmac
 import time
 
-
-def to_millis(timestamp: str):
-    """The unit of x-zh-hook-timestamp is not documented. A ~10-digit value is
-    seconds, a ~13-digit value is milliseconds - normalize to ms either way."""
-    try:
-        value = int(timestamp)
-    except ValueError:
-        return None
-    return value * 1000 if abs(value) < 100_000_000_000 else value
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding
 
 
-def verify_zerohash(raw_body: bytes, signature: str, timestamp: str,
-                    secret: str, tolerance_ms: int = 5 * 60 * 1000) -> bool:
-    if not signature or not timestamp:
+def verify_zerohash(raw_body: bytes, headers, rsa_public_key_pem: str = "", secret: str = "") -> bool:
+    timestamp = headers.get("x-zh-hook-timestamp")
+    if not timestamp or not timestamp.isdigit():
         return False
-    # Replay guard: accept either seconds or milliseconds.
-    timestamp_ms = to_millis(timestamp)
-    if timestamp_ms is None:
+    if abs(int(time.time() * 1000) - int(timestamp)) > 5 * 60 * 1000:
         return False
-    if abs(int(time.time() * 1000) - timestamp_ms) > tolerance_ms:
-        return False
-    signed = raw_body + timestamp.encode("utf-8")  # payload + timestamp, no delimiter
-    expected = hmac.new(secret.encode("utf-8"), signed, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, signature)
-```
 
-### Legacy verification (no timestamp)
+    signed = raw_body + timestamp.encode("utf-8")
 
-If you receive only `x-zh-hook-signature-256`, sign the raw body alone:
+    rsa_sig = headers.get("x-zh-hook-rsa-signature")
+    if rsa_sig and rsa_public_key_pem:
+        key = serialization.load_pem_public_key(rsa_public_key_pem.encode("utf-8"))
+        try:
+            key.verify(bytes.fromhex(rsa_sig), signed,
+                       padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.AUTO),
+                       hashes.SHA256())
+            return True
+        except (InvalidSignature, ValueError):
+            return False
 
-```javascript
-const expected = crypto.createHmac('sha256', secret).update(rawBody, 'utf8').digest('hex');
+    hmac_sig = headers.get("x-zh-hook-signature")
+    if hmac_sig and secret:
+        expected = hmac.new(secret.encode("utf-8"), signed, hashlib.sha256).hexdigest()
+        return hmac.compare_digest(expected, hmac_sig)
+    return False
 ```
 
 ## Common Gotchas
 
-- **Use the raw body.** Verify against the exact bytes received. In Express use
-  `express.raw()`; in Next.js use `await request.text()`; in FastAPI use
-  `await request.body()`. Parsing and re-serializing JSON changes whitespace and
-  key order, so the signature will never match.
-- **Concatenate with no delimiter.** The recommended scheme signs
-  `payload + timestamp` directly — there is no `.` separator (unlike Stripe).
-- **Don't hard-code the timestamp unit.** Zero Hash documents the ±5 minute
-  window but not whether `x-zh-hook-timestamp` is seconds or milliseconds. If you
-  assume milliseconds and Zero Hash sends seconds, your replay guard rejects
-  *every* delivery. Detect the unit from the value's magnitude (~10 digits =
-  seconds, ~13 = milliseconds) and normalize before comparing. The HMAC itself is
-  unaffected: always sign the timestamp string byte-for-byte as received.
-- **hex, not base64.** Zero Hash uses `to_hex(...)`. Don't base64-decode.
-- **This is not the REST API scheme.** Webhook signing does **not** use the
-  `X-SCX-*` headers or `timestamp + method + path + body` base64 format. That is
-  REST API auth, a different mechanism.
-- **The event type is in a header.** Dispatch on `x-zh-hook-payload-type`, not on
-  a `type` field in the body — and confirm the exact strings with your Zero Hash
-  rep, because ZH's docs are inconsistent about them (see
-  [overview.md](overview.md)).
-- **Timing-safe compare.** Use `crypto.timingSafeEqual` / `hmac.compare_digest`,
-  never `==`.
+- **The timestamp is in milliseconds.** Compare it with `Date.now()` or
+  `time.time() * 1000`. Comparing with seconds rejects every delivery.
+- **Use the raw body.** In Express use `express.raw()`; in Next.js read
+  `request.arrayBuffer()`; in FastAPI use `await request.body()`. Re-serialised
+  JSON changes the bytes.
+- **No delimiter.** The signed string is `payload + timestamp`, with nothing
+  between them.
+- **Hex, not base64.**
+- **PSS, not PKCS#1 v1.5.** zerohash's recipe verifies RSA-PSS. A plain
+  `RSA-SHA256` verify with the default padding never matches.
+- **The right key for the environment.** CERT and PROD sign with different RSA
+  keys, and the `zh-public-key` isn't your API key's public key.
+- **Timing-safe compare** for HMAC: `crypto.timingSafeEqual` or
+  `hmac.compare_digest`, never `==`.
 
 ## Debugging Verification Failures
 
-| Symptom | Likely Cause |
+| Symptom | Likely cause |
 |---------|--------------|
-| Always fails / signature never matches | Body was parsed/re-serialized before verifying — use the raw body |
-| Signature matches but request rejected | Timestamp outside ±5 min — check clock skew, and that your staleness check normalizes the timestamp instead of assuming ms or seconds |
-| Works with old integration, fails now | You're on the legacy header (`x-zh-hook-signature-256`, no timestamp) but signing `payload + timestamp` — match the header you received |
-| `TypeError` / length error on compare | Signature header missing (`undefined`) — check the header exists first |
-| Tried to reuse API auth code | Webhook signing differs from `X-SCX-*` REST auth — use the webhook scheme |
+| Every delivery fails the timestamp check | Treating `x-zh-hook-timestamp` as seconds |
+| Signature never matches | Body parsed before verifying, or a delimiter added before the timestamp |
+| RSA check always fails | PKCS#1 v1.5 padding instead of PSS, or the other environment's key |
+| Matches only the `-256` header | You're signing the payload alone; the new headers include the timestamp |
+| No signature headers, only `Authorization` | Your platform is on OAuth 2.0 Client Credentials |

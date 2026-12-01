@@ -105,30 +105,30 @@ async def handle_webhook(raw_body: bytes = Depends(validate_webhook_signature)):
     if trigger_type == 'form_submission':
         print(f"Form submission: {payload.get('name')}")
         print(f"Form data: {payload.get('data')}")
-        # Add your form submission handling logic here
+        # Your code: handle the submission
 
     elif trigger_type == 'ecomm_new_order':
-        print(f"New order: {payload.get('orderId')}")
-        print(f"Total: {payload.get('total')} {payload.get('currency')}")
-        # Add your order processing logic here
+        print(f"New order: {payload.get('orderId')} ({payload.get('status')})")
+        print(f"Customer paid: {(payload.get('customerPaid') or {}).get('string')}")
+        # Your code: process the order
 
     elif trigger_type == 'collection_item_created':
-        print(f"New CMS item: {payload.get('name')}")
-        print(f"Collection: {payload.get('_cid')}")
-        # Add your CMS sync logic here
+        print(f"New CMS item: {payload.get('id')}")
+        print(f"Collection: {payload.get('collectionId')}")
+        # Your code: sync the new item
 
     elif trigger_type == 'collection_item_changed':
-        print(f"CMS item updated: {payload.get('name')}")
+        print(f"CMS item updated: {payload.get('id')}")
 
     elif trigger_type == 'collection_item_deleted':
-        print(f"CMS item deleted: {payload.get('_id')}")
+        print(f"CMS item deleted: {payload.get('id')}")
 
     elif trigger_type == 'site_publish':
         print("Site published")
-        # Add cache clearing or build trigger logic here
+        # Your code: clear caches or trigger a build
 
     elif trigger_type == 'collection_item_published':
-        print(f"CMS item published: {payload.get('_id')}")
+        print(f"CMS item published: {payload.get('id')}")
 
     else:
         print(f"Unhandled event type: {trigger_type}")

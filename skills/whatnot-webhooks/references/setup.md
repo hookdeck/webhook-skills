@@ -32,13 +32,13 @@ for the topic aren't delivered.
 | `orders.created`, `orders.updated` | `read:orders` |
 | `shows.created`, `shows.updated`, `shows.started`, `shows.ended`, `shows.cancelled` | `read:shows` |
 | `merchandising.products.added_to_show`, `merchandising.products.removed_from_show` | `read:merchandising` |
-| `shipments.created`, `shipments.label_generated`, `shipments.tracking_code_added`, `shipments.parcel_updated`, `shipments.items.added`, `shipments.items.removed` | `read:shipments` |
+| `shipments.created`, `shipments.label_generated`, `shipments.tracking_code_added`, `shipments.parcel_updated`, `shipments.items.added`, `shipments.items.removed`, `shipments.cancelled`, `shipments.replaced` | `read:shipments` |
 | `products.created`, `products.updated`, `products.deleted` | `read:inventory` |
 
-Add **`read:customers`** to receive `buyer` on orders, and `recipient` and
-`documents` on shipments. Destination addresses and shipping documents also
-need customer-address access: private apps have it, and public apps get it
-once Whatnot approves them. Without these the fields are `null`.
+`buyer` on orders, and `recipient` and `documents` on shipments, are
+included only if Whatnot has approved your app for customer data; the topic
+reference marks each as requiring **`read:customers`**. Without that they're
+`null`.
 
 ## Getting the Webhook Secret
 

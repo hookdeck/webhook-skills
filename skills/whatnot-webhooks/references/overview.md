@@ -54,8 +54,9 @@ currency:
 
 Keep `amount` as a string or decimal type, never a float.
 
-**Customer data** needs the **`read:customers`** scope. Without it these
-fields are `null`:
+**Customer data** is included only if Whatnot has approved your app for
+access, and the topic reference marks each field as requiring
+**`read:customers`**. Otherwise these fields are `null`:
 
 | Topic | Fields |
 |---|---|
@@ -63,8 +64,6 @@ fields are `null`:
 | `shipments.created` | `recipient`, `destination_address`, `documents` |
 | `shipments.label_generated` | `documents` |
 
-Destination addresses and shipping documents also need customer-address
-access. Private apps have it; public apps get it once Whatnot approves them.
 (The guide lists `destination_address` for `shipments.created`, though the
 current Shipment schema in the topic reference doesn't include it. Treat it as
 optional.)
@@ -122,7 +121,8 @@ topics and payload fields may be added over time.
 `scheduled_start_at`, `ended_at`, `thumbnail`, `created_at`, `updated_at`.
 
 - `shows.created` excludes rehearsals.
-- `shows.updated` fires even when only `updated_at` changed.
+- `shows.updated` covers changes such as title, start time or visibility.
+  Status changes arrive as `shows.started`, `shows.ended` or `shows.cancelled`.
 
 #### `shows.started`, `shows.ended` and `shows.cancelled`
 
@@ -175,8 +175,8 @@ topics and payload fields may be added over time.
 }
 ```
 
-`recipient` and `documents` need `read:customers` (documents also need
-customer-address access).
+`recipient` and `documents` need `read:customers` and Whatnot's approval
+for customer data.
 
 #### `shipments.label_generated`
 
@@ -190,7 +190,7 @@ customer-address access).
 ```
 
 `reason` is `generated` (first label) or `regenerated` (replacement).
-`documents` is `null` without `read:customers` and customer-address access.
+`documents` is `null` unless Whatnot has approved your app for customer data.
 
 #### `shipments.tracking_code_added`
 
@@ -202,15 +202,32 @@ customer-address access).
 
 `shipment_id`, `weight`, `dimensions`, `hazardous_material`,
 `signature_required` and `insurance`. Any of the objects can be `null`.
+Sent only when the seller edits the parcel: adding or removing items also
+changes it, and `shipments.items.added` or `shipments.items.removed` carries
+the new parcel instead.
 
 #### `shipments.items.added` and `shipments.items.removed`
 
-```json
-{ "shipment_id": "<shipment id>", "shipment_item_ids": ["<item id>", "<item id>"] }
-```
+`data` carries `shipment_id`, `shipment_item_ids`, `ship_after` and the
+shipment's parcel (`weight`, `dimensions`, `hazardous_material`,
+`signature_required`, `insurance`), which changes with its items.
 
 `shipment_item_ids` lists **every** item on the shipment after the change,
-including items that didn't change.
+including items that didn't change. For `shipments.items.removed` that means
+the items still on it, not the removed ones. A shipment bundled into another
+one loses all its items and is reported by `shipments.replaced` instead.
+
+#### `shipments.cancelled`
+
+`data` is a **Shipment**. Sent when Whatnot support cancels a shipment.
+
+#### `shipments.replaced`
+
+`data` has `previous_shipment` and `replacement_shipment`, both **Shipment**
+objects. All of the previous shipment's items moved to the replacement, for
+example after a new label, the seller's own tracking, a support label change,
+or bundling into another shipment. The previous shipment is usually
+cancelled, and its `replacement_shipment_id` points at the replacement.
 
 ### Products (`read:inventory`)
 

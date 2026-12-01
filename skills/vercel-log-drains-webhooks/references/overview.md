@@ -29,9 +29,8 @@ configuration for logs**.
 | `firewall` | A request is denied by Vercel Firewall rules |
 | `redirect` | A request is handled by a redirect rule |
 
-> Note: `redirect` appears in delivered payloads. When choosing sources to
-> collect in the dashboard you'll primarily configure `static`, `lambda`,
-> `edge`, `build`, `external`, and `firewall`.
+All seven can be selected on the drain (`--source` in `vercel drains create`
+takes the same values).
 
 ## Log Levels
 
@@ -76,7 +75,8 @@ configured per drain:
 - **JSON** — a JSON array of log objects: `[{…},{…}]`
 - **NDJSON** — newline-delimited JSON, one log object per line
 
-Requests may be gzip-compressed if you enable compression on the drain.
+Vercel batches logs into payloads of up to 1 MB. The REST API can enable gzip
+compression for HTTP deliveries.
 
 ## Sampling
 
@@ -88,8 +88,8 @@ Per-drain sampling rules let you control how much log data each drain receives
 
 Vercel emails you and flags the drain as **errored** if more than 80% of
 deliveries fail, or if there are more than 50 failures in an hour. There is no
-documented per-batch retry schedule — treat delivery as at-least-once and make
-your handler idempotent using the log entry `id`.
+documented timeout, retry schedule or resend, so store each batch before you
+answer, and make your handler idempotent using the log entry `id`.
 
 ## Full Event Reference
 

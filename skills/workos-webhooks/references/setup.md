@@ -56,7 +56,11 @@ WORKOS_API_KEY=sk_test_xxxxx    # sk_test_... in the staging env, sk_live_... in
 
 - WorkOS expects a `2xx` response. Return `200` quickly after verifying the
   signature; do heavy work asynchronously.
-- Non-`2xx` responses (or timeouts) are retried by WorkOS with backoff.
+- Non-`2xx` responses (or timeouts) are retried by WorkOS: in production up to
+  6 times with exponential backoff over 3 days, after which the event is marked
+  failed; in staging only for several minutes (retry by hand from the Dashboard).
+- WorkOS doesn't guarantee delivery order. Upsert from the payload and compare
+  `updated_at` so a late retry doesn't overwrite newer data.
 - Because retries can redeliver the same event, handle events **idempotently**
   using the event `id`.
 

@@ -27,8 +27,8 @@ verification (HMAC-SHA1) using FastAPI.
    cp .env.example .env
    ```
 
-4. Add your drain signature secret (`VERCEL_LOG_DRAIN_SECRET`) and verification
-   token (`VERCEL_VERIFY`) to `.env`.
+4. Add your drain signature secret (`VERCEL_LOG_DRAIN_SECRET`), and optionally
+   an `x-vercel-verify` code (`VERCEL_VERIFY`), to `.env`.
 
 ## Run
 
@@ -57,8 +57,10 @@ npx hookdeck-cli listen 8000 vercel-log-drains --path /webhooks/vercel-log-drain
 
 - `await request.body()` returns the **raw bytes** Vercel signed, so the
   HMAC-SHA1 check runs before any JSON parsing.
-- The `x-vercel-verify` response header is echoed so the create/test handshake
-  succeeds (the probe is unsigned).
+- Requests without `x-vercel-signature` get a 200 and aren't processed, since
+  Vercel's docs don't say whether the creation test is signed. If
+  `VERCEL_VERIFY` is set, it's returned as the `x-vercel-verify` response header,
+  which Vercel's Terraform provider documents.
 - Invalid signatures return `403`; verified batches (JSON array or NDJSON) are
   dispatched by log `source`.
 

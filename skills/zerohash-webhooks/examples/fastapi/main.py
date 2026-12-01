@@ -6,6 +6,9 @@ import json
 import os
 import time
 
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 
@@ -13,66 +16,55 @@ load_dotenv()
 
 app = FastAPI()
 
+# zerohash sets one security method per platform:
+#  - RSA (the default): ZEROHASH_RSA_PUBLIC_KEY is the PEM "zh-public-key" your
+#    zerohash representative gives you (one per environment).
+#  - Shared Secret (HMAC): ZEROHASH_WEBHOOK_SECRET is the secret zerohash
+#    configured for your platform.
+rsa_public_key_pem = os.environ.get("ZEROHASH_RSA_PUBLIC_KEY", "")
 webhook_secret = os.environ.get("ZEROHASH_WEBHOOK_SECRET", "")
 
-# Reject timestamps older/newer than this to guard against replay attacks.
-TOLERANCE_MS = 5 * 60 * 1000  # ±5 minutes
+# zerohash's docs suggest a window of ±5 minutes.
+TOLERANCE_MS = 5 * 60 * 1000
 
 
-def to_millis(timestamp: str):
-    """Normalize x-zh-hook-timestamp to milliseconds.
+def verify_zerohash(raw_body: bytes, headers) -> bool:
+    """Verify a zerohash webhook.
 
-    Zero Hash documents the ±5 minute replay window but NOT whether the
-    timestamp is in seconds or milliseconds. Assuming the wrong unit rejects
-    every delivery, so detect it from the magnitude: a ~10-digit value is
-    seconds, a ~13-digit value is already milliseconds. Only the staleness check
-    needs this - the HMAC always covers the timestamp string as received.
-
-    Returns None if the value is not an integer.
+    Both methods sign the RAW body with the x-zh-hook-timestamp value (UNIX
+    milliseconds) appended, no delimiter:
+      - RSA: x-zh-hook-rsa-signature = hex RSA-PSS (SHA-256, MGF1-SHA256).
+      - Shared Secret: x-zh-hook-signature = hex HMAC-SHA256(secret, payload + timestamp).
+    The legacy -256 headers sign the payload alone and will be phased out.
     """
-    try:
-        value = int(timestamp)
-    except ValueError:
-        return None
-    return value * 1000 if abs(value) < 100_000_000_000 else value
-
-
-def verify_zerohash(raw_body: bytes, headers, secret: str) -> bool:
-    """Verify a Zero Hash webhook signature.
-
-    Zero Hash has no webhook SDK, so we verify manually. It signs the RAW
-    request body with HMAC-SHA256 and sends a HEX digest. Two schemes exist:
-
-    - Recommended: `x-zh-hook-signature` = to_hex(hmac_sha256(payload + timestamp, secret))
-      with `x-zh-hook-timestamp`. Reject stale timestamps.
-    - Legacy: `x-zh-hook-signature-256` = to_hex(hmac_sha256(payload, secret)).
-
-    `payload + timestamp` is a plain concatenation with NO delimiter.
-    """
-    signature = headers.get("x-zh-hook-signature")
     timestamp = headers.get("x-zh-hook-timestamp")
+    if not timestamp or not timestamp.isdigit():
+        return False
+    if abs(int(time.time() * 1000) - int(timestamp)) > TOLERANCE_MS:
+        return False
 
-    if signature and timestamp:
-        # Replay guard: accept a seconds or milliseconds timestamp (unit undocumented).
-        timestamp_ms = to_millis(timestamp)
-        if timestamp_ms is None:
-            return False
-        if abs(int(time.time() * 1000) - timestamp_ms) > TOLERANCE_MS:
-            return False
-        signed = raw_body + timestamp.encode("utf-8")
-        expected = hmac.new(secret.encode("utf-8"), signed, hashlib.sha256).hexdigest()
-        return hmac.compare_digest(expected, signature)
+    signed_message = raw_body + timestamp.encode("utf-8")
 
-    # Fall back to the legacy scheme (payload only, no timestamp).
-    # NOTE: the legacy scheme has NO replay window - a captured request stays
-    # valid forever. If your Zero Hash rep has put you on the new
-    # x-zh-hook-signature + x-zh-hook-timestamp scheme, DELETE this branch.
-    legacy = headers.get("x-zh-hook-signature-256")
-    if legacy:
+    rsa_signature = headers.get("x-zh-hook-rsa-signature")
+    if rsa_signature and rsa_public_key_pem:
+        try:
+            public_key = serialization.load_pem_public_key(rsa_public_key_pem.encode("utf-8"))
+            public_key.verify(
+                bytes.fromhex(rsa_signature),
+                signed_message,
+                padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.AUTO),
+                hashes.SHA256(),
+            )
+            return True
+        except (InvalidSignature, ValueError):
+            return False
+
+    hmac_signature = headers.get("x-zh-hook-signature")
+    if hmac_signature and webhook_secret:
         expected = hmac.new(
-            secret.encode("utf-8"), raw_body, hashlib.sha256
+            webhook_secret.encode("utf-8"), signed_message, hashlib.sha256
         ).hexdigest()
-        return hmac.compare_digest(expected, legacy)
+        return hmac.compare_digest(expected, hmac_signature)
 
     return False
 
@@ -82,46 +74,43 @@ async def zerohash_webhook(request: Request):
     # Read the RAW body for signature verification (do not parse JSON first).
     raw_body = await request.body()
 
-    if not request.headers.get("x-zh-hook-signature") and not request.headers.get(
-        "x-zh-hook-signature-256"
+    if not request.headers.get("x-zh-hook-rsa-signature") and not request.headers.get(
+        "x-zh-hook-signature"
     ):
-        raise HTTPException(
-            status_code=400, detail="Missing Zero Hash signature header"
-        )
+        raise HTTPException(status_code=400, detail="Missing zerohash signature header")
 
-    if not verify_zerohash(raw_body, request.headers, webhook_secret):
+    if not verify_zerohash(raw_body, request.headers):
         raise HTTPException(status_code=400, detail="Invalid signature")
 
-    # Signature verified - safe to parse. The event type is in a header.
-    # Zero Hash's docs are inconsistent about the exact payload-type strings
-    # (underscore vs dot forms) - confirm them with your Zero Hash rep and let
-    # the else branch log anything unexpected.
+    # The payload type travels in a header; bodies don't carry it.
     payload_type = request.headers.get("x-zh-hook-payload-type")
-    # Unconfirmed header - .get() returns None when absent, so fall back to an
-    # id in the body or a hash of the payload for idempotency.
-    notification_id = request.headers.get("x-zh-hook-notification-id")  # noqa: F841
+    # zerohash provides this ID for idempotency checks.
+    notification_id = request.headers.get("x-zh-hook-notification-id")
     data = json.loads(raw_body)
 
-    # TODO: use notification_id (when present) to deduplicate (idempotency).
-    if payload_type == "trade_status_changed":
-        print(f"Trade {data['trade_id']} status: {data['status']}")
-        # TODO: update order/settlement state (accepted | active | terminated).
+    # Your code: skip notification_id if you've already processed it.
+    if payload_type == "trade.status_changed":
+        print(f"Trade {data.get('trade_id')} state: {data.get('trade_state')}")
+        # Your code: accepted, active or terminated (settled).
 
     elif payload_type == "payment_status_changed":
-        print(f"Payment {data.get('payment_id')} status: {data.get('status')}")
-        # TODO: update payment state. The payload shape is not documented -
-        # log a real delivery before branching on specific status values.
+        # ACH and RTP bodies use transaction_id and payment_status;
+        # blockchain payment bodies use payment_id and status.
+        payment = data.get("transaction_id") or data.get("payment_id")
+        status = data.get("payment_status") or data.get("status")
+        print(f"Payment {payment} status: {status}")
+        # Your code: update the payment's state.
 
-    # Balance event name is unconfirmed - Zero Hash's docs show a dot form, so
-    # accept the underscore spelling too.
-    elif payload_type in ("account_balance.changed", "account_balance_changed"):
-        print(
-            f"Balance changed: {data['asset']} {data['account_type']} = {data['balance']}"
-        )
-        # TODO: reconcile available/collateral balances.
+    elif payload_type == "participant_status_changed":
+        print(f"Participant {data.get('participant_code')}: {data.get('participant_status')}")
+        # Your code: enable or restrict the customer.
+
+    elif payload_type == "account_balance.changed":
+        print(f"Balance: {data.get('asset')} {data.get('account_type')} = {data.get('balance')}")
+        # Your code: reconcile the account balance.
 
     else:
-        print(f"Unhandled payload type: {payload_type}")
+        print(f"Unhandled payload type: {payload_type} ({notification_id})")
 
     # Return 200 to acknowledge receipt.
     return {"received": True}

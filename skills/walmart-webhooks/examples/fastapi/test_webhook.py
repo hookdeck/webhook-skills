@@ -1,144 +1,71 @@
-import os
-import json
-import time
-import hmac
-import hashlib
 import base64
-import pytest
+import json
+import os
+
 from fastapi.testclient import TestClient
 
-# Set test environment variables before importing app
-os.environ["WALMART_WEBHOOK_SECRET"] = "test_walmart_secret"
+os.environ["WALMART_WEBHOOK_USERNAME"] = "test_user"
+os.environ["WALMART_WEBHOOK_PASSWORD"] = "test_password"
+os.environ.pop("WALMART_AUTH_HEADER", None)
 
-from main import app, verify_walmart_webhook, is_timestamp_fresh
+from main import app, describe_event, verify_walmart_basic_auth  # noqa: E402
 
 client = TestClient(app)
 
-SECRET = os.environ["WALMART_WEBHOOK_SECRET"]
-PATH = "/webhooks/walmart"
+ENCODED = base64.b64encode(b"test_user:test_password").decode("ascii")
+
+# Walmart's OFFER_UNPUBLISHED example (offer-unpublished-event page).
+OFFER_UNPUBLISHED = {
+    "source": {
+        "eventType": "OFFER_UNPUBLISHED",
+        "eventTime": "2019-02-21T01:01:08.000Z",
+        "eventId": "03d34580-61d4-11ea-9e23-cd38810ff7cd",
+    },
+    "payload": {
+        "partnerId": "12300014482",
+        "sku": "83852627",
+        "publishStatus": "UNPUBLISHED",
+        "lifecycleStatus": "ACTIVE",
+        "statusChangeReasons": {"SHIPPING_INFO_MISSING": "No shipping information was set up."},
+    },
+}
 
 
-def generate_walmart_signature(path_with_query: str, timestamp: str, body: bytes, secret: str, method: str = "POST") -> str:
-    """Generate a valid Walmart signature for testing, mirroring Walmart's algorithm."""
-    body_hash = hashlib.sha256(body).hexdigest()
-    string_to_sign = "\n".join([method.upper(), path_with_query, timestamp, body_hash])
-    return base64.b64encode(
-        hmac.new(secret.encode("utf-8"), string_to_sign.encode("utf-8"), hashlib.sha256).digest()
-    ).decode("utf-8")
+def post(body, auth=None):
+    headers = {"content-type": "application/json"}
+    if auth:
+        headers["authorization"] = auth
+    return client.post("/webhooks/walmart", content=json.dumps(body), headers=headers)
 
 
-def now_seconds() -> str:
-    return str(int(time.time()))
+def test_basic_and_bare_forms_accepted():
+    assert verify_walmart_basic_auth(f"Basic {ENCODED}", "test_user", "test_password") is True
+    assert verify_walmart_basic_auth(ENCODED, "test_user", "test_password") is True
 
 
-class TestVerifyWalmartWebhook:
-    """Tests for the Walmart signature verification function."""
-
-    def test_valid_signature_returns_true(self):
-        timestamp = now_seconds()
-        body = b'{"eventType":"PO_CREATED"}'
-        signature = generate_walmart_signature(PATH, timestamp, body, SECRET)
-        assert verify_walmart_webhook("POST", PATH, timestamp, body, signature, SECRET) is True
-
-    def test_invalid_signature_returns_false(self):
-        timestamp = now_seconds()
-        assert verify_walmart_webhook("POST", PATH, timestamp, b"{}", "nope", SECRET) is False
-
-    def test_tampered_body_returns_false(self):
-        timestamp = now_seconds()
-        body = b'{"eventType":"PO_CREATED","amount":100}'
-        signature = generate_walmart_signature(PATH, timestamp, body, SECRET)
-        assert verify_walmart_webhook("POST", PATH, timestamp, b'{"eventType":"PO_CREATED","amount":999}', signature, SECRET) is False
-
-    def test_wrong_secret_returns_false(self):
-        timestamp = now_seconds()
-        body = b'{"eventType":"PO_CREATED"}'
-        signature = generate_walmart_signature(PATH, timestamp, body, SECRET)
-        assert verify_walmart_webhook("POST", PATH, timestamp, body, signature, "wrong") is False
-
-    def test_query_string_is_bound_to_signature(self):
-        timestamp = now_seconds()
-        path_with_query = f"{PATH}?tenant=abc"
-        body = b'{"eventType":"PO_CREATED"}'
-        signature = generate_walmart_signature(path_with_query, timestamp, body, SECRET)
-        assert verify_walmart_webhook("POST", path_with_query, timestamp, body, signature, SECRET) is True
-        # Dropping the query string must invalidate the same signature
-        assert verify_walmart_webhook("POST", PATH, timestamp, body, signature, SECRET) is False
-
-    def test_missing_headers_return_false(self):
-        assert verify_walmart_webhook("POST", PATH, None, b"{}", None, SECRET) is False
+def test_wrong_or_missing_credentials_rejected():
+    wrong = base64.b64encode(b"test_user:other").decode("ascii")
+    assert verify_walmart_basic_auth(f"Basic {wrong}", "test_user", "test_password") is False
+    assert verify_walmart_basic_auth(None, "test_user", "test_password") is False
 
 
-class TestIsTimestampFresh:
-    def test_current_timestamp_is_fresh(self):
-        assert is_timestamp_fresh(now_seconds()) is True
-
-    def test_old_timestamp_is_stale(self):
-        assert is_timestamp_fresh(str(int(time.time()) - 10 * 60)) is False
-
-    def test_non_numeric_timestamp_is_stale(self):
-        assert is_timestamp_fresh("not-a-number") is False
+def test_unconfigured_returns_none():
+    assert verify_walmart_basic_auth(ENCODED, "", "") is None
 
 
-class TestWalmartWebhookEndpoint:
-    def _headers(self, timestamp=None, signature=None):
-        headers = {"Content-Type": "application/json"}
-        if timestamp is not None:
-            headers["WM_SEC.TIMESTAMP"] = str(timestamp)
-        if signature is not None:
-            headers["WM_SEC.SIGNATURE"] = signature
-        return headers
-
-    def test_missing_signature_returns_400(self):
-        response = client.post(PATH, content=b'{"eventType":"PO_CREATED"}', headers=self._headers(timestamp=int(time.time())))
-        assert response.status_code == 400
-        assert "Invalid signature" in response.json()["detail"]
-
-    def test_invalid_signature_returns_400(self):
-        response = client.post(
-            PATH, content=b'{"eventType":"PO_CREATED"}',
-            headers=self._headers(timestamp=int(time.time()), signature="invalid"),
-        )
-        assert response.status_code == 400
-
-    def test_stale_timestamp_returns_400(self):
-        timestamp = str(int(time.time()) - 10 * 60)
-        body = b'{"eventType":"PO_CREATED"}'
-        signature = generate_walmart_signature(PATH, timestamp, body, SECRET)
-        response = client.post(PATH, content=body, headers=self._headers(timestamp=timestamp, signature=signature))
-        assert response.status_code == 400
-        assert "Stale timestamp" in response.json()["detail"]
-
-    def test_valid_signature_returns_200(self):
-        timestamp = now_seconds()
-        body = json.dumps({
-            "eventType": "PO_CREATED", "resourceName": "ORDER",
-            "sellerId": "123", "resource": {"purchaseOrderId": "PO-1"},
-        }).encode("utf-8")
-        signature = generate_walmart_signature(PATH, timestamp, body, SECRET)
-        response = client.post(PATH, content=body, headers=self._headers(timestamp=timestamp, signature=signature))
-        assert response.status_code == 200
-        assert response.json() == {"received": True}
-
-    def test_handles_known_event_types(self):
-        # Only PO_CREATED, INVENTORY_OOS, BUY_BOX_CHANGED and RETURN_CREATED are
-        # confirmed event type names; the rest are illustrative. Confirm the full set
-        # via Walmart's Get event types API for your account.
-        event_types = [
-            "PO_CREATED", "PO_LINE_AUTOCANCELLED", "INTENT_TO_CANCEL", "INVENTORY_OOS",
-            "OFFER_PUBLISHED", "OFFER_UNPUBLISHED", "BUY_BOX_CHANGED", "RETURN_CREATED",
-            "REPORT_STATUS", "SELLER_PERFORMANCE_ALARMS",
-        ]
-        for event_type in event_types:
-            timestamp = now_seconds()
-            body = json.dumps({"eventType": event_type, "resourceName": "ORDER", "sellerId": "123", "resource": {}}).encode("utf-8")
-            signature = generate_walmart_signature(PATH, timestamp, body, SECRET)
-            response = client.post(PATH, content=body, headers=self._headers(timestamp=timestamp, signature=signature))
-            assert response.status_code == 200, f"Failed for event type: {event_type}"
+def test_dedupe_key_and_sub_type():
+    assert describe_event(OFFER_UNPUBLISHED)["dedupe_key"] == "03d34580-61d4-11ea-9e23-cd38810ff7cd:OFFER_UNPUBLISHED"
+    body = {"source": {"eventType": "ORDER_UPDATES"}, "payload": {"meta": {"subEventType": "FRAUD_CANCEL"}}}
+    assert describe_event(body)["sub_type"] == "FRAUD_CANCEL"
 
 
-class TestHealth:
-    def test_health_returns_ok(self):
-        response = client.get("/health")
-        assert response.status_code == 200
-        assert response.json() == {"status": "ok"}
+def test_valid_request_returns_200():
+    assert post(OFFER_UNPUBLISHED, f"Basic {ENCODED}").status_code == 200
+
+
+def test_missing_credentials_returns_401():
+    assert post(OFFER_UNPUBLISHED).status_code == 401
+
+
+def test_missing_event_type_returns_400():
+    assert post({"eventType": "OFFER_UNPUBLISHED"}, f"Basic {ENCODED}").status_code == 400

@@ -86,41 +86,33 @@ async def usps_webhook(request: Request):
 
     print(f"Received {subscription_type} notification ({envelope.get('subscriptionId')})")
 
-    # Dispatch on subscription type. "TRACKING" is the confirmed value; USPS also
-    # delivers a scan-event-extract schema (a single raw scan record), so always
-    # keep the fallback branch - see references/overview.md.
+    # Dispatch on subscription type. Both documented tracking shapes (standard and
+    # Detailed Scan) carry "TRACKING"; keep the fallback branch for other topics
+    # - see references/overview.md.
     if subscription_type == "TRACKING":
         handle_tracking_event(tracking)
     else:
         print(f"Unhandled subscriptionType: {subscription_type}")
 
-    # Acknowledge quickly. USPS has no documented retry - do heavy work async.
+    # Acknowledge quickly with exactly 200: USPS retries anything else for 24 hours,
+    # then suspends the listener URL. Do heavy work async.
     return {"received": True}
 
 
 def handle_tracking_event(tracking: dict):
-    """Handle a TRACKING notification payload, dispatching on tracking status."""
-    status = tracking.get("status")
-    print(f"Tracking {tracking.get('trackingNumber')}: {status}")
+    """Handle a TRACKING notification payload.
 
-    if status == "Pre-Shipment":
-        pass  # TODO: Show "label created" in the customer's order status
-    elif status == "Accepted":
-        pass  # TODO: Mark order as shipped / in-network
-    elif status == "In Transit":
-        pass  # TODO: Update ETA / live tracking timeline
-    elif status == "Out for Delivery":
-        pass  # TODO: Send "arriving today" notification
-    elif status == "Delivered":
-        pass  # TODO: Close the shipment, request a review, release funds
-    elif status == "Available for Pickup":
-        pass  # TODO: Notify customer to collect the package
-    elif status == "Delivery Attempt":
-        pass  # TODO: Prompt customer to reschedule / update address
-    elif status == "Alert":
-        pass  # TODO: Alert support, notify customer of a delay
-    else:
-        print(f"Unhandled tracking status: {status}")
+    `status` is free text (e.g. "Delivered, Front Door/Porch"), so route on each
+    scan's `eventCode` (USPS Publication 199, Appendix G) instead of exact status
+    strings. There is no delivery ID: store scans keyed on tracking number,
+    `eventCode` and `GMTTimestamp` so a retried notification is a no-op.
+    """
+    print(f"Tracking {tracking.get('trackingNumber')}: {tracking.get('status')}")
+
+    for scan in tracking.get("trackingEvents") or []:
+        print(f"  scan {scan.get('eventCode')} ({scan.get('eventType')}) at {scan.get('GMTTimestamp')}")
+        # Your code: upsert the scan by trackingNumber + eventCode + GMTTimestamp,
+        # and update the item's status only if GMTTimestamp is newer than what you have
 
 
 @app.get("/health")

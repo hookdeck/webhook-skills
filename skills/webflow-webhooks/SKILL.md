@@ -110,11 +110,11 @@ app.post('/webhooks/webflow', express.raw({ type: 'application/json' }), (req, r
 | `collection_item_deleted` | CMS item deleted | Remove from external systems |
 | `collection_item_published` | CMS item published | Invalidate caches, publish downstream |
 
-Webflow documents 13 event types on
-[All Events](https://developers.webflow.com/data/reference/all-events); its
-official `webflow-api` SDK `TriggerType` enum carries those plus
-`collection_item_published`. The `user_account_*` events are deprecated — see
-[references/overview.md](references/overview.md#deprecated-event-types).
+Webflow's [Event types table](https://developers.webflow.com/data/docs/working-with-webhooks#event-types)
+lists 14 trigger types; [All Events](https://developers.webflow.com/data/reference/all-events)
+has example payloads for all of them except `collection_item_published`. The
+`user_account_*` webhooks were removed on January 29, 2026 — see
+[references/overview.md](references/overview.md#removed-event-types).
 
 ## Environment Variables
 
@@ -122,24 +122,18 @@ official `webflow-api` SDK `TriggerType` enum carries those plus
 # For webhooks created via OAuth App
 WEBFLOW_WEBHOOK_SECRET=your_oauth_client_secret
 
-# For webhooks created via API (after April 2025)
-WEBFLOW_WEBHOOK_SECRET=whsec_xxxxx  # Returned when creating webhook
+# For webhooks created via the API with a site token (after April 14, 2025)
+WEBFLOW_WEBHOOK_SECRET=your_webhook_secret_key  # `secretKey` from the Create Webhook response
 ```
 
 ## Local Development
 
-For local webhook testing, install Hookdeck CLI:
-
 ```bash
-```
-
-Then start the tunnel:
-
-```bash
+# Start tunnel (no account needed)
 npx hookdeck-cli listen 3000 webflow --path /webhooks/webflow
 ```
 
-No account required. Provides local tunnel + web UI for inspecting requests.
+Provides a local tunnel and a web UI for inspecting requests.
 
 ## Resources
 
@@ -153,10 +147,11 @@ No account required. Provides local tunnel + web UI for inspecting requests.
 ## Important Notes
 
 - Webhooks created through the Webflow dashboard do NOT include signature headers
-- Only webhooks created via OAuth apps or API include `x-webflow-signature` and `x-webflow-timestamp`
+- Only webhooks created by an OAuth app (signed with its client secret) or with the API using a site token after April 14, 2025 (signed with the webhook's `secretKey`) include `x-webflow-signature` and `x-webflow-timestamp`
 - Always use raw body for signature verification, not parsed JSON
 - Timestamp validation (5 minute window - 300000 milliseconds) is critical to prevent replay attacks
-- Return 200 status to acknowledge receipt; other statuses trigger retries (up to 3 times)
+- Return a 200 status to acknowledge receipt; any other status, or a redirect, is a failure and is retried up to 3 times, 10 minutes apart
+- Webflow deactivates a webhook that keeps failing and emails you
 
 ## Recommended: webhook-handler-patterns
 
@@ -177,4 +172,4 @@ This skill pairs well with webhook-handler-patterns for production-ready impleme
 
 Sources:
 - [Working with Webhooks – Webflow Docs](https://developers.webflow.com/data/docs/working-with-webhooks)
-- [Webhook Signatures Changelog](https://developers.webflow.com/data/changelog/webhook-signatures)
+- [Webhook Signatures Changelog](https://developers.webflow.com/home/changelog/2022/9/22)

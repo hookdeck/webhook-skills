@@ -5,28 +5,33 @@ docs:
   verification: https://developers.usps.com/subscriptions-trackingv3r2
   events: https://developers.usps.com/trackingv3
 notes: >
-  United States Postal Service Subscriptions - Tracking API (v3.2). You create a
-  subscription (POST /subscriptions) with a listenerURL, filterProperties (by
-  Mailer ID or trackingNumber), an eventType filter (currently only ALL_UPDATES),
-  and an optional 32-char secret; USPS then POSTs notifications to the listener.
-  Subscription management uses OAuth2 client-credentials (token endpoint
-  https://api.usps.com/oauth2/v3/token) but the OAuth token is NOT sent on
-  delivery. Per-message verification is OPTIONAL: supply a 32-char secret and USPS
-  sends Base64(HMAC-SHA256(secret, timestamp + payload)) in the X-HMAC header
-  (deprecated alias hmac-header); and/or IP-allowlist the USPS source IPs. The
-  notification envelope is {subscriptionId, subscriptionType (e.g. "TRACKING"),
-  timestamp, payload, links}; payload is a STRINGIFIED JSON that must be parsed,
-  and the HMAC is computed over the envelope timestamp concatenated with the raw
-  payload string (do not re-serialize). No official SDK. No documented delivery
-  retry; an unreachable listener is set to SUSPENDED, and subscriptions auto-delete
-  after 30 days of inactivity (warning at 25). Max 10 listener URLs per Home CRID.
-  The "event types" are really two payload schemas: Tracking Subscription Event
-  (tracking summary + trackingEvents) and Scan Event Extract Subscription Event (a
-  single raw scan record). Common tracking statuses inside the tracking payload:
-  Out for Delivery, Delivered, Available for Pickup.
+  United States Postal Service Subscriptions - Tracking API (v3.2,
+  https://apis.usps.com/subscriptions-tracking/v3r2). You create a subscription
+  (POST /subscriptions) with a listenerURL, a 32-char secret (required by the 3.2
+  schema; the overview calls HMAC optional), one to three adminNotification emails
+  and filterProperties: a MID or a trackingNumber, plus trackingEventTypes
+  (ALL_UPDATES, the default, which leaves out package delays; DELIVERY_ACTIVITY;
+  PACKAGE_DELAYED; and, for MIDs, SCAN_EVENT_EXTRACT). Filters can't be edited.
+  Subscription management uses an OAuth2 token from https://apis.usps.com/oauth2/v3/token
+  (scope subscriptions-tracking); the token is NOT sent on delivery. USPS sends
+  Base64(HMAC-SHA256(secret, timestamp + payload)) in the X-HMAC header (deprecated
+  alias hmac-header) when the subscription has a secret. The notification envelope
+  is {subscriptionId, subscriptionType, timestamp, payload, links?}; payload is a
+  STRINGIFIED JSON that must be parsed, and the HMAC covers the envelope timestamp
+  concatenated with the raw payload string (do not re-serialize). Both documented
+  examples (Tracking Subscription Event and Detailed Scan Subscription Event) carry
+  subscriptionType "TRACKING", so the shape is set by the subscription's filter, not
+  that field. No official SDK. A non-200 response is retried for 24 hours (alert
+  emails at 2 and 24 hours); then every subscription on that listener URL is
+  suspended and pending notifications are discarded until PUT sets status ENABLED.
+  Subscriptions with no traffic for 30 days may be deleted (warning at 25). Max 10
+  unique listener URLs per Home CRID. Inside the tracking payload, status is free
+  text (e.g. "Delivered, Front Door/Porch"); trackingEvents[].eventCode values are
+  in USPS Pub 199 Appendix G. Subscriptions - Adjustments (USPS Ship postage
+  adjustments) uses the same listener spec and X-HMAC scheme.
 testScenario:
   events:
     - Tracking Subscription Event
-    - Scan Event Extract Subscription Event
+    - Detailed Scan Subscription Event
 catalog:
   summary: Verify USPS tracking webhook signatures (HMAC-SHA256 Base64 over `timestamp + payload`, `X-HMAC`), create tracking subscriptions, handle delivery events

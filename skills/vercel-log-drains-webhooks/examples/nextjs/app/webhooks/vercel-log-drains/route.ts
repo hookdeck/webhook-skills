@@ -73,7 +73,7 @@ function handleLogEntry(log: VercelLog): void {
   switch (log.source) {
     case 'lambda':
       console.log(`[lambda] ${log.level} ${log.statusCode ?? ''} ${log.path ?? ''}: ${log.message ?? ''}`);
-      // TODO: forward function logs / errors to your observability stack
+      // Your code: forward function logs / errors to your observability stack
       break;
     case 'edge':
       console.log(`[edge] ${log.level} ${log.path ?? ''}: ${log.message ?? ''}`);
@@ -103,7 +103,9 @@ function handleLogEntry(log: VercelLog): void {
 }
 
 export async function POST(request: Request) {
-  // Echo the verification token so the create/test handshake succeeds.
+  // Vercel's Terraform provider documents an x-vercel-verify response header
+  // (a team code from GET /v1/verify-endpoint); the drain docs only ask for a
+  // 200. Send it when VERCEL_VERIFY is set.
   const verifyHeaders: Record<string, string> = {};
   if (process.env.VERCEL_VERIFY) {
     verifyHeaders['x-vercel-verify'] = process.env.VERCEL_VERIFY;
@@ -112,8 +114,9 @@ export async function POST(request: Request) {
   const rawBody = await request.text();
   const signature = request.headers.get('x-vercel-signature');
 
-  // The create/test probe is unsigned. Treat a missing signature as the
-  // handshake: acknowledge with 200 and do not process logs.
+  // Vercel's docs don't say whether the creation test is signed, and a drain
+  // created without a secret may send none. Acknowledge an unsigned request
+  // with 200 and don't process it.
   if (!signature) {
     return NextResponse.json(
       { received: true, handshake: true },

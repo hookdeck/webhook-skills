@@ -26,7 +26,7 @@ The URL must be publicly reachable over **HTTPS**. Notifications for that order 
 The APIv3 key is a **32-character** secret you set in the merchant platform. It is used to:
 
 - Decrypt the `resource.ciphertext` in notifications (`AEAD_AES_256_GCM`)
-- Decrypt the platform certificate response from `GET /v3/certificates`
+- Decrypt the platform certificate response from `GET /v3/global/certificates`
 
 Set it as `WECHAT_PAY_API_V3_KEY`. Keep it secret — anyone with this key can read your notification contents.
 
@@ -35,7 +35,7 @@ Set it as `WECHAT_PAY_API_V3_KEY`. Keep it secret — anyone with this key can r
 Signature verification uses the **WeChat Pay platform public key**, not your merchant certificate. Download the current platform certificate(s):
 
 ```
-GET https://api.mch.weixin.qq.com/v3/certificates
+GET https://apihk.mch.weixin.qq.com/v3/global/certificates
 ```
 
 The response is itself AES-GCM encrypted with your APIv3 key. Each certificate has a **serial number**. Notifications include a `Wechatpay-Serial` header identifying which platform public key signed them.
@@ -44,7 +44,7 @@ The response is itself AES-GCM encrypted with your APIv3 key. Each certificate h
 
 - Store platform public keys keyed by serial number
 - On each notification, select the key matching `Wechatpay-Serial`
-- Refresh `GET /v3/certificates` periodically (e.g. every 12h) so new serials are available before they are used
+- Refresh `GET /v3/global/certificates` periodically (e.g. every 12h) so new serials are available before they are used
 - Keep both the outgoing and incoming serials in the store for the duration of the rotation window
 
 Extract the public key PEM from each platform certificate and provide the whole set as `WECHAT_PAY_PLATFORM_KEYS`, a JSON object keyed by serial. A notification whose `Wechatpay-Serial` is not in the map should be rejected with an explicit "no key for this serial" error — that names the fix (refresh the certs) instead of hiding a rotation behind a generic signature failure.
@@ -75,7 +75,7 @@ Return a non-2xx status on failure so WeChat Pay retries. Do all heavy work (ful
 
 ## Testing
 
-- Use WeChat Pay's sandbox / test merchant to trigger real `TRANSACTION.SUCCESS` and refund notifications.
+- Trigger notifications by completing a payment or refund on your merchant account. WeChat Pay sends a payment notification only when the payment succeeds.
 - Locally, tunnel notifications to your machine with the Hookdeck CLI:
 
   ```bash

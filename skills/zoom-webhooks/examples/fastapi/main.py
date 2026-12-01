@@ -62,7 +62,7 @@ async def zoom_webhook(request: Request):
     payload = json.loads(raw_body)
     event = payload.get("event")
 
-    # Answer the one-time URL validation handshake
+    # Answer the URL validation check (sent on Validate and again every 72 hours)
     if event == "endpoint.url_validation":
         plain_token = payload["payload"]["plainToken"]
         return build_validation_response(plain_token, zoom_secret_token)
@@ -73,25 +73,25 @@ async def zoom_webhook(request: Request):
     obj = payload.get("payload", {}).get("object", {})
     if event == "meeting.started":
         print(f"Meeting started: {obj.get('topic')} ({obj.get('id')})")
-        # TODO: Start recording bot, notify team, begin tracking, etc.
+        # Your code: Start recording bot, notify team, begin tracking, etc.
 
     elif event == "meeting.ended":
         print(f"Meeting ended: {obj.get('topic')} ({obj.get('id')})")
-        # TODO: Trigger follow-ups, compute duration, close sessions, etc.
+        # Your code: Trigger follow-ups, compute duration, close sessions, etc.
 
     elif event == "meeting.participant_joined":
         participant = obj.get("participant", {})
         print(f"Participant joined {obj.get('id')}: {participant.get('user_name')}")
-        # TODO: Attendance tracking, greetings, presence updates, etc.
+        # Your code: Attendance tracking, greetings, presence updates, etc.
 
     elif event == "meeting.participant_left":
         participant = obj.get("participant", {})
         print(f"Participant left {obj.get('id')}: {participant.get('user_name')}")
-        # TODO: Attendance tracking, drop-off analytics, etc.
+        # Your code: Attendance tracking, drop-off analytics, etc.
 
     elif event == "recording.completed":
         print(f"Recording completed for meeting {obj.get('id')}")
-        # TODO: Download recording, transcribe, publish, notify, etc.
+        # Your code: Download recording, transcribe, publish, notify, etc.
 
     else:
         print(f"Unhandled event: {event}")

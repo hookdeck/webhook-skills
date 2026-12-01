@@ -5,12 +5,11 @@ description: >
   notifications. Use when setting up a Zift webhook receiver, understanding why
   there is no signature/HMAC header to verify, returning the required
   {"notificationId": ...} acknowledgement, or handling billing and processing
-  events like billing.subscription-created, processing.chargeback, and
-  processing.return.
+  events like billing.transaction-created and processing.return-processed.
 license: MIT
 metadata:
   author: hookdeck
-  version: "0.1.0"
+  version: "0.1.1"
   repository: https://github.com/hookdeck/webhook-skills
 ---
 
@@ -51,7 +50,7 @@ bytes are not security-critical (unlike HMAC providers).
 
 **The critical part is the acknowledgement.** To ACK a delivery your endpoint
 MUST return a JSON body echoing the received `notificationId` (Zift accepts an
-int or a string). Anything else — `200 OK`, an empty body, `{"received":true}` —
+int or a string; Zift's release 9.2.3 notes show both). Anything else — `200 OK`, an empty body, `{"received":true}` —
 is **not** an acknowledgement and triggers Zift's retry schedule.
 
 ```javascript
@@ -81,39 +80,51 @@ Every notification shares the same envelope:
 
 ```json
 {
-  "notificationId": 272638,
-  "eventCode": "billing.subscription-created",
-  "eventDate": 1753670400000,
-  "dataType": "subscription",
-  "data": { }
+  "notificationId": 81104,
+  "eventCode": "billing.transaction-created",
+  "eventDate": 1685741738000,
+  "dataType": "object",
+  "data": {
+    "objectType": "payment",
+    "accountId": 7128001,
+    "customerId": 189924,
+    "customerCode": "189924",
+    "id": 1824364,
+    "code": "1824364",
+    "type": "RI"
+  }
 }
 ```
+
+That is Zift's documented Billing Notifications sample. Processing
+notifications use `"dataType": "transaction"` and carry `transactionId`,
+`originalTransactionId`, `amount` (in cents), `responseCode` and ACH update
+fields in `data`.
 
 | Field | Type | Meaning |
 |-------|------|---------|
 | `notificationId` | int or string | Unique delivery id — **echo this back to ACK** |
 | `eventCode` | string | Dotted event name, e.g. `billing.subscription-created` |
 | `eventDate` | number | Event time in **epoch milliseconds** |
-| `dataType` | string | Describes the shape of `data` (e.g. `subscription`) |
+| `dataType` | string | Describes the shape of `data`: `object` (billing) or `transaction` (processing) |
 | `data` | object | Event-specific payload |
 
 ## Common Event Types
 
-Events are grouped by the `eventCode` prefix. Only `billing.subscription-created`
-is documented verbatim; the others follow Zift's `category.entity-action` pattern
-from the setup trigger names — **confirm the exact literal strings with Zift
-support at onboarding** and dispatch on the `billing` / `processing` prefix.
+Events are grouped by the `eventCode` prefix. Zift prints only these
+`eventCode` values; it doesn't publish which code each setup trigger sends, so
+dispatch on the `billing` / `processing` prefix and log codes you haven't seen.
 
-| `eventCode` | Category | Triggered when |
-|-------------|----------|----------------|
-| `billing.subscription-created` | billing | A recurring subscription is created |
-| `billing.payment-option-created` | billing | A payment option (method) is added |
-| `billing.allocation-created` | billing | A billing allocation is created |
-| `billing.payment-processed` | billing | A scheduled billing payment is processed |
-| `processing.chargeback` | processing | A chargeback is received |
-| `processing.return` | processing | An ACH/eCheck return occurs |
-| `processing.reversal` | processing | A transaction is reversed |
-| `processing.noc` | processing | An ACH Notice of Change (NOC) is received |
+| `eventCode` | Category | Where Zift prints it |
+|-------------|----------|----------------------|
+| `billing.subscription-created` | billing | Example value in the Billing Webhook Fields table |
+| `billing.transaction-created` | billing | Billing Notifications sample payload |
+| `processing.return-processed` | processing | Processing Notifications sample payload (an ACH return) |
+
+The setup trigger names (`subscription~create`, `payment-option~create`,
+`allocation~create`, `payment~process`, `chargeback`, `return`, `reversal`,
+`NOC`) never appear in the body. Note the return sample: the `return` trigger
+delivers `processing.return-processed`, not `processing.return`.
 
 See [references/overview.md](references/overview.md) for the setup trigger names
 (`subscription~create`, `payment-option~create`, `chargeback`, `NOC`, …).
@@ -139,8 +150,13 @@ ZIFT_ALLOWED_IPS=
 
 ## Local Development
 
+Zift retries any notification that isn't answered with its `notificationId`,
+so a plain tunnel URL leaves every test notification retrying. Create a
+Hookdeck source named `zift` with the **Zift** source type (it sends the
+acknowledgement), give Zift support its URL, then forward it locally:
+
 ```bash
-# Start tunnel (no account needed)
+npx hookdeck-cli login
 npx hookdeck-cli listen 3000 zift --path /webhooks/zift
 ```
 

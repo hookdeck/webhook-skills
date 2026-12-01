@@ -26,7 +26,7 @@ metadata:
 
 Zoom signs each webhook with **HMAC-SHA256 (hex)** keyed on your app's **Secret Token**. Build the message `v0:{x-zm-request-timestamp}:{raw body}`, hash it, and prefix with `v0=`. Compare against the `x-zm-signature` header timing-safe. Always use the **raw** body — parsing to JSON first changes the bytes and breaks the signature.
 
-Zoom also requires a one-time **URL validation** handshake: when `event === "endpoint.url_validation"`, respond `200` with `{ plainToken, encryptedToken }` where `encryptedToken = HMAC-SHA256(plainToken, secretToken)` in hex. Respond to every webhook within **3 seconds**.
+Zoom also checks your endpoint with a **URL validation** request when you click **Validate** and again every 72 hours (six failures in a row disable the event subscription): when `event === "endpoint.url_validation"`, respond `200` with `{ plainToken, encryptedToken }` where `encryptedToken = HMAC-SHA256(plainToken, secretToken)` in hex. Respond to every webhook within **3 seconds**.
 
 ```javascript
 const crypto = require('crypto');
@@ -43,7 +43,7 @@ function verifyZoomWebhook(rawBody, timestamp, signature, secretToken) {
   }
 }
 
-// Answer the one-time endpoint.url_validation challenge
+// Answer the endpoint.url_validation challenge (on Validate and every 72 hours)
 function validationResponse(plainToken, secretToken) {
   const encryptedToken = crypto.createHmac('sha256', secretToken).update(plainToken).digest('hex');
   return { plainToken, encryptedToken };
@@ -76,7 +76,7 @@ def validation_response(plain_token: str, secret_token: str) -> dict:
 
 | Event | Triggered When |
 |-------|----------------|
-| `endpoint.url_validation` | Zoom validates your endpoint (one-time handshake, must be answered) |
+| `endpoint.url_validation` | Zoom validates your endpoint URL (on Validate and every 72 hours; must be answered) |
 | `meeting.started` | A meeting starts |
 | `meeting.ended` | A meeting ends |
 | `meeting.participant_joined` | A participant joins a meeting |
@@ -95,13 +95,14 @@ def validation_response(plain_token: str, secret_token: str) -> dict:
 ## Environment Variables
 
 ```bash
-ZOOM_WEBHOOK_SECRET_TOKEN=your_secret_token   # From your app's Feature/Webhook page in the Zoom App Marketplace
+ZOOM_WEBHOOK_SECRET_TOKEN=your_secret_token   # Secret Token from your app's Features > Access page in the Zoom App Marketplace
 ```
 
 ## Local Development
 
+Zoom only saves an endpoint URL that answers its validation check, and a plain tunnel URL returns its own response instead of your handler's. In the Hookdeck dashboard, create a source named `zoom` with the **Zoom** source type and your Secret Token, so Hookdeck answers the check, then forward its events to your machine:
+
 ```bash
-# Start tunnel (no account needed)
 npx hookdeck-cli listen 3000 zoom --path /webhooks/zoom
 ```
 

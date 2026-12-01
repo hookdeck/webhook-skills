@@ -19,7 +19,7 @@
 
 1. **Enter Webhook URL**
    - Provide your public endpoint URL (e.g., `https://api.example.com/webhooks/vercel`)
-   - Must be HTTPS for production
+   - Use HTTPS in production
    - Cannot require authentication headers
 
 2. **Select Events to Receive**
@@ -50,11 +50,10 @@
    - After creating the webhook, Vercel displays a secret
    - **IMPORTANT**: This secret is shown only once!
    - Copy it immediately and store securely
-   - Format: Random string (not prefixed like some providers)
 
 ## Test Your Webhook
 
-Vercel doesn't provide a built-in test button, but you can:
+Vercel's docs describe no test button or resend, so trigger real events:
 
 1. **Trigger a Real Event**
    - Create a test deployment: `vercel --force`
@@ -73,19 +72,10 @@ Vercel doesn't provide a built-in test button, but you can:
 
 ### View Webhook Details
 1. Go to Settings → Webhooks
-2. Click on a webhook to see:
-   - Endpoint URL
-   - Selected events
-   - Recent deliveries (last 24 hours)
-   - Delivery status and response codes
+2. Or run `vercel webhooks list` and `vercel webhooks inspect <id>` to see a webhook's URL, events and projects
 
-### Update Webhook Configuration
-1. Click on the webhook you want to modify
-2. You can change:
-   - Events selection
-   - Project scope
-   - Endpoint URL
-3. Note: You cannot view or regenerate the secret
+### Change a Webhook
+Vercel's docs describe creating and deleting webhooks, not editing them, and the secret is shown only once. To change a webhook's events or URL, or to replace its secret, create a new webhook and delete the old one.
 
 ### Delete a Webhook
 1. Click on the webhook
@@ -134,16 +124,16 @@ VERCEL_WEBHOOK_SECRET_DEV=secret_dev_xxx
 - Check your server logs for slow operations
 
 ### Missing Events
-- Some events may be delayed during high load
-- Check Vercel status page for issues
-- Review webhook history in dashboard
+- Vercel retries a non-2xx response with exponential backoff for up to 24 hours, then discards the event
+- Project events need the webhook's project scope set to "All Team Projects"
+- Check the Vercel status page for incidents
 
 ## Security Best Practices
 
 1. **Never expose your webhook secret**
    - Don't commit to version control
    - Use environment variables
-   - Rotate if compromised
+   - If it leaks, create a new webhook and delete the old one
 
 2. **Always verify signatures**
    - Reject requests without valid signatures
@@ -154,9 +144,8 @@ VERCEL_WEBHOOK_SECRET_DEV=secret_dev_xxx
    - Validate IDs match expected format
    - Handle missing/null values gracefully
 
-4. **Use HTTPS endpoints only**
-   - HTTP endpoints are not allowed
-   - Ensure valid SSL certificate
+4. **Use HTTPS endpoints**
+   - Serve your endpoint over HTTPS with a valid certificate
 
 5. **Implement rate limiting**
    - Protect against webhook floods

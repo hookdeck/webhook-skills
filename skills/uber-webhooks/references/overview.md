@@ -29,7 +29,9 @@ event-type header).
 | `orders.failure` | An order is cancelled (API v1.0.0 only) | Void the order, alert staff |
 | `orders.release` | Fast order release is enabled and the courier reaches the geo-fence | Start final preparation / hand-off |
 | `orders.scheduled.notification` | A scheduled order is created (API v1.0.0 only) | Queue the order for its scheduled time |
-| `order.fulfillment_issues.resolved` | The customer confirms a fulfillment change (e.g. item substitution) | Update the order, resume preparation |
+| `order.fulfillment_issues.resolved` | The customer confirms a fulfillment change (e.g. item substitution). The Retail guide's sample spells it `orders.fulfillment_issues.resolved`, so match both | Update the order, resume preparation |
+| `orders.customer_order_edit` | The customer edits the order after checkout (listed in the API change log) | Fetch the updated order |
+| `store.menu_refresh_request` | Uber Eats asks you to push a fresh menu | Upload the store's menu |
 | `store.provisioned` | A store grants your app access | Begin syncing menu/availability |
 | `store.deprovisioned` | A store removes your app's access | Stop syncing, clean up |
 | `store.status.changed` | A store's online status changes | Reflect open/closed state in your system |
@@ -40,18 +42,22 @@ Uber Eats webhook payloads share a common envelope:
 
 ```json
 {
-  "event_id": "e6f2...",
   "event_type": "orders.notification",
-  "event_time": 1699900000,
+  "event_id": "c4d2261e-2779-4eb6-beb0-cb41235c751e",
+  "event_time": 1427343990,
   "meta": {
-    "user_id": "0c85...",
-    "resource_id": "b1a2...",
+    "resource_id": "153dd7f1-339d-4619-940c-418943c14636",
     "status": "pos",
-    "resource_href": "https://api.uber.com/v2/eats/order/b1a2..."
+    "user_id": "89dd9741-66b5-4bb4-b216-a813f3b21b4f"
   },
-  "resource_href": "https://api.uber.com/v2/eats/order/b1a2..."
+  "resource_href": "https://api.uber.com/v2/eats/order/153dd7f1-339d-4619-940c-418943c14636"
 }
 ```
+
+(Uber's [Order Notification reference](https://developer.uber.com/docs/eats/references/api/webhooks.orders-notification).
+`meta.user_id` is the store ID and `meta.resource_id` the order ID. The
+`store.menu_refresh_request` webhook uses a different envelope: `store_id`,
+`partner_store_id`, `resource_href` and a `webhook_meta` object.)
 
 Order webhooks are intentionally lightweight — they notify you that something
 happened and give you a `resource_href` to fetch the full order details from
@@ -61,9 +67,11 @@ resource asynchronously.
 ## Acknowledging Deliveries
 
 Respond with HTTP `200` and an **empty body**. Uber retries failed deliveries
-(`500`/`502`/`503`/`504`, timeouts, network errors) with backoff (10s, 30s, 60s,
-120s, then exponential) up to ~7 attempts. Because retries happen, handle events
-idempotently using `event_id`.
+(`500`/`502`/`503`/`504`, timeouts, network errors) until 7 sends in total. The
+Webhooks guide gives a 10s, 30s, 60s, 120s schedule; the reference pages say 1s,
+2s, 4s. Because retries happen, handle events idempotently using `event_id`,
+which Uber documents as the key for processing each event once. Delivery order
+isn't guaranteed either.
 
 ## Full Event Reference
 

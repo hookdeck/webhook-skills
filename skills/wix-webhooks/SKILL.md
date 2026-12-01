@@ -76,7 +76,7 @@ def verify_and_decode(raw_body: bytes, public_key: str) -> dict:
 
 ## Common Event Types
 
-Event type strings follow `wix.<product>.<version>.<entity>_<action>` and appear as `eventType` on the middle envelope. Configure each one on the **Webhooks** page of your app dashboard.
+Most event type strings follow `wix.<product>.<version>.<entity>_<action>` and appear as `eventType` on the middle envelope. Older events use other forms, such as `AppInstalled` and the Stores Catalog V1 `com.wix.ecommerce.catalog.api.v1.ProductCreated`, so match the exact string. Configure each one on the **Webhooks** page of your app dashboard.
 
 Wix's reference pages document the same events by their inner-payload pair instead — `entityFqdn: "wix.ecom.v1.order"` plus `slug: "created"`/`"approved"`/`"updated"`/`"canceled"`/`"fulfilled"`/`"payment_status_updated"`. Both forms describe one event; the table below gives the `eventType` value, which is what `@wix/sdk` keys handler dispatch on.
 
@@ -86,7 +86,8 @@ Wix's reference pages document the same events by their inner-payload pair inste
 | `wix.ecom.v1.order_approved` | An order is approved (e.g. payment authorized) |
 | `wix.ecom.v1.order_updated` | An order is updated |
 | `wix.ecom.v1.order_canceled` | An order is canceled |
-| App instance events | Lifecycle events such as your app being installed or removed from a site (App Instance Installed / Removed) — confirm the exact event identifier in the Wix app dashboard's Webhooks catalog, as the wire encoding differs from the eCommerce FQDN form above. |
+| `AppInstalled` | Your app is installed on a site (App Instance Installed) |
+| `AppRemoved` | Your app is uninstalled from a site (App Instance Removed) |
 
 See [references/overview.md](references/overview.md) for more events and payload structure. For the full list, browse events alongside their API methods in the [Wix API Reference](https://dev.wix.com/docs/api-reference).
 

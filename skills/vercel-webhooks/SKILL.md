@@ -167,18 +167,12 @@ VERCEL_TOKEN=your_vercel_api_token
 
 ## Local Development
 
-For local webhook testing, install Hookdeck CLI:
-
 ```bash
-```
-
-Then start the tunnel:
-
-```bash
+# Start tunnel (no account needed)
 npx hookdeck-cli listen 3000 vercel --path /webhooks/vercel
 ```
 
-No account required. Provides local tunnel + web UI for inspecting requests.
+Provides a local tunnel and a web UI for inspecting requests.
 
 ## Reference Materials
 

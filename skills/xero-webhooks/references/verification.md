@@ -67,21 +67,21 @@ ITR is where most Xero webhook setups go wrong. The rules are strict:
 
 | Situation | Required response |
 |-----------|-------------------|
-| Signature **matches** | **HTTP 200** |
+| Signature **matches** | **2xx** (e.g. HTTP 200) |
 | Signature **does not match** | **HTTP 401** |
-| Anything else (400, 500, timeout) | ITR **fails**, webhook stays inactive |
+| Anything else (400, 500, timeout) | ITR **fails**, webhook stays at 'Intent to receive' required |
 
 Return **`401`** — not `400` — for an invalid signature. Xero validates ITR by sending a correctly-signed payload (expects `200`) **and** a deliberately wrong-signed payload (expects `401`); an endpoint that returns `200` for everything will fail. The same verify-then-`200`/`401` code path handles both ITR probes and real events, so you don't need a special case for validation requests.
 
-Respond within a few seconds — acknowledge fast and defer heavy processing (resource fetches, DB writes) to a background job.
+Respond within 5 seconds: acknowledge fast and defer heavy processing (resource fetches, DB writes) to a background job.
 
 ## Common Gotchas
 
 - **Raw body only.** Compute the HMAC over the *exact* bytes Xero sent. If a JSON body parser runs first, re-serialization changes the bytes (key order, whitespace, number formatting) and the signature will never match. In Express use `express.raw()`; in Next.js use `await request.text()`; in FastAPI use `await request.body()` — all **before** parsing.
 - **Return 401, not 400, for bad signatures.** This is Xero-specific and required for ITR.
-- **Wrong key.** `XERO_WEBHOOK_KEY` must be the *webhook signing key* from the app's Webhooks tab — not the client secret or client ID.
+- **Wrong key.** `XERO_WEBHOOK_KEY` must be the *Webhook Key* shown for the app's webhook, not the client secret or client ID.
 - **Missing header.** Treat a missing `x-xero-signature` as invalid (return `401`), don't throw.
-- **Duplicates.** Xero batches and retries, so the same event may arrive multiple times. Verify, then dedupe idempotently on `resourceId` + `eventDateUtc`.
+- **Duplicates.** Xero retries failed deliveries and replays held events after an outage, so the same event may arrive more than once. Verify, then dedupe on `eventCategory` + `eventType` + `resourceId` + `eventDateUtc`.
 - **Header case.** HTTP headers are case-insensitive; frameworks usually expose them lowercased (`x-xero-signature`).
 
 ## Debugging Verification Failures

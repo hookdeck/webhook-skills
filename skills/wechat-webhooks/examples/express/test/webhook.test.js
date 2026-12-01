@@ -114,7 +114,7 @@ describe('WeChat Pay Webhook Endpoint', () => {
       const response = await request(app).post('/webhooks/wechat').set(headers).send(body);
       expect(response.status).toBe(400);
       expect(response.body.message).toContain('No platform key configured for serial SOME_OTHER_SERIAL');
-      expect(response.body.message).toContain('/v3/certificates');
+      expect(response.body.message).toContain('/v3/global/certificates');
     });
 
     it('should verify against the key matching Wechatpay-Serial after a rotation', async () => {

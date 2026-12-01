@@ -4,7 +4,7 @@ description: >
   Receive and verify USPS webhooks (Subscriptions - Tracking API v3.2). Use when
   setting up USPS tracking webhook handlers, debugging X-HMAC signature
   verification, creating tracking subscriptions, or handling package tracking
-  events like Out for Delivery, Delivered, or Available for Pickup.
+  events, retries and subscription suspension.
 license: MIT
 metadata:
   author: hookdeck
@@ -15,17 +15,17 @@ metadata:
 # USPS Webhooks
 
 USPS delivers webhooks through the **Subscriptions - Tracking API (v3.2)**. You
-create a subscription (`POST /subscriptions`) with a `listenerURL`,
-`filterProperties` (by Mailer ID or tracking number), and an optional 32-char
-`secret`. USPS then POSTs a notification to your listener URL every time a
-tracked package updates.
+create a subscription (`POST /subscriptions`) with a `listenerURL`, a 32-char
+`secret`, `adminNotification` emails and `filterProperties` (a Mailer ID or a
+tracking number, plus `trackingEventTypes`). USPS then POSTs a notification to
+your listener URL when there is new scan activity.
 
 ## When to Use This Skill
 
 - How do I receive USPS tracking webhooks?
 - How do I verify the USPS `X-HMAC` webhook signature?
 - How do I create a USPS tracking subscription?
-- How do I handle `Delivered` or `Out for Delivery` tracking events?
+- How do I handle USPS tracking scans and `trackingEvents`?
 - Why is my USPS webhook signature verification failing?
 
 ## Verification (core)
@@ -94,55 +94,61 @@ def verify_usps_signature(timestamp: str, payload: str, hmac_header: str, secret
 
 ## Notification Envelope
 
+USPS's Tracking Subscription Event example, with `payload` shortened here:
+
 ```json
 {
-  "subscriptionId": "a1b2c3d4-...",
+  "subscriptionId": "123456789",
   "subscriptionType": "TRACKING",
-  "timestamp": "2026-07-23T14:32:00Z",
-  "payload": "{\"trackingNumber\":\"9400100000000000000000\",\"status\":\"Delivered\"}",
-  "links": [{ "rel": "self", "href": "https://api.usps.com/..." }]
+  "timestamp": "2024-12-27T19:05:42.747Z",
+  "payload": "{\"trackingNumber\":\"12345678\",\"status\":\"Delivered, Front Door/Porch\",\"trackingEvents\":[{\"eventCode\":\"01\",\"eventType\":\"Delivered, Front Door/Porch\",\"GMTTimestamp\":\"2025-02-07T17:55:12Z\"}]}"
 }
 ```
 
-`payload` is a **stringified JSON** — `JSON.parse()` it *after* verification to
-read tracking details. The HMAC is computed over `timestamp + payload` using the
+`subscriptionId`, `subscriptionType`, `timestamp` and `payload` are required;
+`links` is optional. `payload` is a **stringified JSON**: `JSON.parse()` it
+*after* verification. The HMAC is computed over `timestamp + payload` using the
 raw `payload` string (not the parsed object).
 
-## Event Types (Two Payload Schemas)
+## What Arrives
 
-USPS has no event-name enum. The subscribable event filter exposes a single
-value, `ALL_UPDATES`, so USPS sends a notification for **every** update. What
-varies is the shape of the `payload` string, and the envelope `subscriptionType`
-tells you which of the **two** schemas you received:
+USPS has no event-name enum. `subscriptionType` names the topic, and both
+documented tracking examples carry `TRACKING`. Which updates arrive is set when
+you create the subscription, in `filterProperties.trackingEventTypes`:
 
-| Schema | `payload` contains |
-|--------|--------------------|
-| **Tracking Subscription Event** | A tracking summary for one item — tracking number, current `status`, recent `trackingEvents`. Sent with `subscriptionType: "TRACKING"`. |
-| **Scan Event Extract Subscription Event** | A single raw scan record — one physical scan (event code, date/time, facility/ZIP, tracking number) rather than a rolled-up status. For feed-style ingestion of every scan. |
+| Filter | Sends |
+|--------|-------|
+| `ALL_UPDATES` (default) | Every new tracking update, except package delays |
+| `DELIVERY_ACTIVITY` | Deliveries, delays, and actions needed (e.g. Schedule Redelivery or Pickup) |
+| `PACKAGE_DELAYED` | Package delays |
+| `SCAN_EVENT_EXTRACT` (MID subscriptions only) | Every update in the Detailed Scan format, which adds mailer, address and electronic file fields |
 
-> `TRACKING` is the confirmed `subscriptionType` value. The exact string USPS
-> sends for the scan event extract schema, and that payload's field names, could
-> not be confirmed from the developer portal — log your first delivery, then add
-> an explicit branch. Always keep a fallback branch for an unrecognized
-> `subscriptionType`. See [references/overview.md](references/overview.md).
+The filter is not sent on the notification and can't be edited later, so if your
+code needs to know which shape it got, record each subscription's filter against
+its `subscriptionId`.
 
-Within a **Tracking Subscription Event** payload, the `status` typically falls
-into these milestones:
+Inside a tracking payload:
 
-| Tracking status | Fires when |
-|-----------------|------------|
-| `Pre-Shipment` | Shipping label created, USPS awaiting the item |
-| `Accepted` | USPS has taken possession of the item |
-| `In Transit` | Item is moving through the USPS network |
-| `Out for Delivery` | Item is out for delivery today |
-| `Delivered` | Item was delivered |
-| `Available for Pickup` | Item is held at a facility for pickup |
-| `Delivery Attempt` | Delivery was attempted but not completed |
-| `Alert` | Exception or delay requiring attention |
+- `status` is free text such as `Delivered, Front Door/Porch`, so don't switch on
+  exact status strings.
+- `trackingEvents[]` holds scans. `eventCode` values are listed in USPS
+  Publication 199, Appendix G; `GMTTimestamp` is the scan time in UTC.
+- For the full history, call the [USPS Tracking API](https://developers.usps.com/trackingv3r2).
 
-> The authoritative tracking payload schema and status values are defined by the
-> [USPS Tracking API](https://developers.usps.com/trackingv3). Code defensively
-> and keep a `default` branch for unrecognized statuses.
+The Subscriptions - Adjustments API (USPS Ship postage adjustments) uses the same
+envelope and `X-HMAC` scheme. Its subscription's `subscriptionType` is
+`ADJUSTMENT`, but its notification example prints `Premium`, so log the first
+delivery before branching on it.
+
+## Delivery Behaviour
+
+- USPS counts only an **HTTP 200** as success. Return `200`, not `202` or `204`.
+- A non-200 is retried for **24 hours**, with alert emails at 2 and 24 hours.
+  After that, every subscription on the listener URL is **suspended** and pending
+  notifications are discarded. Re-enable with `PUT /subscriptions/{subscriptionId}`
+  and `"status": "ENABLED"`.
+- No delivery ID is sent. Store scans keyed on tracking number, `eventCode` and
+  `GMTTimestamp` so a retry is a no-op.
 
 ## Environment Variables
 
@@ -161,7 +167,7 @@ Use the printed URL as the `listenerURL` when you create the subscription.
 
 ## Reference Materials
 
-- [references/overview.md](references/overview.md) - USPS tracking webhook concepts, events, retry/suspension behavior
+- [references/overview.md](references/overview.md) - USPS tracking webhook concepts, filters, retry/suspension behavior
 - [references/setup.md](references/setup.md) - OAuth token, creating a subscription, listener limits
 - [references/verification.md](references/verification.md) - X-HMAC signature verification details and gotchas
 

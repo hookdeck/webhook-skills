@@ -31,9 +31,9 @@ To verify:
 
 ## The endpoint.url_validation Handshake
 
-Zoom does not ship a webhook-verification SDK, so verification is implemented
-manually in every framework below. Separately from signature verification, Zoom
-requires a one-time challenge-response when you register or re-save the endpoint.
+Separately from signature verification, Zoom sends a challenge-response check
+when you click **Validate** on a new or changed endpoint URL, and again every 72
+hours. Six failed revalidations in a row disable the event subscription.
 
 When `event === "endpoint.url_validation"`, the payload contains a `plainToken`:
 
@@ -60,8 +60,8 @@ message) keyed on the Secret Token. This is a different computation from the
 
 ## Implementation
 
-Zoom has no official webhook-verification SDK, so use manual HMAC in all
-frameworks.
+Zoom Rivet, Zoom's JavaScript API library, can handle webhooks for you. The
+examples below use manual HMAC so the same logic works in every framework.
 
 ### Node.js (Express, Next.js)
 
@@ -124,7 +124,8 @@ def validation_response(plain_token: str, secret_token: str) -> dict:
 - Log the reconstructed `message` and confirm it is exactly
   `v0:{timestamp}:{rawBody}` with no extra whitespace or re-encoding.
 - Confirm `ZOOM_WEBHOOK_SECRET_TOKEN` matches the **Secret Token** on the app's
-  Feature page (not the Client Secret or Verification Token).
+  Features > Access page (not the Client Secret or the deprecated Verification
+  Token). Regenerating the Secret Token there changes it at once.
 - Ensure your body parser is not consuming the body before verification.
 - For the handshake, confirm you are hashing `plainToken` (not the whole body)
   and returning both `plainToken` and `encryptedToken`.

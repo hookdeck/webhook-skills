@@ -12,43 +12,42 @@
 2. Select the **Webhooks** tab.
 3. Choose the event categories your app should receive (**Contacts**, **Invoices**, etc.).
 4. Enter your **Delivery URL** (your endpoint, e.g. `https://your-domain.com/webhooks/xero`).
-5. Xero displays a **Webhook signing key** — copy it. This is the single HMAC key for this app; store it as `XERO_WEBHOOK_KEY`.
-
-> One signing key per app. If you rotate it in the portal, update `XERO_WEBHOOK_KEY` in your environment.
+5. Save. Xero displays the **Webhook Key**: copy it and store it as `XERO_WEBHOOK_KEY`. Webhooks are configured per app, and the app receives events for every organisation connected to it (at least one must be connected).
 
 ## Register Your Endpoint & Pass Intent to Receive (ITR)
 
-When you save the webhook configuration, Xero immediately runs an **Intent to Receive (ITR)** check against your Delivery URL before it will activate the webhook:
+A new webhook starts at **'Intent to receive' required** and gets no events until it passes an **Intent to Receive (ITR)** validation, which you start from the portal:
 
-1. Xero POSTs one or more **validation payloads** to your endpoint (these look like normal webhook bodies but carry no meaningful events).
-2. Your endpoint must, within a few seconds:
-   - Return **HTTP 200** when the `x-xero-signature` matches your computed HMAC.
+1. Xero sends a series of POSTs to your URL with an empty `events` array (`"events": []`, `lastEventSequence` and `firstEventSequence` 0, and an `entropy` string).
+2. Some are correctly signed and some are not. Your endpoint must, within 5 seconds:
+   - Return a **2xx** when the `x-xero-signature` matches your computed HMAC.
    - Return **HTTP 401** when the signature does **not** match.
-3. To prove your verification actually works, Xero sends **both** a correctly-signed payload (expects `200`) and an intentionally **wrong**-signed payload (expects `401`). Your endpoint must return `401` for the bad one — returning `200` for everything fails ITR.
+3. Returning `200` for everything, or `400` for a bad signature, fails ITR.
 
-If ITR passes, the webhook status becomes **OK/active**. If it fails, the webhook stays **inactive** and no events are delivered — click **Send "Intent to receive"** again after fixing your endpoint.
+Validation can take up to 30 seconds. If it passes, the status becomes **OK**. If it fails, the status goes back to **'Intent to receive' required** and the console shows the last attempt and the reason; fix your endpoint and start the validation again. Changing the delivery URL or re-enabling a disabled webhook also needs a new ITR.
 
 ### ITR checklist
 
 - [ ] Endpoint is publicly reachable over HTTPS
 - [ ] Returns `200` for a valid signature
 - [ ] Returns `401` (not `400`, not `500`) for an invalid signature
-- [ ] Responds within a few seconds (do heavy work asynchronously)
+- [ ] Responds within 5 seconds (do heavy work asynchronously)
+- [ ] Uses HTTPS on port 443 and sets no cookies in the response
 - [ ] Reads the **raw** request body for HMAC (no JSON body parser mutating the bytes first)
 
 ## Local Testing
 
-Use the Hookdeck CLI to forward Xero deliveries to your local server — no account required:
+ITR needs a 401 for incorrectly signed requests, so a tunnel URL that answers 200 to everything fails it. With Hookdeck, create a source of type **Xero** in the dashboard, paste the Webhook Key into it, then forward that source to your local server:
 
 ```bash
-npx hookdeck-cli listen 3000 xero --path /webhooks/xero
+hookdeck listen 3000 <your-xero-source-name> --path /webhooks/xero
 ```
 
-The CLI prints a public URL. Put that URL (with the `/webhooks/xero` path) in the app's **Delivery URL** field, then trigger ITR from the portal. For real events, make a change in a connected organisation (e.g. create a contact).
+Put the source's URL in the app's delivery URL field, then start ITR from the portal. For real events, make a change in a connected organisation (e.g. create a contact).
 
 ## Selecting Events
 
-In the **Webhooks** tab you enable whole **categories** (Contacts, Invoices, …). Xero then sends every `CREATE`/`UPDATE` within those categories. Filter to the specific `eventCategory`/`eventType` combinations you care about inside your handler.
+In the **Webhooks** tab you enable whole **categories** (Contacts, Invoices, Credit Notes, Payments, Prepayments, Overpayments, Subscriptions). Xero then sends every `CREATE`/`UPDATE` within those categories. Filter to the specific `eventCategory`/`eventType` combinations you care about inside your handler.
 
 ## Recommended Events to Start With
 
@@ -60,6 +59,6 @@ In the **Webhooks** tab you enable whole **categories** (Contacts, Invoices, …
 
 ## Troubleshooting Setup
 
-- **Webhook stuck "inactive" / ITR fails:** Your endpoint isn't returning `200` for valid and `401` for invalid signatures within the time limit. See [verification.md](verification.md).
+- **Webhook stuck at 'Intent to receive' required / ITR fails:** Your endpoint isn't returning a 2xx for valid and `401` for invalid signatures within 5 seconds. See [verification.md](verification.md).
 - **Signature never matches:** You're almost certainly hashing a re-serialized body. Capture the **raw** bytes before any JSON parsing.
 - **Works locally but not in production:** Confirm the production `XERO_WEBHOOK_KEY` matches the key shown in the portal for that app, and that a proxy/load balancer isn't altering the body.

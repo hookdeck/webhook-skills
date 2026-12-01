@@ -96,7 +96,7 @@ def handle_event(event: Dict[str, Any]) -> None:
 
     # --- Shows (read:shows) --------------------------------------------------
     elif event_type in ("shows.created", "shows.updated"):
-        # created excludes rehearsals; updated fires even when only updated_at changed.
+        # created excludes rehearsals; status changes arrive as their own topics.
         logger.info('%s: show %s "%s" (%s)', event_type, data.get("id"), data.get("title"), data.get("status"))
     elif event_type in ("shows.started", "shows.ended", "shows.cancelled"):
         # started also fires when a stopped show resumes; ended includes
@@ -115,7 +115,7 @@ def handle_event(event: Dict[str, Any]) -> None:
         if data.get("recipient"):
             logger.info("Recipient %s", data["recipient"].get("username"))
     elif event_type == "shipments.label_generated":
-        # documents is None without read:customers and customer-address access.
+        # documents is None unless Whatnot approved your app for customer data.
         tracking = data.get("tracking") or {}
         logger.info(
             "Shipment %s label %s: %s %s",

@@ -46,7 +46,7 @@ function selectPlatformKey(serial) {
   if (!key) {
     throw new Error(
       `No platform key configured for serial ${serial} — ` +
-      'fetch the current certs via GET /v3/certificates and add it'
+      'fetch the current certs via GET /v3/global/certificates and add it'
     );
   }
   return key;
@@ -89,7 +89,7 @@ Also reject notifications whose `Wechatpay-Timestamp` is more than 5 minutes fro
 | `REFUND.SUCCESS` | A refund was processed successfully |
 | `REFUND.CLOSED` | A refund was closed (not completed) |
 
-> This skill targets the **Global (English) APIv3** endpoint, which defines only these three events. The mainland-China-only `REFUND.ABNORMAL` event is not part of the global endpoint.
+> This skill targets the **Global (English) APIv3** endpoint. Besides these three, Auto-Debit (entrusted deduction) sends `PAPAY.SIGN` and `PAPAY.TERMINATE` when a contract is signed or terminated. The mainland China merchant docs add `REFUND.ABNORMAL`, which the global refund notification doesn't list.
 
 ## Acknowledging Notifications
 
@@ -114,7 +114,7 @@ WECHAT_PAY_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----
 WECHAT_PAY_PLATFORM_SERIAL=your_platform_cert_serial
 ```
 
-The platform public key / certificate is downloaded and rotated by serial number via `GET /v3/certificates` (itself AES-GCM encrypted). WeChat publishes new certificates ~24h ahead of use, so a single pinned key rejects every notification the moment a rotation lands — key your store by `Wechatpay-Serial` and refresh it (e.g. every 12h). See [references/setup.md](references/setup.md).
+The platform public key / certificate is downloaded and rotated by serial number via `GET /v3/global/certificates` (itself AES-GCM encrypted). WeChat publishes new certificates ~24h ahead of use, so a single pinned key rejects every notification the moment a rotation lands — key your store by `Wechatpay-Serial` and refresh it (e.g. every 12h). See [references/setup.md](references/setup.md).
 
 ## Local Development
 

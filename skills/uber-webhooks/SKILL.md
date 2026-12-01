@@ -79,7 +79,9 @@ The event type is in the JSON body's `event_type` field (not a header).
 | `orders.failure` | Order cancelled (API v1.0.0 only) |
 | `orders.release` | Fast order release: courier reached the geo-fence |
 | `orders.scheduled.notification` | Scheduled order created (API v1.0.0 only) |
-| `order.fulfillment_issues.resolved` | Customer confirmed a fulfillment change |
+| `order.fulfillment_issues.resolved` | Customer confirmed a fulfillment change (also printed as `orders.fulfillment_issues.resolved`: match both) |
+| `orders.customer_order_edit` | Customer edited the order after checkout (change log only) |
+| `store.menu_refresh_request` | Uber Eats asks for a fresh menu (different envelope: `store_id`, `webhook_meta`) |
 | `store.provisioned` | Store granted app access |
 | `store.deprovisioned` | Store access removed |
 | `store.status.changed` | Store online status changed |
@@ -91,13 +93,14 @@ The event type is in the JSON body's `event_type` field (not a header).
 | Header | Description |
 |--------|-------------|
 | `X-Uber-Signature` | Lowercased hex HMAC-SHA256 of the raw body, keyed with client secret |
-| `X-Uber-Delivery` | Unique delivery/attempt identifier |
+| `X-Environment` | Whether the request comes from the production or sandbox API |
 
 ## Acknowledging Deliveries
 
 Respond with HTTP `200` and an **empty body** to acknowledge. Uber retries on
-`500`/`502`/`503`/`504`, timeouts, and network errors with backoff (10s, 30s,
-60s, 120s, then exponential, up to ~7 attempts).
+`500`/`502`/`503`/`504`, timeouts, and network errors until 7 sends in total.
+The Webhooks guide gives a 10s, 30s, 60s, 120s schedule; the reference pages say
+1s, 2s, 4s. Deduplicate on `event_id`, which Uber documents for that purpose.
 
 ## Environment Variables
 

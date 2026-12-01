@@ -39,7 +39,7 @@ app.post(
     switch (event.event) {
       case 'dsync.user.created':
         console.log('Directory user created:', event.data.id);
-        // TODO: Provision the user in your app
+        // Your code: Provision the user in your app
         break;
 
       case 'dsync.group.user_added':
@@ -50,22 +50,22 @@ app.post(
           '->',
           event.data.group.id
         );
-        // TODO: Grant group-based permissions
+        // Your code: Grant group-based permissions
         break;
 
       case 'connection.activated':
         console.log('SSO connection activated:', event.data.id);
-        // TODO: Enable SSO login for the organization
+        // Your code: Enable SSO login for the organization
         break;
 
       case 'user.created':
         console.log('User created:', event.data.id);
-        // TODO: Create a local user record
+        // Your code: Create a local user record
         break;
 
       case 'session.created':
         console.log('Session created:', event.data.id);
-        // TODO: Audit the login
+        // Your code: Audit the login
         break;
 
       default:

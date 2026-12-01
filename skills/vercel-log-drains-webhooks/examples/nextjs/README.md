@@ -21,8 +21,8 @@ verification (HMAC-SHA1) using the Next.js App Router.
    cp .env.example .env.local
    ```
 
-3. Add your drain signature secret (`VERCEL_LOG_DRAIN_SECRET`) and verification
-   token (`VERCEL_VERIFY`).
+3. Add your drain signature secret (`VERCEL_LOG_DRAIN_SECRET`), and optionally
+   an `x-vercel-verify` code (`VERCEL_VERIFY`),.
 
 ## Run
 
@@ -52,8 +52,10 @@ npx hookdeck-cli listen 3000 vercel-log-drains --path /webhooks/vercel-log-drain
 
 - The App Router reads the **raw body** with `request.text()` before parsing, so
   the HMAC-SHA1 signature check runs against the exact bytes Vercel signed.
-- The `x-vercel-verify` response header is echoed so the create/test handshake
-  succeeds (the probe is unsigned).
+- Requests without `x-vercel-signature` get a 200 and aren't processed, since
+  Vercel's docs don't say whether the creation test is signed. If
+  `VERCEL_VERIFY` is set, it's returned as the `x-vercel-verify` response header,
+  which Vercel's Terraform provider documents.
 - Invalid signatures return `403`; verified batches (JSON array or NDJSON) are
   dispatched by log `source`.
 

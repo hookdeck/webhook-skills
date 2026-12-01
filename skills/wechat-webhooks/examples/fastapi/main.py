@@ -26,7 +26,7 @@ def _load_platform_keys() -> dict:
     """Build the serial -> platform public key (PEM) map used to verify signatures.
 
     WECHAT_PAY_PLATFORM_KEYS is a JSON object of {"<serial>": "<PEM>"} entries —
-    refresh it from GET /v3/certificates (e.g. every 12h) so new serials are
+    refresh it from GET /v3/global/certificates (e.g. every 12h) so new serials are
     present before WeChat Pay starts signing with them. The single-key
     WECHAT_PAY_PUBLIC_KEY + WECHAT_PAY_PLATFORM_SERIAL pair is folded in as a
     one-entry map for backwards compatibility.
@@ -115,7 +115,7 @@ async def wechat_webhook(request: Request):
     if not public_key:
         message = (
             f"No platform key configured for serial {serial} — "
-            "fetch the current certs via GET /v3/certificates and add it"
+            "fetch the current certs via GET /v3/global/certificates and add it"
         )
         print(message)
         return _fail(message, 400)
@@ -133,20 +133,20 @@ async def wechat_webhook(request: Request):
         return _fail("Failed to decrypt resource", 400)
 
     # Handle the event. Re-verify amounts against your order before fulfilling,
-    # and process idempotently keyed on notification id / transaction_id.
+    # and process idempotently keyed on resource out_trade_no / out_refund_no.
     event_type = notification.get("event_type")
 
     if event_type == "TRANSACTION.SUCCESS":
         print(f"Payment succeeded: {resource.get('out_trade_no')} {resource.get('amount')}")
-        # TODO: mark order paid, fulfill, send receipt
+        # Your code: mark order paid, fulfill, send receipt
 
     elif event_type == "REFUND.SUCCESS":
         print(f"Refund succeeded: {resource.get('out_refund_no')}")
-        # TODO: update refund status, notify customer
+        # Your code: update refund status, notify customer
 
     elif event_type == "REFUND.CLOSED":
         print(f"Refund closed: {resource.get('out_refund_no')}")
-        # TODO: flag for manual review / reconciliation
+        # Your code: flag for manual review / reconciliation
 
     else:
         print(f"Unhandled event type: {event_type}")

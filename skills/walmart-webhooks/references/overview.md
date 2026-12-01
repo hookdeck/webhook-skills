@@ -2,68 +2,84 @@
 
 ## What Are Walmart Webhooks?
 
-Walmart Marketplace uses **performance webhooks** (also called push notifications) to alert your application in near real-time when events occur in your seller account — such as a new purchase order, an item going out of stock, an offer being published, a Buy Box change, or a return being created. Instead of polling the Marketplace APIs, Walmart sends an HTTP POST to the endpoint you register through the Webhooks Subscription API.
+Walmart Marketplace calls its webhooks **notifications**. You subscribe to an event type through the Notifications API (`POST /v3/webhooks/subscriptions`), and when the event occurs Walmart sends an HTTP `POST` with a JSON body to your `eventUrl`. Sellers and approved Solution Providers use them to avoid polling the Marketplace APIs within their rate limits.
 
-Each delivery is signed with HMAC-SHA256 so you can verify it genuinely came from Walmart (see [verification.md](verification.md)).
+Walmart doesn't sign the payload. See [verification.md](verification.md) for the credentials it can send instead.
 
-## Common Event Types
-
-Every delivery carries an `eventType`, a `resourceName`, and an `eventVersion` (currently `V1`). You subscribe to specific event types via the Webhooks Subscription API.
-
-> **Confirm these names for your account before subscribing.** Only the four rows marked ✅ (`PO_CREATED`, `INVENTORY_OOS`, `BUY_BOX_CHANGED`, `RETURN_CREATED`) were verified verbatim from Walmart's [Get event types](https://developer.walmart.com/us-marketplace/docs/get-event-types) API. The unmarked rows — including their `resourceName` mappings — are **illustrative** and were not confirmed. Available event types also vary by account and program, so call Get event types and use exactly what it returns.
-
-| eventType | resourceName | Triggered When | Common Use Cases |
-|-----------|--------------|----------------|------------------|
-| ✅ `PO_CREATED` | `ORDER` | A new purchase order is routed to you | Reserve inventory, acknowledge order, start pick/pack/ship |
-| `PO_LINE_AUTOCANCELLED` | `ORDER` | A PO line is automatically cancelled | Release inventory, update OMS |
-| `INTENT_TO_CANCEL` | `ORDER` | A customer requests to cancel an order | Halt fulfillment if not yet shipped |
-| `DRIVER_STATUS` | `ORDER` | Delivery driver status changes | Update delivery tracking |
-| ✅ `INVENTORY_OOS` | `INVENTORY` | An item reaches out of stock | Trigger replenishment, pause ads |
-| `OFFER_PUBLISHED` | `ITEM` | An offer becomes published/live | Enable listing in your catalog |
-| `OFFER_UNPUBLISHED` | `ITEM` | An offer is unpublished | Investigate suppression, notify ops |
-| ✅ `BUY_BOX_CHANGED` | `PRICE` | Buy Box ownership or price changes | Reprice, alert pricing team |
-| ✅ `RETURN_CREATED` | `ReturnsAndRefunds` | A customer creates a return | Start returns workflow |
-| `RETURN_DELIVERED` | `ReturnsAndRefunds` | A return is delivered back | Inspect and restock |
-| `RETURN_INVOICED` | `ReturnsAndRefunds` | A return is invoiced | Reconcile refund |
-| `REPORT_STATUS` | `REPORTS` | A requested report is ready | Download and ingest the report |
-| `SELLER_PERFORMANCE_ALARMS` | `ITEMS` | A seller performance alarm fires | Alert account team |
-| `SELLER_PERFORMANCE_REPORT` | `ITEMS` | A performance report is available | Ingest performance metrics |
-
-## Event Payload Structure
-
-Walmart delivers a JSON body. The exact schema varies by event type, but deliveries commonly include the event metadata and a resource reference:
+## Delivery Format
 
 ```json
 {
-  "eventType": "PO_CREATED",
-  "resourceName": "ORDER",
-  "eventVersion": "V1",
-  "eventTime": 1717000000,
-  "sellerId": "1234567890",
-  "resource": {
-    "purchaseOrderId": "1234567890123"
+  "source": {
+    "eventType": "OFFER_UNPUBLISHED",
+    "eventTime": "2019-02-21T01:01:08.000Z",
+    "eventId": "03d34580-61d4-11ea-9e23-cd38810ff7cd"
+  },
+  "payload": {
+    "partnerId": "12300014482",
+    "sku": "83852627",
+    "publishStatus": "UNPUBLISHED",
+    "lifecycleStatus": "ACTIVE",
+    "statusChangeReasons": {
+      "SHIPPING_INFO_MISSING": "No shipping information was set up."
+    }
   }
 }
 ```
 
-> Always confirm the `sellerId` in the payload is a seller you are authorized to process before acting on the event.
+(Walmart's example from the [Offer unpublished event](https://developer.walmart.com/us-marketplace/docs/offer-unpublished-event) page.)
 
-## Delivery Headers
+- `source.eventType` names the event. Some examples also carry `source.eventFilters` (reserved, may be null).
+- `source.eventTime` is ISO 8601 UTC; many order fields (`statusDate`, `estimatedShipDate`) are epoch milliseconds.
+- `source.eventId`: Walmart says to use it as the idempotency key. Its examples reuse one value across different events, so combine it with the event type and sub-type.
+- The `eventVersion` (`V1`) is chosen when you subscribe and isn't in the body.
+- Walmart adds fields over time and says to ignore unrecognised ones.
 
-| Header | Description |
-|--------|-------------|
-| `WM_SEC.TIMESTAMP` | Unix epoch **seconds** when the event was created (used in the signature and for replay checks) |
-| `WM_SEC.SIGNATURE` | Base64-encoded HMAC-SHA256 signature |
-| `WM_SEC.KEY_ID` | Optional — identifies the active secret during rotation |
+## Event Types
 
-Header names are matched **case-insensitively** (most frameworks lowercase them to `wm_sec.timestamp`, etc.).
+Available types vary by account. Call [Get event types](https://developer.walmart.com/us-marketplace/reference/geteventtypes) before subscribing.
+
+| eventType | resourceName | Triggered when |
+|---|---|---|
+| `ORDER_UPDATES` | `ORDER` | Order lifecycle update; sub-event `PO_CREATED`, `PO_LINE_AUTOCANCELLED`, `INTENT_TO_CANCEL` or `FRAUD_CANCEL` |
+| `PO_CREATED` | `ORDER` | New purchase order (legacy, removed December 15, 2026) |
+| `PO_LINE_AUTOCANCELLED` | `ORDER` | A PO line is auto-cancelled (legacy, removed December 15, 2026) |
+| `INTENT_TO_CANCEL` | `ORDER` | Customer requests cancellation (legacy, removed December 15, 2026) |
+| `DRIVER_STATUS` | `ORDER` | Last-mile driver status changes (`payload.deliveryStatus`) |
+| `INVENTORY_OOS` | `INVENTORY` | An item goes out of stock |
+| `OFFER_PUBLISHED` | `ITEM` | An offer is published |
+| `OFFER_UNPUBLISHED` | `ITEM` | An offer is unpublished, with `statusChangeReasons` |
+| `BUY_BOX_CHANGED` | `PRICE` | Buy Box winner or price changes |
+| `ASSORTMENT_GROWTH_RECOMMENDATIONS` | see Get event types | New assortment recommendations are published |
+| `REPORT_STATUS` | `REPORTS` | A requested report reaches `READY` or `ERROR` |
+| `RETURN_CREATED` | `ReturnsAndRefunds` | A customer starts a return |
+| `RETURN_DELIVERED` | `ReturnsAndRefunds` | Returned items reach the return center |
+| `RETURN_INVOICED` | `ReturnsAndRefunds` | A return is invoiced and the refund starts |
+| `SELLER_PERFORMANCE_NOTIFICATIONS` | `FEEDS` | Shipping alarms or the weekly KPI report (`payload.notificationType`: `ALARMS` or `REPORT`) |
+| `SELLER_PERFORMANCE_ALARMS` / `SELLER_PERFORMANCE_REPORT` | `ITEMS` | Listed in the Get event types sample; the performance guides deliver both as `SELLER_PERFORMANCE_NOTIFICATIONS` |
+| `ORDER_STATUS_UPDATE` | MCS | A Multichannel Solutions order is acknowledged, shipped or cancelled |
+| `ORDER_SHIPMENT_UPDATE` | MCS | MCS shipment tracking or carrier details change |
+| `MCS_RETURN_ORDER_STATUS_UPDATE` | MCS | An MCS return changes status (`payload.header.eventName`) |
+
+`PERFORMANCE_WARNING` is documented as "not available at launch": don't subscribe to it yet.
+
+## Sub-types
+
+- `ORDER_UPDATES`: Walmart's examples put the sub-event at `payload.meta.subEventType`; its prose says `payload.subEventType`. Read the first and fall back to the second. Walmart says more sub-events will be added.
+- `SELLER_PERFORMANCE_NOTIFICATIONS`: `payload.notificationType`. `ALARMS` arrive based on seller activity; `REPORT` arrives Mondays at 5:00 AM PT.
+- `MCS_RETURN_ORDER_STATUS_UPDATE`: `payload.header.eventName`, for example `MCS_RETURN_ORDER_CREATED`.
 
 ## Retries & Timeouts
 
-- Respond with a `2xx` status within **3 seconds**. Do the durable write first, then acknowledge.
-- Repeated endpoint failures trigger a **webhook failure notification email** to your account administrators.
-- The separate Walmart **event notifications** subscription flow (where Walmart authenticates itself to your endpoint via Basic Auth / HMAC / OAuth credentials **you** configure, rather than signing the payload) retries on a `5 min → 15 min → 45 min` schedule.
+- Respond `2xx` within **3 seconds**. Walmart times out longer requests.
+- Without a `2xx`, Walmart retries 5 minutes later, then 15 minutes after the first retry, then 45 minutes after the second.
+- Repeated failures can mark the endpoint broken and send a "Webhook Delivery Failure - Action Required" email to the account's administrator addresses only.
+- Walmart says the same event may be delivered more than once. Ordering isn't documented.
 
 ## Full Event Reference
 
-For the complete, current list of event types, call the [Get event types](https://developer.walmart.com/us-marketplace/docs/get-event-types) API. See also the [Notifications overview](https://developer.walmart.com/us-marketplace/docs/notifications-overview).
+- [Notifications overview](https://developer.walmart.com/us-marketplace/docs/notifications-overview)
+- [Get event types](https://developer.walmart.com/us-marketplace/docs/get-event-types)
+- [Order management event](https://developer.walmart.com/us-marketplace/docs/order-management-event)
+- [Performance webhooks](https://developer.walmart.com/us-marketplace/docs/performance-webhook)
+- [MCS webhooks](https://developer.walmart.com/us-marketplace/docs/walmart-multichannel-solutions-mcs-webhooks-guide)

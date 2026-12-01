@@ -4,12 +4,21 @@ from main import app, ack_body, event_category
 
 client = TestClient(app)
 
+# Zift's documented Billing Notifications sample payload (api.zift.io/#webhooks).
 NOTIFICATION = {
-    "notificationId": 272638,
-    "eventCode": "billing.subscription-created",
-    "eventDate": 1753670400000,
-    "dataType": "subscription",
-    "data": {"subscriptionId": "sub_123"},
+    "notificationId": 81104,
+    "eventCode": "billing.transaction-created",
+    "eventDate": 1685741738000,
+    "dataType": "object",
+    "data": {
+        "objectType": "payment",
+        "accountId": 7128001,
+        "customerId": 189924,
+        "customerCode": "189924",
+        "id": 1824364,
+        "code": "1824364",
+        "type": "RI",
+    },
 }
 
 
@@ -28,11 +37,10 @@ class TestAckBody:
 class TestEventCategory:
     def test_billing(self):
         assert event_category("billing.subscription-created") == "billing"
-        assert event_category("billing.payment-processed") == "billing"
+        assert event_category("billing.transaction-created") == "billing"
 
     def test_processing(self):
-        assert event_category("processing.chargeback") == "processing"
-        assert event_category("processing.noc") == "processing"
+        assert event_category("processing.return-processed") == "processing"
 
     def test_unknown(self):
         assert event_category("other.thing") == "unknown"
@@ -44,7 +52,7 @@ class TestZiftWebhook:
     def test_acknowledges_by_echoing_notification_id(self):
         response = client.post("/webhooks/zift", json=NOTIFICATION)
         assert response.status_code == 200
-        assert response.json() == {"notificationId": 272638}
+        assert response.json() == {"notificationId": 81104}
 
     def test_preserves_string_notification_id(self):
         payload = {**NOTIFICATION, "notificationId": "272638"}
@@ -60,15 +68,13 @@ class TestZiftWebhook:
     def test_handles_billing_and_processing_events(self):
         for event_code in [
             "billing.subscription-created",
-            "billing.payment-option-created",
-            "processing.chargeback",
-            "processing.return",
-            "processing.noc",
+            "billing.transaction-created",
+            "processing.return-processed",
         ]:
             payload = {**NOTIFICATION, "eventCode": event_code}
             response = client.post("/webhooks/zift", json=payload)
             assert response.status_code == 200, f"Failed for eventCode: {event_code}"
-            assert response.json() == {"notificationId": 272638}
+            assert response.json() == {"notificationId": 81104}
 
 
 class TestHealth:

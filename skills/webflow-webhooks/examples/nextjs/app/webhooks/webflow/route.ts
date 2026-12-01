@@ -113,48 +113,48 @@ export async function POST(request: NextRequest) {
           submittedAt: event.payload.submittedAt,
           data: event.payload.data
         });
-        // Add your form submission handling logic here
+        // Your code: handle the submission
         break;
 
       case 'ecomm_new_order':
         console.log('New order:', {
           orderId: event.payload.orderId,
-          total: event.payload.total,
-          currency: event.payload.currency
+          status: event.payload.status,
+          customerPaid: event.payload.customerPaid // { unit, value, string }
         });
-        // Add your order processing logic here
+        // Your code: process the order
         break;
 
       case 'collection_item_created':
         console.log('New CMS item:', {
-          id: event.payload._id,
-          name: event.payload.name,
-          collection: event.payload._cid
+          id: event.payload.id,
+          collectionId: event.payload.collectionId,
+          fieldData: event.payload.fieldData
         });
-        // Add your CMS sync logic here
+        // Your code: sync the new item
         break;
 
       case 'collection_item_changed':
         console.log('CMS item updated:', {
-          id: event.payload._id,
-          name: event.payload.name
+          id: event.payload.id,
+          collectionId: event.payload.collectionId
         });
         break;
 
       case 'collection_item_deleted':
         console.log('CMS item deleted:', {
-          id: event.payload._id
+          id: event.payload.id
         });
         break;
 
       case 'site_publish':
         console.log('Site published');
-        // Add cache clearing or build trigger logic here
+        // Your code: clear caches or trigger a build
         break;
 
       case 'collection_item_published':
         console.log('CMS item published:', {
-          id: event.payload._id
+          id: event.payload.id
         });
         break;
 

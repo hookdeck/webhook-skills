@@ -103,26 +103,20 @@ describe('POST /webhooks/usps', () => {
     expect(response.status).toBe(200);
   });
 
-  it('handles all tracking statuses', async () => {
-    const statuses = [
-      'Pre-Shipment',
-      'Accepted',
-      'In Transit',
-      'Out for Delivery',
-      'Delivered',
-      'Available for Pickup',
-      'Delivery Attempt',
-      'Alert',
-    ];
+  it('handles a payload with trackingEvents', async () => {
+    // Field names and values from USPS's Tracking Subscription Event example
+    const { body, signature } = buildNotification(
+      {
+        trackingNumber: '12345678',
+        status: 'Delivered, Front Door/Porch',
+        trackingEvents: [
+          { eventCode: '01', eventType: 'Delivered, Front Door/Porch', GMTTimestamp: '2025-02-07T17:55:12Z' },
+        ],
+      },
+      SECRET
+    );
+    const response = await POST(makeRequest(body, { 'X-HMAC': signature }));
 
-    for (const status of statuses) {
-      const { body, signature } = buildNotification(
-        { trackingNumber: '9400100000000000000000', status },
-        SECRET
-      );
-      const response = await POST(makeRequest(body, { 'X-HMAC': signature }));
-
-      expect(response.status).toBe(200);
-    }
+    expect(response.status).toBe(200);
   });
 });

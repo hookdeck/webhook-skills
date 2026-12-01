@@ -49,46 +49,47 @@ async def uber_webhook(request: Request):
     payload = json.loads(raw_body)
     event_type = payload.get("event_type")
     meta = payload.get("meta") or {}
-    resource_href = payload.get("resource_href") or meta.get("resource_href")
+    resource_href = payload.get("resource_href")
 
     print(f"Received {event_type} event (id: {payload.get('event_id')})")
 
     # Handle the event based on its event_type
     if event_type == "orders.notification":
         print(f"New order created: {resource_href}")
-        # TODO: Fetch the full order from resource_href, ingest into POS
+        # Your code: Fetch the full order from resource_href, ingest into POS
 
     elif event_type == "orders.cancel":
         print(f"Order cancelled: {resource_href}")
-        # TODO: Void the order, stop preparation
+        # Your code: Void the order, stop preparation
 
     elif event_type == "orders.failure":
         print(f"Order failed/cancelled (v1.0.0): {resource_href}")
-        # TODO: Void the order, alert staff
+        # Your code: Void the order, alert staff
 
     elif event_type == "orders.release":
         print(f"Order released (courier at geo-fence): {resource_href}")
-        # TODO: Start final preparation / hand-off
+        # Your code: Start final preparation / hand-off
 
     elif event_type == "orders.scheduled.notification":
         print(f"Scheduled order created: {resource_href}")
-        # TODO: Queue the order for its scheduled time
+        # Your code: Queue the order for its scheduled time
 
-    elif event_type == "order.fulfillment_issues.resolved":
+    # Uber's docs print both spellings of this event
+    elif event_type in ("order.fulfillment_issues.resolved", "orders.fulfillment_issues.resolved"):
         print(f"Fulfillment issue resolved: {resource_href}")
-        # TODO: Update the order, resume preparation
+        # Your code: Update the order, resume preparation
 
     elif event_type == "store.provisioned":
         print(f"Store provisioned: {meta.get('resource_id')}")
-        # TODO: Begin syncing menu/availability
+        # Your code: Begin syncing menu/availability
 
     elif event_type == "store.deprovisioned":
         print(f"Store deprovisioned: {meta.get('resource_id')}")
-        # TODO: Stop syncing, clean up
+        # Your code: Stop syncing, clean up
 
     elif event_type == "store.status.changed":
         print(f"Store status changed: {meta.get('status')}")
-        # TODO: Reflect open/closed state in your system
+        # Your code: Reflect open/closed state in your system
 
     else:
         print(f"Unhandled event: {event_type}")
