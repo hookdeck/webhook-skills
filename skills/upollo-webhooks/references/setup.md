@@ -7,11 +7,8 @@
   SDK or API) so there is something to analyse and flag.
 - A publicly reachable HTTPS endpoint to receive deliveries.
 
-> **Operational status.** At the time of writing, `app.upollo.ai` /
-> `upollo.ai` did not resolve and the npm packages `@upollo/web` /
-> `@upollo/node` returned 404 (the PyPI `upollo-python` SDK is still published).
-> Confirm Upollo is operational before relying on these steps, and re-verify the
-> exact secret-creation flow in the live dashboard.
+> **Deprecated.** Upollo has shut down and its dashboard no longer resolves, so
+> this setup no longer applies. It is kept as a record.
 
 ## Step 1: Add Your Webhook URL and Get the Secret
 

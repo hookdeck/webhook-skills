@@ -1,18 +1,21 @@
 ---
 name: upollo-webhooks
 description: >
-  Receive and verify Upollo webhooks. Use when setting up Upollo webhook
+  Deprecated: Upollo has shut down and no longer sends webhooks. Receive and
+  verify Upollo webhooks. Use when setting up Upollo webhook
   handlers, debugging Upollo-Signature verification (HMAC-SHA512), or reacting
   to fraud/risk flags like ACCOUNT_SHARING and MULTIPLE_ACCOUNTS when a user is
   flagged and an action (CHALLENGE, DENY, PERMIT) is returned.
 license: MIT
 metadata:
   author: hookdeck
-  version: "0.1.0"
+  version: "0.2.0"
   repository: https://github.com/hookdeck/webhook-skills
 ---
 
 # Upollo Webhooks
+
+> **Deprecated.** Upollo has shut down. Since 2026-07-30 its app, API and docs hosts (`app.upollo.ai`, `api.upollo.ai`, `docs.upollo.ai`) no longer resolve, its npm SDKs are unpublished, and the `upollo.ai` domain now serves an unrelated site. No new deliveries arrive. This skill is kept as a record of how the webhooks worked; don't build a new receiver from it, and don't follow old links to Upollo's domain.
 
 ## When to Use This Skill
 
@@ -202,15 +205,11 @@ address to trigger a delivery:
 - [references/setup.md](references/setup.md) - Creating the webhook + secret on the Access & Keys page
 - [references/verification.md](references/verification.md) - `Upollo-Signature` HMAC-SHA512 details and gotchas
 
-## Operational Status (verify before relying on this skill)
+## Operational Status
 
-At the time of writing, `app.upollo.ai` / `upollo.ai` did **not** resolve, and
-the npm packages `@upollo/web` and `@upollo/node` return 404 (the PyPI
-`upollo-python` client SDK is still published). Upollo may be offline or have
-changed hands. **Confirm Upollo is operational** and re-verify the signature
-scheme and payload against a live delivery before depending on this integration.
-The verification scheme here is documented and matched to Upollo's own protobuf
-definitions but was not confirmed against a live payload.
+Upollo has shut down (see the note at the top). The verification scheme here
+was documented and matched to Upollo's own protobuf definitions, but was never
+confirmed against a live payload.
 
 ## Attribution
 

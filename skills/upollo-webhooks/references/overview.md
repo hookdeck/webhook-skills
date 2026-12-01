@@ -2,7 +2,7 @@
 
 ## What Are Upollo Webhooks?
 
-[Upollo](https://upollo.ai) is a fraud and risk-detection platform. It analyses
+Upollo was a fraud and risk-detection platform. It analyses
 users, devices, and behaviour to detect abuse such as **account sharing**,
 **multi-accounting**, **free-trial abuse**, and **account takeover**.
 
@@ -158,8 +158,7 @@ For example `you+account_sharing@example.com`.
 
 ## Full Reference
 
-Upollo's webhook and verification documentation lives at
-`https://app.upollo.ai/docs/reference/webhooks`. **Note:** at the time of
-writing this host did not resolve — confirm Upollo is operational and re-verify
-against a live delivery. The actions, flags, and event types above were taken
+Upollo's webhook and verification documentation was hosted on `app.upollo.ai`,
+which no longer resolves: Upollo has shut down, and its `upollo.ai` domain now
+serves an unrelated site. The actions, flags, and event types above were taken
 directly from Upollo's own `upollo-python` protobuf definitions.
