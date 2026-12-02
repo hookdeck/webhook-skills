@@ -4,7 +4,7 @@
 
 Utila uses **asymmetric** signatures — not HMAC. Each delivery is signed with an
 **RSA-4096 private key** that only Utila holds. You verify with the matching
-**public key** from the Console.
+**public key**, which Utila prints on its Webhooks reference page.
 
 | Property | Value |
 |----------|-------|
@@ -18,13 +18,12 @@ Utila uses **asymmetric** signatures — not HMAC. Each delivery is signed with 
 
 There are **no** `webhook-id` / `webhook-timestamp` headers — this is **not**
 Standard Webhooks. There is no timestamp at all, so Utila offers no built-in replay
-protection; dedupe on the event `id`.
+protection; make handlers idempotent on the transaction `resource` plus state.
 
 ## Implementation
 
-There is no usable Utila SDK for verification (the documented `@utila/api` npm
-package does not currently resolve on the public registry, and there is no Python
-SDK), so verify manually with the platform crypto library.
+Utila doesn't publish a verification SDK; its own examples use the platform crypto
+libraries, and so do these.
 
 ### Node.js (Express, Next.js)
 
@@ -92,7 +91,7 @@ verification, mirroring `RSA_PSS_SALTLEN_AUTO` in Node.
 - **Multi-line PEM in env vars.** If you store the key with escaped `\n`, convert
   them back to real newlines before loading (the examples do this).
 - **No replay window.** With no timestamp header you cannot reject "old" requests
-  by time. Dedupe on event `id` and make handlers idempotent.
+  by time. Make handlers idempotent on the transaction `resource` plus state.
 - **Fail closed.** Any error (missing header, malformed key, bad base64) must
   return `false` / HTTP 400 — never accept an unverified payload.
 
