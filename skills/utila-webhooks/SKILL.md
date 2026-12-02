@@ -30,13 +30,16 @@ API. Verification is **asymmetric RSA**, not HMAC — there is no shared secret.
 
 Utila signs each delivery with an **RSA-4096 private key** using **SHA-512** and
 **PSS padding**, base64-encodes the result, and sends it in the `x-utila-signature`
-header. You verify with Utila's **PEM-encoded RSA-4096 public key**, copied from the
-Console (Vault Settings → Webhooks). Key facts:
+header. You verify with Utila's **PEM-encoded RSA-4096 public key**, which Utila
+prints on its [Webhooks reference](https://docs.utila.io/reference/webhooks) and
+uses for all customers. Key facts:
 
 - **No shared secret / no HMAC.** You hold only the *public* key.
 - **Not Standard Webhooks.** There is no `webhook-id` / `webhook-timestamp` header.
-- **No timestamp header**, so Utila provides no built-in replay protection — dedupe
-  on the event `id` and treat deliveries as idempotent.
+- **No timestamp header**, so Utila provides no built-in replay protection. Make
+  handlers idempotent: Utila's deposit guide keys this on the transaction `resource`
+  plus the state you acted on. Its examples print one `id` on three different event
+  types, so don't rely on `id` alone.
 - Always verify over the **raw request body** (exact bytes), before JSON parsing.
 
 ## Verification (core)
@@ -46,7 +49,7 @@ const crypto = require('crypto');
 
 // signatureB64: the raw x-utila-signature header value.
 // rawBody:      the exact request bytes (Buffer), NOT parsed JSON.
-// publicKeyPem: Utila's PEM RSA-4096 PUBLIC key from the Console.
+// publicKeyPem: Utila's PEM RSA-4096 PUBLIC key from its webhook docs.
 function verifyUtilaSignature(rawBody, signatureB64, publicKeyPem) {
   if (!signatureB64) return false;
   try {
@@ -70,20 +73,21 @@ function verifyUtilaSignature(rawBody, signatureB64, publicKeyPem) {
 
 ## Common Event Types
 
-Utila emits exactly five event types (SCREAMING_SNAKE_CASE), delivered in the
-payload's `type` field:
+Utila documents five event types (SCREAMING_SNAKE_CASE), delivered in the
+payload's `type` field, plus a `TEST` event that the Console's **Test** button sends:
 
 | Event | Triggered When |
 |-------|----------------|
 | `TRANSACTION_CREATED` | A new transaction is created |
-| `TRANSACTION_STATE_UPDATED` | A transaction changes state (e.g. signing, completed, failed) |
+| `TRANSACTION_STATE_UPDATED` | A transaction changes state; `details.transactionStateUpdated.newState` holds it (e.g. `MINED`, `CONFIRMED`, `FAILED`) |
 | `WALLET_CREATED` | A new wallet is created |
 | `WALLET_ADDRESS_CREATED` | A new address is generated for a wallet |
 | `TRANSACTION_AML_SCREENING_RESULT_READY` | An AML screening result becomes available |
 
 Payloads are **thin** — they carry identifiers (`id`, `vault`, `type`,
 `resourceType`, `resource`, optional `details`), not the full resource. Fetch the
-complete object from the Utila API / Stream using the `resource` path.
+complete object from the Utila API (GetTransaction for transactions) using the
+`resource` path.
 
 See [references/overview.md](references/overview.md) for the full payload shape.
 
@@ -91,15 +95,14 @@ See [references/overview.md](references/overview.md) for the full payload shape.
 
 | Variable | Description |
 |----------|-------------|
-| `UTILA_WEBHOOK_PUBLIC_KEY` | Utila's PEM-encoded RSA-4096 **public** key (from the Console). |
+| `UTILA_WEBHOOK_PUBLIC_KEY` | Utila's PEM-encoded RSA-4096 **public** key (printed in Utila's webhook docs). |
 
 The PEM is multi-line. Store it either as a real multi-line value or with escaped
 `\n` newlines — the examples normalize `\n` back to real newlines.
 
-> **SDK note:** Utila documents an npm package `@utila/api`, but it does not
-> currently resolve on the public registry, and there is no Python SDK. The
-> examples therefore verify manually with the platform crypto libraries
-> (Node `crypto`, Python `cryptography`).
+> **SDK note:** Utila doesn't publish a webhook verification SDK. Its docs verify
+> with the platform crypto libraries, and so do these examples (Node `crypto`,
+> Python `cryptography`).
 
 ## Local Development
 

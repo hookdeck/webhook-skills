@@ -9,7 +9,7 @@ const app = express();
 
 // Utila signs deliveries with an RSA-4096 PRIVATE key (SHA-512 + PSS padding)
 // and sends the base64 signature in x-utila-signature. We verify with the
-// matching PEM PUBLIC key from the Console (Vault Settings -> Webhooks).
+// matching PEM PUBLIC key Utila prints in its webhook docs.
 // There is no shared secret and no timestamp header.
 function loadPublicKey() {
   const pem = process.env.UTILA_WEBHOOK_PUBLIC_KEY;
@@ -53,32 +53,33 @@ app.post('/webhooks/utila', express.raw({ type: '*/*' }), (req, res) => {
     return res.status(400).send('Invalid JSON');
   }
 
-  // Utila sends no timestamp, so dedupe on the event id — the same id can
-  // arrive more than once because non-200 deliveries are retried for up to 24h.
-  // TODO: check event.id against a store and skip if already processed.
+  // Non-200 deliveries are retried for up to 24h, so the same event can arrive
+  // more than once. Make handling idempotent on event.resource plus the state
+  // you acted on (Utila's examples reuse one id across event types).
+  // Your code: skip work you've already done for this resource and state.
 
   // Payloads are thin: id, vault, type, resourceType, resource, details.
   // Fetch the full object from the Utila API using event.resource when needed.
   switch (event.type) {
     case 'TRANSACTION_CREATED':
       console.log('Transaction created:', event.resource);
-      // TODO: record the new transaction
+      // Your code: fetch it with GetTransaction and record it
       break;
     case 'TRANSACTION_STATE_UPDATED':
       console.log('Transaction state updated:', event.resource, event.details);
-      // TODO: reconcile signing / completed / failed state
+      // Your code: act on details.transactionStateUpdated.newState (e.g. CONFIRMED)
       break;
     case 'WALLET_CREATED':
       console.log('Wallet created:', event.resource);
-      // TODO: provision downstream accounts for the new wallet
+      // Your code: provision downstream accounts for the new wallet
       break;
     case 'WALLET_ADDRESS_CREATED':
       console.log('Wallet address created:', event.resource);
-      // TODO: register the new deposit address
+      // Your code: register the new deposit address
       break;
     case 'TRANSACTION_AML_SCREENING_RESULT_READY':
       console.log('AML screening result ready:', event.resource, event.details);
-      // TODO: gate settlement on the compliance result
+      // Your code: act on details.transactionAmlScreeningResultReady.action
       break;
     default:
       console.log(`Unhandled event type: ${event.type}`);
