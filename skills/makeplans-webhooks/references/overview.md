@@ -27,9 +27,13 @@ From the [webhooks guide](https://developer.makeplans.com/guide/webhooks/):
 
 Use `*` for all events or `booking.*` for one group.
 
+Removing a booking sends `booking.deleted`; a cancellation sends `booking.cancelled` (changelog, 2019-11-26). Subscribe to both if you track bookings that go away.
+
+The [examples page](https://developer.makeplans.com/examples/webhooks/) prints one full request, for `booking.confirmed`, with `Content-Type: application/json; charset=utf-8` and `User-Agent: MakePlans API`. Its `performed_by` is `{"user": {"id": ..., "name": ...}}`, and its `X-MakePlans-Signature` is the placeholder `sha256=foobar`, so it isn't a test vector.
+
 ## Delivery
 
-- MakePlans retries after **any 4xx or 5xx** response, "as they may be caused by temporary issues on the receiving end". The maximum is **20 retries**.
+- MakePlans retries after **any 4xx or 5xx** response, "as they may be caused by temporary issues on the receiving end". The maximum is **20 retries**. The [changelog](https://developer.makeplans.com/changelog/)'s 2021-05-31 entry says retries were cut from 20 to 5, so the docs disagree. No retry interval is published.
 - The timeout is **10 seconds**.
 - A **`410 Gone`** response isn't retried. It deactivates the webhook.
 - Dedupe on `idempotency_id`.

@@ -23,7 +23,7 @@ Top-level fields:
 | `occurredAt` | string | ISO 8601, when the event was finalized |
 | `callData` | object | Everything about the call |
 
-`callData` fields: `callId` (permanent; the idempotency key), `workspaceId`, `status` (e.g. `completed`), `userData` (`userId`, `email`, `name`), `prospectData` (`prospectId`, `name`, `phoneNumber`, `email`, `linkedInUrl`), `accountData` (`accountId`, `name`), `callDirection` (`inbound` or `outbound`), `disposition` (`id`, `name`), `startedAt`, `durationSeconds`, `recordingUrl`, `notes`, `transcriptUrl`, and `sequenceData` (`sequenceName`, `sequenceStep`, or `null` when the call wasn't made from a sequence). `email`, `linkedInUrl`, `recordingUrl`, `notes` and `transcriptUrl` can be `null`.
+`callData` fields: `callId` (permanent; the idempotency key), `workspaceId`, `status` (e.g. `completed`), `userData` (`userId`, `email`, `name`), `prospectData` (`prospectId`, `name`, `phoneNumber`, `email`, `linkedInUrl`), `accountData` (`accountId`, `name`), `callDirection` (`inbound` or `outbound`), `disposition` (`id`, `name`), `startedAt`, `durationSeconds`, `recordingUrl`, `notes`, `transcriptUrl`, and `sequenceData` (`sequenceName`, `sequenceStep`). For a call not placed from a Nooks sequence, Nooks's help article types `sequenceData` as `null`, while its API reference says the object is always present with both fields `null`, so handle both. `email`, `linkedInUrl`, `recordingUrl`, `notes` and `transcriptUrl` can be `null`, and the API reference marks the `userData`, `prospectData`, `accountData` and `disposition` fields nullable too.
 
 ```json
 {

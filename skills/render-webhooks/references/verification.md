@@ -20,7 +20,7 @@ webhook-signature: v1,XcslFHBlNT6cZYDOJVYUJGZMCNZgTArfO34vTJmjrj4=
 
 - **Algorithm:** HMAC-SHA256, base64-encoded
 - **Signed content:** `{webhook-id}.{webhook-timestamp}.{raw body}`
-- **Key:** your webhook's signing secret from its **Settings** page. Per Standard Webhooks, the key bytes are the base64-decoded secret, after an optional `whsec_` prefix is removed
+- **Key:** your webhook's signing secret from its **Settings** page. Render's docs say to remove the `whsec_` prefix and base64-decode the rest; those bytes are the HMAC key
 - **Timestamp tolerance:** the libraries reject timestamps more than 5 minutes from now, which Render's docs also suggest
 
 ## Why Does Signature Verification Matter?
@@ -109,7 +109,7 @@ def verify_render_manually(raw_body: bytes, msg_id: str, timestamp: str, signatu
 
 ## Common Gotchas
 
-- **The secret isn't part of the signed string.** Render's docs show the format as `WEBHOOK_ID.WEBHOOK_TIMESTAMP.REQUEST_BODY.SIGNING_SECRET`, which reads as if the secret were appended. It isn't: the secret is the HMAC **key** and the message is `{id}.{timestamp}.{body}`. The libraries do this correctly.
+- **The secret isn't part of the signed string.** Render's docs give the message as `WEBHOOK_ID.WEBHOOK_TIMESTAMP.REQUEST_BODY`. Older versions of the page printed `...REQUEST_BODY.SIGNING_SECRET`, which read as if the secret were appended. It never was: the secret is the HMAC **key**. The libraries do this correctly.
 - **Base64-decode the key.** Using the secret string's UTF-8 bytes as the HMAC key produces signatures that never match. Strip any `whsec_` prefix and base64-decode, or let the library do it.
 - **Raw body only.** Verify the exact bytes. `express.json()`, `request.json()`, or a Pydantic model re-serialise the JSON (key order, whitespace, `\u` escapes), and the HMAC no longer matches.
 - **`timestamp` ≠ `webhook-timestamp`.** The body's ISO `timestamp` is when the service event happened. Only the header's Unix-seconds value goes into the signature and the tolerance check.

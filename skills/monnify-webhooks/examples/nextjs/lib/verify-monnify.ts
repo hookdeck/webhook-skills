@@ -34,7 +34,7 @@ export interface MonnifyEvent {
   };
 }
 
-/** Confirm paymentStatus and amountPaid before fulfilling; dedupe on transactionReference. */
+/** Confirm paymentStatus and amountPaid before fulfilling; dedupe on eventType plus the event's reference. */
 export function handleMonnifyEvent(event: MonnifyEvent) {
   const data = event.eventData ?? {};
   console.log(`Monnify ${event.eventType} for ${data.transactionReference}`);

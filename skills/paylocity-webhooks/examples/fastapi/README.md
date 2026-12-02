@@ -36,7 +36,7 @@ Server runs on http://localhost:8000. Webhook endpoint: `POST /webhooks/paylocit
 pytest test_webhook.py -v
 ```
 
-The tests sign requests the way Paylocity does. They check a two-key vector with either secret, a rotation header with either secret configured, a signature keyed with the secret as UTF-8 text instead of its decoded bytes, another secret, a tampered body, a missing header, a changed timestamp, a pair without `keyId`, the opt-in timestamp tolerance, a secret with a trailing newline, invalid JSON, and the `500` paths for a missing or malformed secret.
+The tests sign requests the way Paylocity does. They check a two-key vector with either secret, a rotation header with either secret configured, a signature keyed with the secret as UTF-8 text instead of its decoded bytes, another secret, a tampered body, a missing header, a changed timestamp, a pair without `keyId`, the opt-in timestamp tolerance, a secret with a trailing newline, invalid JSON, and the `503` paths for a missing or malformed secret (Paylocity never retries a `500`).
 
 ## Receive real webhooks locally
 

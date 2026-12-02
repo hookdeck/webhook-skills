@@ -74,7 +74,7 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('verifyFlutterwaveWebhook', () => {
-  it('matches the documented test vector', () => {
+  it('matches a fixed computed vector', () => {
     const body =
       '{"webhook_id":"wbk_test0001","timestamp":1739877172874,"type":"charge.completed","data":{"id":"chg_test0001","status":"succeeded"}}';
     const headers = { 'flutterwave-signature': 'XyZb/PVeYo0px7D4KQpa/nS7KkPGH1fK7X84YdQO2Ms=' };

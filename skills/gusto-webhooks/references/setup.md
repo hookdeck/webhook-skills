@@ -55,6 +55,6 @@ Use the printed URL as the subscription URL.
 
 ## Using Hookdeck
 
-1. Create a source with the **Gusto** source type, with verification off, and use its URL as the subscription URL.
+1. Create a source with the **Gusto** source type, without a secret, and use its URL as the subscription URL.
 2. The first request carries the `verification_token`. Copy it from the request in Hookdeck and call `PUT .../verify`.
-3. Paste the token as the source's secret and turn verification on. Hookdeck then verifies `X-Gusto-Signature`, and applies no timestamp window.
+3. Add the token as the source's secret. Hookdeck then verifies `X-Gusto-Signature` on every event.

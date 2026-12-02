@@ -43,6 +43,7 @@ function verifyActOnWebhook(rawBody: string, headers: SvixHeaders, secret: strin
 function classifyPayload(p: unknown): string[] {
   if (!p || typeof p !== 'object' || Array.isArray(p)) return [];
   const o = p as ActOnPayload;
+  if ('stepId' in o && 'stepName' in o) return ['automated-program-step.executed'];
   if ('formId' in o && 'formName' in o) return ['form.submitted'];
   if ('startedTime' in o) return ['automated-program.started'];
   if ('stoppedTime' in o) return ['automated-program.stopped'];
@@ -101,6 +102,9 @@ function handleEvent(payload: ActOnPayload): void {
       break;
     case 'automated-program.started':
       console.log(`Automated Program started: ${payload.name}`);
+      break;
+    case 'automated-program-step.executed':
+      console.log(`Program step "${payload.stepName}" sent contact ${payload.recId} from ${payload.name}`);
       break;
     case 'automated-program.stopped':
       console.log(`Automated Program stopped: ${payload.name}`);

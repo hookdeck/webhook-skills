@@ -17,45 +17,15 @@ Use them for slash-command-style helpers ("@Helper status", "@Helper ticket 123"
 
 ## The Request
 
-Teams sends a Bot Framework `message` activity ("a standard Azure bot service messaging schema"). Microsoft's page shows no full sample, so treat this as **illustrative**:
-
-```json
-{
-  "type": "message",
-  "id": "1731924900123",
-  "timestamp": "2026-11-18T10:15:00.123Z",
-  "localTimestamp": "2026-11-18T11:15:00.123+01:00",
-  "serviceUrl": "https://smba.trafficmanager.net/emea/",
-  "channelId": "msteams",
-  "from": { "id": "29:1Xh...", "name": "Megan Bowen", "aadObjectId": "6d4b..." },
-  "conversation": {
-    "isGroup": true,
-    "conversationType": "channel",
-    "id": "19:...@thread.tacv2;messageid=1731924900123",
-    "tenantId": "72f9..."
-  },
-  "textFormat": "plain",
-  "text": "<at>Helper</at> status",
-  "attachments": [{ "contentType": "text/html", "content": "<div><at>Helper</at> status</div>" }],
-  "entities": [{ "type": "clientInfo", "locale": "en-US" }],
-  "channelData": {
-    "teamsTeamId": "19:...@thread.tacv2",
-    "teamsChannelId": "19:...@thread.tacv2",
-    "tenant": { "id": "72f9..." }
-  }
-}
-```
-
-Fields handlers typically use:
+Teams sends a Bot Framework `message` activity ("a standard Azure bot service messaging schema"). Microsoft's outgoing webhook page prints no inbound example, so log one real request before relying on any field. The Activity object in the [Bot Connector API reference](https://learn.microsoft.com/en-us/azure/bot-service/rest-api/bot-framework-rest-connector-api-reference) defines the fields, including:
 
 | Field | Use |
 |-------|-----|
-| `text` | The message, with the mention as `<at>Name</at>`. Strip it (and any HTML) to get the command. |
-| `from.name`, `from.aadObjectId` | Who sent it |
-| `conversation.id`, `channelData.teamsChannelId` | Where it was sent |
-| `id` | The message ID: log it, or dedupe on it |
-
-Log one real request (headers and body) before relying on any other field.
+| `type` | `message` for an @mention |
+| `text` | The message the user posted. Microsoft's Node sample looks for commands in it with `includes()` |
+| `from.name` | Who posted it (Microsoft's samples read it) |
+| `id`, `timestamp` | The activity's ID and when it was sent |
+| `conversation`, `channelData` | Where it was posted |
 
 ## The Response
 

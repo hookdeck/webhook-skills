@@ -15,7 +15,7 @@ metadata:
 
 # Klarna Webhooks
 
-[Klarna](https://www.klarna.com)'s Notifications API sends signed webhooks for payment requests, payment transactions, disputes, partner accounts, settlements and Klarna Partner Portal events. It's used by Klarna Network Distribution partners, acquirers and Klarna Direct integrations. You create signing keys and webhooks through the API. (The older Klarna Payments and Checkout push and callback URLs are unsigned and aren't covered here.)
+[Klarna](https://www.klarna.com)'s Notifications API sends signed webhooks for payment requests, payment transactions, disputes, partner accounts, settlements and Klarna Partner Portal events. It's used by Klarna Network partners: Acquiring Partners, Direct Partners and partners integrated through an acquirer. You create signing keys and webhooks through the API. (The older Klarna Payments and Checkout push and callback URLs are unsigned and aren't covered here.)
 
 ## When to Use This Skill
 
@@ -56,7 +56,7 @@ function verifyKlarnaSignature(rawBody, signature, signingKey) {   // rawBody: e
 
 Python uses `hmac.new(signing_key.encode(), raw_body, hashlib.sha256)`, `bytes.fromhex` and `hmac.compare_digest`.
 
-**Hookdeck:** the Klarna source type (`KLARNA`) verifies `Klarna-Signature`. Paste the `signing_key` as-is. One key per source: during a rotation, deliveries signed with the other key fail until you update it. Verification is optional on the source, and Hookdeck applies no timestamp window.
+**Hookdeck:** the Klarna source type (`KLARNA`) verifies `Klarna-Signature`. Paste the `signing_key` as-is, and update the source's secret as soon as you switch the webhook to a new key.
 
 ## Payload
 

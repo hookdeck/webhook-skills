@@ -15,11 +15,11 @@ For `SUCCESSFUL_TRANSACTION`, `eventData` includes `product` (`reference`, `type
 
 ## Event Types
 
-Monnify's docs group webhook events by product: collections (`SUCCESSFUL_TRANSACTION`), disbursements, refunds and settlements. Check the docs for the exact names before you switch on them.
+Monnify's event types page lists `SUCCESSFUL_TRANSACTION`, `REJECTED_PAYMENT`, `SUCCESSFUL_DISBURSEMENT`, `FAILED_DISBURSEMENT`, `REVERSED_DISBURSEMENT`, `SUCCESSFUL_REFUND`, `FAILED_REFUND`, `SETTLEMENT` and `MANDATE_UPDATE`. Monnify's .NET library adds `ACCOUNT_ACTIVITY` and `LOW_BALANCE_ALERT` for wallets.
 
 ## Delivery
 
 - Respond quickly with a 2xx, then process.
-- Make handlers idempotent: dedupe on `transactionReference` (or the event's own reference for non-transaction events).
+- Make handlers idempotent: dedupe on `eventType` plus the event's own reference (`transactionReference` for payments and disbursements, `refundReference` for refunds, `settlementReference` for settlements, `mandateCode` with `mandateStatus` for mandates). Refund events repeat the original payment's `transactionReference`.
 - For payments, query the transaction from the Monnify API before fulfilling a high-value order. A signed webhook proves it came from Monnify, but the API is the source of truth for status.
 - An IP allowlist can add defence in depth, but treat the signature as the primary control.

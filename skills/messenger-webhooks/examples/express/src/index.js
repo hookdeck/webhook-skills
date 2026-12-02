@@ -66,7 +66,7 @@ function handleMessagingEvent(event, channel) {
         const kind = msg.text ? 'text' : (msg.attachments || []).map((a) => a.type).join(',');
         console.log(`Message ${msg.mid} from ${psid} (${kind})`);
       }
-      // TODO: Reply via the Send API. Respond 200 first: Meta expects it within 5s.
+      // Your code: Reply via the Send API. Respond 200 first: Meta expects it within 5s.
       break;
     }
     case 'message_echoes':
@@ -87,7 +87,7 @@ function handleMessagingEvent(event, channel) {
       break;
     case 'messaging_optins':
       console.log(`Opt-in ${event.optin.type || 'plugin'} from ${psid}`);
-      // TODO: Store optin.notification_messages_token for Marketing Messages.
+      // Your code: Store optin.notification_messages_token for Marketing Messages.
       break;
     case 'messaging_referrals':
       console.log(`Referral ref=${event.referral.ref} source=${event.referral.source} from ${psid}`);

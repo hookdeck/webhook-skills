@@ -16,10 +16,11 @@ function safeEqual(a: string, b: string): boolean {
 
 /**
  * WebinarJam does not sign requests. The only authentication is the header you add on the
- * Custom Webhook integration: the Bearer token option sends `Authorization: Bearer <token>`,
- * the Custom header option sends the name and value you chose. The header name comes from
- * WEBINARJAM_WEBHOOK_HEADER (default Authorization) and the WHOLE value (including any
- * "Bearer " prefix) is compared with WEBINARJAM_WEBHOOK_SECRET. Don't strip or parse the prefix.
+ * Custom Webhook integration: the Bearer token option sends the token in the Authorization
+ * header (WebinarJam doesn't print the exact value, so log one request and store exactly what
+ * arrives), and the Custom header option sends the name and value you chose. The header name
+ * comes from WEBINARJAM_WEBHOOK_HEADER (default Authorization) and the WHOLE value is compared
+ * with WEBINARJAM_WEBHOOK_SECRET. Don't strip or parse a prefix.
  */
 export function verifyWebinarJamRequest(
   headers: Headers,

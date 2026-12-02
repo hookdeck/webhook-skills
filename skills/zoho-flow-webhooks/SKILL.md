@@ -14,7 +14,7 @@ metadata:
 
 # Zoho Flow Webhooks
 
-[Zoho Flow](https://www.zoho.com/flow/) is Zoho's integration platform. Its **Send Webhook** action (Builder > Logic > Webhooks) calls any URL from a flow, with the method, headers, body and content type you choose. Requests are **not signed**. To authenticate them, have the action send a secret **header**, either through an **API Key auth profile** placed in a header or as a header field on the action, and check it on receipt.
+[Zoho Flow](https://www.zoho.com/flow/) is Zoho's integration platform. Its **Send Webhook** action (Built-ins > Outbound Utility > Webhooks in the builder; Logic > Webhooks in Zoho's older article) calls any URL from a flow, with the method, headers, body and content type you choose. Requests are **not signed**. To authenticate them, have the action send a secret **header**, either through an **API Key auth profile** placed in a header or as a header field on the action, and check it on receipt.
 
 This skill covers requests **from** Zoho Flow to your app. Flow's incoming webhook trigger (other apps calling Flow) is a different feature.
 
@@ -56,7 +56,7 @@ function verifyZohoFlowRequest(headers,
 
 > **For complete handlers with tests**, see [examples/express/](examples/express/), [examples/nextjs/](examples/nextjs/), [examples/fastapi/](examples/fastapi/).
 
-**Hookdeck:** the Zoho Flow source type (`ZOHO_FLOW`) checks the same header: enter its name and value on the source. Verification is optional on the source, and there's no timestamp to check. The source pre-selects POST; allow the method your action uses if it's another one.
+**Hookdeck:** the Zoho Flow source type (`ZOHO_FLOW`) checks the same header: enter its name and value on the source. If the action uses a method other than POST, make sure the source allows it.
 
 ## Payload
 

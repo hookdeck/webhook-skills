@@ -83,7 +83,7 @@ function handleEvent(payload) {
     default:
       console.log(`Samsara ${eventType} event ${eventId} at ${occurredAt}`);
   }
-  // Samsara retries non-2xx responses: use eventId to skip duplicates.
+  // Samsara retries non-2xx responses: skip duplicates on eventType + eventId, and keep writes idempotent.
   return { received: true, eventType: eventType ?? null, occurredAt };
 }
 

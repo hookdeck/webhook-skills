@@ -10,15 +10,10 @@ Brex webhooks notify your systems in real time when events happen in a Brex acco
 
 ## Payload Shape
 
-Each event is a flat JSON object with `event_type` and the IDs of what changed. Fetch details (amounts, statuses, names) from the matching API with an access token for `company_id`.
+Each event is a flat JSON object with `event_type` and the IDs of what changed. Fetch details (amounts, statuses, names) from the matching API with an access token for `company_id`. `EXPENSE_PAYMENT_UPDATED` is the exception: it carries amounts and the merchant. This is the `TRANSFER_PROCESSED` body from Brex's verified signature sample (the current schema also lists `payment_type` and `return_for_id`):
 
 ```json
-{
-  "event_type": "TRANSFER_PROCESSED",
-  "transfer_id": "dptx_ckyypz30n000101kgzgnrtqlf",
-  "payment_type": "ACH",
-  "company_id": "cuacc_ckqckhadg000601r95ox48c2s"
-}
+{"event_type": "TRANSFER_PROCESSED", "transfer_id": "dptx_ckyypz30n000101kgzgnrtqlf", "company_id": "cuacc_ckqckhadg000601r95ox48c2s"}
 ```
 
 ## Event Catalog

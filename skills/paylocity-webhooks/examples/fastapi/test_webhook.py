@@ -142,12 +142,12 @@ def test_invalid_json_after_valid_signature():
 
 def test_fails_closed_without_secret(monkeypatch):
     monkeypatch.delenv("PAYLOCITY_HMAC_SECRET")
-    assert post(BODY, sign(BODY)).status_code == 500
+    assert post(BODY, sign(BODY)).status_code == 503
 
 
-def test_secret_that_is_not_base64_returns_500(monkeypatch):
+def test_secret_that_is_not_base64_returns_503(monkeypatch):
     monkeypatch.setenv("PAYLOCITY_HMAC_SECRET", BAD_SECRET)
-    assert post(BODY, sign(BODY)).status_code == 500
+    assert post(BODY, sign(BODY)).status_code == 503
 
 
 def test_rotation_header_with_either_secret(monkeypatch):

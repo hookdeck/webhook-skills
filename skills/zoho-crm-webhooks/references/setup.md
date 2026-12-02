@@ -33,7 +33,7 @@ ZOHO_CRM_WEBHOOK_SECRET=your-random-secret
 
 Any header name works as long as both sides agree. Avoid `Authorization` if your platform or a proxy might rewrite it.
 
-**Hookdeck:** on a Zoho CRM source (`ZOHO_CRM`), enter the same header name and value. Verification is optional on the source; leave it off only if something else checks the header.
+**Hookdeck:** on a Zoho CRM source (`ZOHO_CRM`), enter the same header name and value as the **API Key Header** and **API Key**.
 
 ## 3. Build the Body
 

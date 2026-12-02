@@ -50,7 +50,7 @@ def verify_clockify_signature(signature: Optional[str], tokens: List[str]) -> bo
 
 
 def handle_event(event_type: Optional[str], entity: Dict[str, Any]) -> Dict[str, Any]:
-    """The body is the changed object itself (time entry, project, task, ...).
+    """Clockify's docs show no request body, so check a real payload first.
     One event per webhook; clockify-webhook-event-type names it when present."""
     logger.info("Clockify %s for %s", event_type or "event", entity.get("id"))
     return {"received": True, "event_type": event_type, "id": entity.get("id")}

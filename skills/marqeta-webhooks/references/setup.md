@@ -51,4 +51,4 @@ To move a webhook from `HMAC_SHA_1` to `HMAC_SHA_256`, set `MARQETA_SIGNATURE_AL
 
 ## Using Hookdeck
 
-Create a source with the **Marqeta** source type and enter the webhook's Basic auth username and password. Hookdeck checks them on every request. It doesn't check `X-Marqeta-Signature`, so verify it in your handler if you use a secret. Verification is optional on the source, and Hookdeck applies no timestamp window.
+Create a source with the **Marqeta** source type and enter the webhook's Basic auth username and password. Hookdeck checks them on every request. It doesn't check `X-Marqeta-Signature`, so verify it in your handler if you use a secret.

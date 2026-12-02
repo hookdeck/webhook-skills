@@ -23,8 +23,8 @@ Employment Hero documents no test button. Make a change the webhook subscribes t
 npx hookdeck-cli listen 3000 employment-hero --path /webhooks/employment-hero
 ```
 
-Use the printed URL as the webhook URL. The CLI shows each request's headers and body, which is the easiest way to see the payload format.
+Use the printed URL as the webhook URL. The CLI shows each request's headers and body.
 
 ## Using Hookdeck
 
-Create a source with the **Employment Hero** source type and paste the secret key exactly as the Developer Portal shows it. Hookdeck decodes the base64 and verifies `X-EmploymentHero-Signature` against `<X-EmploymentHero-Timestamp>.<body>`. Verification is optional on the source, and Hookdeck applies no timestamp window. POST is pre-selected as the allowed method because Employment Hero doesn't document one.
+Create a source with the **Employment Hero** source type and paste the secret key exactly as the Developer Portal shows it. Hookdeck decodes the base64 and verifies the signature.

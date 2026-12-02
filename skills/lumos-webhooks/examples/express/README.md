@@ -1,24 +1,26 @@
 # Lumos Webhooks - Express Example
 
-Minimal example of receiving Lumos provisioning and deprovisioning webhooks and
-authenticating them with a custom header you add in Lumos.
+Minimal example of receiving Lumos webhooks: SIEM webhooks (one activity-log entry per request,
+type in `event.event_type`) and Provisioning or Deprovisioning webhooks (an access change, no
+event name).
 
-Lumos also signs each request (HMAC-SHA256 in `X-Lumos-Webhook-Signature`), but the header
-format is in a login-gated help article, so **this example does not verify that signature**. It
-checks the custom header instead. A static shared credential authenticates the sender, not the
-body, and gives no replay protection, so use HTTPS and rotate the credential if it leaks.
+Each request is checked against Lumos's signature in `X-Lumos-Webhook-Signature`
+(`ts=<unix ms>,sig:v1=<hex>`, the hex HMAC-SHA256 of `{ts}:{body as compact JSON}`), using
+`LUMOS_WEBHOOK_SIGNING_SECRET`. If you also add a custom header to the webhook in Lumos, set
+`LUMOS_WEBHOOK_HEADER` (default `Authorization`) and `LUMOS_WEBHOOK_SECRET` (the whole value,
+including any `Bearer ` prefix) and it's checked too. Every configured check must pass, and a
+request is rejected when neither is configured. The route reads the body with `express.raw({ type: '*/*' })`, so any
+content type works.
 
-The header name comes from `LUMOS_WEBHOOK_HEADER` (default `Authorization`) and the expected
-value from `LUMOS_WEBHOOK_SECRET`. The whole value is compared in constant time, including any
-`Bearer ` prefix you typed in Lumos. The route reads the body with `express.raw({ type: '*/*' })`,
-so any content type works.
-
-> Use notification webhooks such as provisioning and deprovisioning. Pre-approval and request validation webhooks expect a decision back and aren't supported.
+On success the route returns `204`: Lumos counts a Provisioning or Deprovisioning webhook as
+successful only on a `204` or a JSON `response` value, and a SIEM webhook on any 2xx.
+Pre-Approval and Request Validation webhooks need a decision in the response, which this example
+doesn't return.
 
 ## Prerequisites
 
 - Node.js 18+
-- A Lumos webhook with a custom header (see [../../references/setup.md](../../references/setup.md))
+- A Lumos webhook and its signing secret (see [../../references/setup.md](../../references/setup.md))
 
 ## Setup
 
@@ -32,7 +34,7 @@ so any content type works.
    cp .env.example .env
    ```
 
-3. Set `LUMOS_WEBHOOK_HEADER` and `LUMOS_WEBHOOK_SECRET` to match the custom header on the Lumos webhook.
+3. Set `LUMOS_WEBHOOK_SIGNING_SECRET`, and the custom header variables if you use one.
 
 ## Run
 
@@ -48,35 +50,27 @@ Server runs on http://localhost:3000 and accepts requests at `POST /webhooks/lum
 npm test
 ```
 
-The tests send an illustrative payload with correct, wrong, missing and differently-named
-headers. No Lumos account is needed.
-
-To try it by hand:
-
-```bash
-curl -X POST http://localhost:3000/webhooks/lumos \
-  -H "Content-Type: application/json" \
-  -H "Authorization: $LUMOS_WEBHOOK_SECRET" \
-  -d '{"user":{"email":"ada@example.com"},"permissions":["Agent License"]}'
-```
+The tests check Lumos's documented signature example, re-serialised bodies, several `sig:v1`
+values, malformed headers, the custom header and both body shapes. No Lumos account is needed.
 
 ## Receive Webhooks Locally
 
-Lumos can't reach `localhost` (and requires HTTPS). Tunnel to your machine with the Hookdeck CLI
-(no account, no install):
+Lumos requires a public HTTPS URL. Tunnel to your machine with the Hookdeck CLI (no account, no
+install):
 
 ```bash
 npx hookdeck-cli listen 3000 lumos --path /webhooks/lumos
 ```
 
-Put the printed URL in the Lumos webhook.
+Put the printed URL in the Lumos webhook, save it, reopen it and click **Test Webhook**. Lumos
+signs test requests only after the webhook is saved.
 
 ## How It Works
 
-- `src/index.js`: `verifyLumosRequest()` plus the `POST /webhooks/lumos` route
+- `src/index.js`: `verifyLumosSignature()`, `verifyLumosRequest()` and the `POST /webhooks/lumos` route
 
-1. The configured header is checked before the body is parsed. Failure returns `401`.
+1. The signature and any custom header are checked before the body is parsed. Failure returns `401`.
 2. The body must be a JSON object (`400` otherwise).
-3. The handler logs the user and permissions. The payload field names are illustrative; Lumos
-   doesn't publish them.
-4. It returns `200 {"received": true}`.
+3. A SIEM body is routed on `event.event_type`; a Provisioning or Deprovisioning body logs
+   `target_user.email`, `application.app_id` and the permission count.
+4. It returns `204`.

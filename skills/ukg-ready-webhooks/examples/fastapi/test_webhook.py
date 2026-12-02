@@ -13,10 +13,41 @@ from main import app, safe_equal, verify_ukg_ready_request
 
 client = TestClient(app)
 
-# ILLUSTRATIVE payload: UKG Ready shows the real shape only in the app, per subscription
-# (the fields you tick). These field names are made up for the test.
-ACCOUNT_CREATED = {"accountId": 1001, "firstName": "Ada", "lastName": "Lovelace", "email": "ada@example.com"}
-ACCOUNT_UPDATED = {"accountId": 1001, "email": "ada.lovelace@example.com", "phone": "555-0100"}
+# Bodies from UKG's Webhooks Events Catalog example (ACCOUNT_CREATED) and the Employee
+# Schedule Update page's example (WeekScheduleWithCcTable omitted; email and company name
+# replaced with placeholders).
+ACCOUNT_CREATED = {
+    "EventId": "abc123",
+    "EventTime": "2025-08-10T14:45:00Z",
+    "EventType": "ACCOUNT_CREATED",
+    "Payload": {
+        "AccountFirstName": "John",
+        "AccountLastName": "Doe",
+        "AccountPrimaryEmail": "john.doe@example.com",
+        "EmployeeId": "EMP001",
+    },
+    "CompanyName": "Your Company Name",
+}
+SCHEDULE_UPDATE = {
+    "EventId": "12345",
+    "EventTime": "2026-03-29T18:27:00Z",
+    "EventType": "EMPLOYEE_SCHEDULE_UPDATE",
+    "Payload": {
+        "WeekScheduleTable": {
+            "items": [
+                {
+                    "scheduleDate": "04/02/2026",
+                    "shifts": [{"fromTimeMin": "06:27a", "fromTimeMax": "", "toTimeMin": "06:34p",
+                                "toTimeMax": "", "totalTime": "12.11"}],
+                }
+            ]
+        },
+        "PrimaryEmail": "user1@example.com",
+        "EmployeeId": "EE01",
+        "EmployeeIdentifier": "4370412164",
+        "CompanyName": "Your Company Name",
+    },
+}
 
 
 def post(body=None, headers=None, content_type="application/json"):
@@ -34,8 +65,8 @@ class TestUkgReadyWebhook:
         assert res.status_code == 200
         assert res.json() == {"received": True}
 
-    def test_accepts_account_updated_payload(self):
-        assert post(json.dumps(ACCOUNT_UPDATED), {"Authorization": AUTH}).status_code == 200
+    def test_accepts_schedule_update_payload(self):
+        assert post(json.dumps(SCHEDULE_UPDATE), {"Authorization": AUTH}).status_code == 200
 
     def test_rejects_missing_header(self):
         assert post().status_code == 401

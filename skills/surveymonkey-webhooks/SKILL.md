@@ -61,7 +61,7 @@ function verifySurveyMonkeySignature(rawBody, signature, clientId, clientSecret)
 
 Python uses `hmac.new(f"{client_id}&{client_secret}".encode(), raw_body, hashlib.sha1)`, `base64.b64decode` and `hmac.compare_digest`. See [references/verification.md](references/verification.md).
 
-**Hookdeck:** the SurveyMonkey source type (`SURVEYMONKEY`) verifies `Sm-Signature`. Paste `<client ID>&<client secret>` as one value. Verification is optional on the source, and Hookdeck applies no timestamp window. Hookdeck answers SurveyMonkey's `HEAD` check with `200`. If creating the webhook still fails the check, create it with `?bypass_ping=true`.
+**Hookdeck:** the SurveyMonkey source type (`SURVEYMONKEY`) verifies `Sm-Signature`. Paste `<client ID>&<client secret>` as one value. A SurveyMonkey source answers SurveyMonkey's `HEAD` check with `200`, so you can create the webhook with the source URL directly.
 
 ## Payload
 

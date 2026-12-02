@@ -50,4 +50,4 @@ Use the printed URL as the subscription `url`.
 
 ## Using Hookdeck
 
-Create a source with the **Paylocity** source type and paste the HMAC secret exactly as returned. Hookdeck decodes the base64, verifies each `signature=` pair against `<x-pcty-timestamp>.<body>`, and accepts the request if any pair matches, so it keeps verifying during rotation with either secret. Paste the new secret into the source before the old key expires. Verification is optional on the source, and Hookdeck applies no timestamp window.
+Create a source with the **Paylocity** source type and paste the HMAC secret exactly as returned (base64, don't decode it). Paste the new secret into the source as soon as you rotate keys, before the old key expires.

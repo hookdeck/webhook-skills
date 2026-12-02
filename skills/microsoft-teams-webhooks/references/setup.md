@@ -23,18 +23,18 @@
 After you select Create, Teams shows an **HMAC security token**. It doesn't expire and is unique to this webhook. Copy it into your app's environment:
 
 ```bash
-MICROSOFT_TEAMS_SECURITY_TOKEN=zN0uIOo7AK9myNAQMhZ8PZNO2UZb9PXmx0V7r26UcOc=   # example format only
+MICROSOFT_TEAMS_SECURITY_TOKEN=<the base64 security token from the Teams dialog>
 ```
 
 The token is base64. Your handler decodes it to bytes and uses those bytes as the HMAC key (see [verification.md](verification.md)).
 
-**Hookdeck:** on a Microsoft Teams source (`MICROSOFT_TEAMS`), paste the token as Teams shows it. Verification is optional on the source. Then set a **custom response** on the source with content type JSON and a body such as:
+**Hookdeck:** on a Microsoft Teams source (`MICROSOFT_TEAMS`), paste the token as Teams shows it. Then set a **custom response** on the source with content type JSON and a body such as:
 
 ```json
 { "type": "message", "text": "Received" }
 ```
 
-Hookdeck answers Teams before your destination runs, so without a custom response the channel gets Hookdeck's default response, which isn't a Teams message, and your destination's reply is never shown.
+Hookdeck answers Teams before your destination runs, so without a custom response Teams gets Hookdeck's default response, which isn't a Teams message, and your destination's reply is never shown. With one, every @mention gets the same fixed reply.
 
 ## 3. Test
 

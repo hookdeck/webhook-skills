@@ -34,7 +34,7 @@ function verifyFedExSignature(rawBody, signature, secret) {
 
 /**
  * The body is tracking data for one shipment event, in the schema you can
- * download from the FedEx Developer Portal (detailed or event-specific
+ * download from the FedEx Developer Portal (the detailed
  * tracking response). Map the fields you need from that schema.
  */
 function handleEvent(event) {

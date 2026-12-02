@@ -7,10 +7,10 @@ Dolby OptiView Real-time Streaming (formerly Millicast) is a WebRTC live-streami
 | Hook type | `type` value | Notifies when |
 |---|---|---|
 | [Feed hooks](https://optiview.dolby.com/docs/millicast/webhooks/feeds/) | `feeds` | A stream starts (`started`) or stops (`ended`) publishing |
-| [Media hooks](https://optiview.dolby.com/docs/millicast/webhooks/media/) | `media` / `recordings` | Server-side recordings start, complete or are deleted |
+| [Media hooks](https://optiview.dolby.com/docs/millicast/webhooks/media/) | `media` | A recording or clip is `processing`, `completed`, `errored` or `deleted` (the main schema comment also lists a `recordings` type) |
 | [Thumbnail hooks](https://optiview.dolby.com/docs/millicast/webhooks/thumbnail/) | (none: JPEG body) | A thumbnail is captured during a live stream |
-| [Transcoder hooks](https://optiview.dolby.com/docs/millicast/webhooks/transcoder/) | `transcoder` | A transcoder changes status, such as starting or stopping |
-| [ViewerConnection hooks](https://optiview.dolby.com/docs/millicast/webhooks/viewerconnection/) | `viewerConnection` | A viewer connects to an inactive stream, or no viewers remain |
+| [Transcoder hooks](https://optiview.dolby.com/docs/millicast/webhooks/transcoder/) | `transcoder` | A transcoder becomes `ACTIVE`, is `STOPPED` or is `DELETED` |
+| [ViewerConnection hooks](https://optiview.dolby.com/docs/millicast/webhooks/viewerconnection/) | `viewerConnection` | `ViewerAttempt` (a viewer tries an offline stream; at most every 10 seconds), `FirstViewerConnection`, `NoActiveViewers` (60 seconds after the last viewer leaves) |
 
 ## JSON Envelope
 

@@ -55,7 +55,7 @@ function verifyZohoCrmRequest(headers,
 
 > **For complete handlers with tests**, see [examples/express/](examples/express/), [examples/nextjs/](examples/nextjs/), [examples/fastapi/](examples/fastapi/).
 
-**Hookdeck:** the Zoho CRM source type (`ZOHO_CRM`) checks the same header: enter its name and value on the source. Verification is optional on the source, and there's no timestamp to check. The source pre-selects POST; allow PUT too if your webhook uses it.
+**Hookdeck:** the Zoho CRM source type (`ZOHO_CRM`) checks the same header: enter its name and value on the source as the **API Key Header** and **API Key**. If your webhook uses PUT, allow that method on the source too.
 
 ## Payload
 

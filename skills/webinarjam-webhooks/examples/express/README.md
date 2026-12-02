@@ -9,7 +9,7 @@ including any `Bearer ` prefix, with `WEBINARJAM_WEBHOOK_SECRET` in constant tim
 credential authenticates the sender, not the body, and gives no replay protection: use HTTPS
 and rotate it if it leaks.
 
-For the Bearer token option, enter Authorization as the header name and "Bearer <token>" as the value.
+With the Bearer token option, WebinarJam sends the token in the `Authorization` header but doesn't print the exact value, so log one request and store exactly what arrives. With Custom header, you choose both the name and the value.
 
 ## Prerequisites
 
@@ -46,14 +46,14 @@ Server runs on http://localhost:3000 and accepts webhooks at `POST /webhooks/web
 npm test
 ```
 
-The tests send an illustrative lead payload with correct, wrong, prefix-less and missing
-credentials. To try it by hand:
+The tests send a placeholder body (WebinarJam publishes no example) with correct, wrong,
+prefix-less and missing credentials. To try it by hand:
 
 ```bash
-curl -X POST http://localhost:3000/webhooks/webinarjam \
+curl -X POST "http://localhost:3000/webhooks/webinarjam?trigger=registered" \
   -H "Content-Type: application/json" \
   -H "Authorization: $WEBINARJAM_WEBHOOK_SECRET" \
-  -d '{"event":"registered","email":"ada@example.com","first_name":"Ada"}'
+  -d '{"test":true}'
 ```
 
 ## Receive WebinarJam Webhooks Locally
@@ -70,9 +70,10 @@ Use the printed URL as the base webhook URL on the Custom Webhook integration.
 
 1. The body is read raw with `express.raw({ type: '*/*' })`, so any content type works.
 2. The configured header is compared with `WEBINARJAM_WEBHOOK_SECRET`. Missing or wrong returns `401`; an unset secret returns `500`.
-3. The body must be a JSON object (`400` otherwise).
-4. WebinarJam documents no event field and no payload field names. The handler dispatches on an
-`event` value you add as a custom body key-value pair: `registered`, `attended_live`,
-`missed_live`, `left_early` or `purchased` (a convention of this skill). The payload fields
-(`email`, `first_name`, ...) are illustrative.
+3. The body is parsed as form fields or JSON, and kept as raw text if it's neither, because
+WebinarJam documents neither the content type nor the field names.
+4. WebinarJam documents no field naming the trigger, so the handler routes on a `trigger`
+query parameter you put in each automation rule's URL, such as
+`/webhooks/webinarjam?trigger=registered`. The values (`registered`, `attended-live`,
+`attended-replay`, `purchased`, `missed`, `left-early`) are your own choice, not WebinarJam's.
 5. It returns `200 {"received": true}`.

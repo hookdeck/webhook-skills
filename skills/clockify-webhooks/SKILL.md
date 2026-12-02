@@ -60,23 +60,11 @@ function verifyClockifySignature(signature, tokens) {   // tokens: one per webho
 
 Python hashes both values with SHA-256 and compares them with `hmac.compare_digest`. See [references/verification.md](references/verification.md).
 
-**Hookdeck:** the Clockify source type (`CLOCKIFY`) compares `Clockify-Signature` with the token you paste in **Signing Secret**. Use one source per Clockify webhook, since each has its own token. Verification is optional on the source, and Hookdeck applies no timestamp window.
+**Hookdeck:** the Clockify source type (`CLOCKIFY`) checks each delivery against the token you paste in **Signing Secret**. Use one source per Clockify webhook, since each has its own token.
 
 ## Payload
 
-The body is the changed object itself, with no envelope. For `NEW_TIME_ENTRY`:
-
-```json
-{
-  "id": "6740a1b2c3d4e5f601234567",
-  "description": "...",
-  "userId": "...",
-  "workspaceId": "...",
-  "projectId": "...",
-  "billable": true,
-  "timeInterval": { "start": "2026-11-18T09:00:00Z", "end": "2026-11-18T10:00:00Z", "duration": "PT1H" }
-}
-```
+Clockify's docs show no webhook request body for any event, so don't build a parser from the API's resource models alone. Trigger the event once and read the payload in the webhook's **Details** (each attempt shows its status and payload), and accept fields you don't recognize.
 
 Because each webhook watches one event, you know the event from the webhook (or its URL). Clockify's add-on docs also list a `clockify-webhook-event-type` header naming the event. The examples read it when present.
 

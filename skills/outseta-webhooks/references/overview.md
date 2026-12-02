@@ -12,8 +12,10 @@ Outseta combines membership, billing, CRM and email for SaaS businesses. Its web
 | Key | User-generated, "must be a 32-byte hex-encoded string", hex-decoded before use |
 | Signing optional? | Yes: the header is added only once a Webhook Signature Key is configured |
 | Timestamp | None in the scheme |
-| HTTP method | Not stated in the signature article |
-| Payload | Not shown in the signature article; each notification posts the related record |
+| HTTP method | `POST` (API overview) |
+| Payload | The activity's entity, plus `ActivityEventData` for some activities (API overview) |
+| Activity types | 58, listed in the [API overview](https://docs.outseta.com/api-reference/overview#webhooks) |
+| Retries | "20 times in 20 minute increments" after an error response |
 | Test trigger | "One of the easier actions to trigger is Person Login" |
 
 ## Opt-in Signing
@@ -22,4 +24,4 @@ Outseta warns that an unsigned webhook URL "is open to the World Wide Web and co
 
 ## Telling Activities Apart
 
-Because the body is the record itself, it doesn't necessarily say which activity fired. Use one URL per activity (or a query string such as `?activity=person-login`) when one endpoint handles several.
+The body is the record itself, with no field naming the activity, and several activities send the same shape (`AccountCreated`, `AccountUpdated` and `AccountDeleted` all send the account). Give each notification its own URL, such as `/webhooks/outseta/person-created`, and route on the path.

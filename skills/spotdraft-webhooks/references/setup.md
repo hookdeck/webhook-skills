@@ -32,8 +32,8 @@ Send a contract to a counterparty (`CONTRACT_SENT_TO_COUNTERPARTY`) or create on
 npx hookdeck-cli listen 3000 spotdraft --path /webhooks/spotdraft
 ```
 
-Register the printed URL. The CLI shows each request's headers and body, which is the quickest way to see the payload fields.
+Register the printed URL. The CLI shows each request's headers and body. To send a contract's latest webhook again, call `POST /api/v2.1/public/contracts/webhooks/re_trigger_latest/` with its `contract_ids`.
 
 ## Using Hookdeck
 
-Create a source with the **SpotDraft** source type and paste the `hmac_key` exactly as the API returns it. Hookdeck decodes the base64 and verifies `X-SD-WEBHOOK-CONTENT-HASH` (HMAC-SHA512 of the body). Verification is optional on the source, and Hookdeck applies no timestamp window.
+Create a source with the **SpotDraft** source type and paste the `hmac_key` exactly as the API returns it. Hookdeck decodes the base64 and verifies `X-SD-WEBHOOK-CONTENT-HASH` (HMAC-SHA512 of the body).

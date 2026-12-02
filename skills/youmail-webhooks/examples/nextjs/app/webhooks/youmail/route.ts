@@ -7,24 +7,24 @@ function handleEvent(payload: Record<string, unknown>): void {
   switch (classify(payload)) {
     case 'CALL_EVENT':
       console.log(`Call events: ${Array.isArray(payload.callEvents) ? payload.callEvents.length : 1}`);
-      // TODO: store the call events (callEventUuid, callResult, originator, destination)
+      // Your code: store the call events (callEventUuid, callResult, originator, destination)
       break;
 
     case 'PHONE_INSIGHTS':
       console.log('Phone insights summaries received');
-      // TODO: process the *Summaries arrays
+      // Your code: process the *Summaries arrays
       break;
 
     case 'PROVIDER_TN_REPORT_STATUS':
       console.log(`TN report ${payload.tnReportUuid} (${payload.phoneNumber}): ${payload.status}`);
-      // TODO: update the TN report status in your system
+      // Your code: update the TN report status in your system
       break;
 
     case 'WATCHLIST_SCORE_THRESHOLD':
       console.log(
         `Score threshold for ${payload.phoneNumber}: spam ${payload.oldSpamScore} -> ${payload.newSpamScore}`
       );
-      // TODO: alert on the changed spam, unlawful or fraud scores
+      // Your code: alert on the changed spam, unlawful or fraud scores
       break;
 
     default:

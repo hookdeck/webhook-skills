@@ -7,10 +7,10 @@ header or timestamp. The only authentication is a header you add on the integrat
 
 | Authentication type | Header sent |
 |---------------------|-------------|
-| Bearer token | `Authorization: Bearer <token>` |
+| Bearer token | `Authorization`, carrying the token (exact value not printed) |
 | Custom header | The name and value you entered |
 
-For the Bearer token option, enter Authorization as the header name and "Bearer <token>" as the value.
+With the Bearer token option, WebinarJam sends the token in the `Authorization` header but doesn't print the exact value, so log one request and store exactly what arrives. With Custom header, you choose both the name and the value.
 
 Points that cause most failures:
 
@@ -54,8 +54,7 @@ app.post('/webhooks/webinarjam', express.raw({ type: '*/*' }), (req, res) => {
   if (typeof received !== 'string' || !safeEqual(received, expected)) {
     return res.status(401).end();
   }
-  const payload = JSON.parse(req.body.toString('utf8'));
-  // ...
+  // Authenticated: now parse the body (form fields or JSON; see the examples).
 });
 ```
 
@@ -81,14 +80,14 @@ def safe_equal(a: str, b: str) -> bool:
 
 ## Common Gotchas
 
-- **Prefix mismatch**: if WebinarJam sends `Bearer abc`, the secret must be `Bearer abc`, not `abc`.
+- **Prefix mismatch**: store exactly what arrives. If WebinarJam sends `Bearer abc`, the secret must be `Bearer abc`, not `abc`.
 - **Wrong header name**: with the Custom header option the name is whatever you typed.
 - **Unconfigured secret**: reject everything (the examples return `500`) if
   `WEBINARJAM_WEBHOOK_SECRET` is empty, otherwise an empty header would "match".
 - **Raw body**: there is nothing to sign, but read the body raw and authenticate before parsing;
   `express.raw({ type: '*/*' })` accepts any content type.
-- **Body key-value authentication**: WebinarJam can also send key-value pairs in the body, but a
-  body field is not read by these examples. Use a header.
+- **Integration reset**: resetting the Custom Webhook integration deletes its automation rules,
+  so recreate them after changing credentials that way.
 - **Hookdeck**: a Hookdeck WebinarJam source checks the same header.
 
 ## Debugging 401s

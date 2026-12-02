@@ -1,47 +1,42 @@
 ---
 name: lumos-webhooks
 description: >
-  Receive and authenticate Lumos webhooks. Use when setting up a Lumos
-  provisioning or deprovisioning webhook endpoint, checking the custom header
-  Lumos sends, debugging 401s, or deciding what to do about the
-  X-Lumos-Webhook-Signature header.
+  Receive and verify Lumos webhooks. Use when setting up a Lumos SIEM,
+  provisioning or deprovisioning webhook endpoint, verifying the
+  X-Lumos-Webhook-Signature HMAC, checking a custom header, replying in the
+  format Lumos expects, or debugging 401s and tasks Lumos marks as failed.
 license: MIT
 metadata:
   author: hookdeck
-  version: "0.1.0"
+  version: "0.2.0"
   repository: https://github.com/hookdeck/webhook-skills
 ---
 
 # Lumos Webhooks
 
-Lumos (identity governance) calls an endpoint you control when access needs to be granted or
-removed. This skill covers the notification-style webhooks, **Provisioning** and
-**Deprovisioning**. Lumos lets you add your own custom headers to any webhook, for example a
-bearer token or an API key, and your endpoint authenticates the request by comparing that header
-with the value you stored.
+Lumos (identity governance) sends two kinds of webhook you can receive:
 
-> Use notification webhooks such as provisioning and deprovisioning. Pre-approval and request validation webhooks expect a decision back and aren't supported.
+- **SIEM webhooks** post every new Activity Log entry as JSON. The type is in
+  `event.event_type` (for example `APP_STORE_APPROVE_ACCESS_REQUEST`), and any 2xx counts as
+  success.
+- **Provisioning** and **Deprovisioning** inline webhooks send an access change (`application`,
+  `permissions`, `target_user`) to your script and read the reply. They succeed only on a `204` or
+  a JSON `response` value (`PROVISIONED_USER` / `NO_PROVISIONING_ACTION`, `SUCCESS` / `FAILURE`).
 
-## Lumos signature: not verified here
-
-Lumos also signs each request with HMAC-SHA256 over a timestamp plus the body, sent in
-`X-Lumos-Webhook-Signature`. The header format and sample verification code are in a login-gated
-Lumos help article, so this skill can't confirm them and **does not verify that signature**. It
-checks a custom header instead, the same way Hookdeck's Lumos source does (header name plus the
-exact, whole header value).
-
-A static shared credential authenticates the **sender**, not the **body**, and gives **no replay
-protection** (no signature, no timestamp). Use HTTPS, and rotate the credential if it leaks.
-
-## When to Use This Skill
-
-- How do I receive Lumos webhooks?
-- How do I authenticate a Lumos provisioning or deprovisioning webhook?
-- How do I add a custom header (bearer token or API key) to a Lumos webhook?
-- Why does my Lumos webhook endpoint return 401?
-- Why isn't `X-Lumos-Webhook-Signature` verified by this skill?
+Pre-Approval and Request Validation webhooks wait for a decision in the response; this skill
+doesn't cover them. Lumos waits 15 seconds by default and **never retries**.
 
 ## Verification (core)
+
+Lumos signs every request in `X-Lumos-Webhook-Signature`:
+
+```
+ts=1648572300000,sig:v1=fd5355e3f42be2f0820c805df780694ce1ab2a0c236f978983697ff25a25bf12
+```
+
+`ts` is Unix milliseconds. Scheme v1 is the hex HMAC-SHA256 of `{ts}:{body}`, keyed with the
+webhook's signing secret, where the body is **re-serialised as compact JSON** (Lumos signs the
+compact form; the body you receive may contain whitespace).
 
 ```javascript
 const crypto = require('crypto');
@@ -52,65 +47,81 @@ function safeEqual(a, b) {
   return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
 }
 
-function verifyLumosRequest(headers,
-    name = process.env.LUMOS_WEBHOOK_HEADER || 'Authorization',
-    secret = process.env.LUMOS_WEBHOOK_SECRET) {
-  if (!secret) return false;                      // never accept when unconfigured
-  const received = headers[name.toLowerCase()];   // case-insensitive lookup
-  return typeof received === 'string' && received !== '' && safeEqual(received, secret);
+// Compact JSON as Lumos's Python sample makes it (json.dumps escapes non-ASCII).
+function compactJson(rawBody) {
+  return JSON.stringify(JSON.parse(rawBody)).replace(
+    /[\u0080-\uffff]/g,
+    (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')
+  );
+}
+
+function verifyLumosSignature(rawBody, header, secret) {
+  if (!secret || typeof header !== 'string') return false;
+  const [tsPart, ...sigParts] = header.split(',');
+  if (!tsPart || !tsPart.startsWith('ts=') || !/^\d+$/.test(tsPart.slice(3))) return false;
+  const signatures = sigParts.filter((p) => p.startsWith('sig:v1=')).map((p) => p.slice(7));
+  if (signatures.length === 0) return false;
+  let compact;
+  try { compact = compactJson(rawBody); } catch { return false; }
+  const expected = crypto.createHmac('sha256', secret)
+    .update(`${tsPart.slice(3)}:${compact}`, 'utf8').digest('hex');
+  return signatures.some((sig) => safeEqual(sig, expected)); // any sig:v1 may match
 }
 ```
 
-- The header name is whatever you chose in Lumos (`LUMOS_WEBHOOK_HEADER`, default
-  `Authorization`). `LUMOS_WEBHOOK_SECRET` is the **exact, whole** header value, including any
-  `Bearer ` prefix you typed. Don't strip or parse the prefix.
-- Python: `hmac.compare_digest` on bytes (`.encode()` both sides; a non-ASCII `str` raises).
-- Missing header or mismatch: `401`. Body that isn't a JSON object: `400`. Handled: `200`.
-- Read the body raw (`express.raw({ type: '*/*' })`) and authenticate before parsing it.
-- Lumos requires HTTPS and does not follow redirects. The HTTP method isn't documented; the
-  examples accept `POST`.
+- Python: `json.dumps(json.loads(body), separators=(",", ":"))`, then `hmac.new(...).hexdigest()`
+  and `hmac.compare_digest`. This is Lumos's own sample.
+- Lumos prints a test vector: header
+  `ts=1694184183813,sig:v1=180fd37372087b41e47b7ca2c2ceb04900ed1be602835350383691e85c07e5e2`,
+  secret `webhook-signing-secret`, and the body on its "Verifying Webhook Signatures" page. The
+  example tests use it.
+- Lumos signs **Test Webhook** requests only after the webhook is saved.
+- Optional custom header: Lumos sends any header you add (an `Authorization` token or API key).
+  The examples also check it when `LUMOS_WEBHOOK_SECRET` is set, comparing the whole value.
+- Missing or invalid: `401`. Body that isn't a JSON object: `400`. Handled: `204`.
 
 > **For complete handlers with tests**, see [examples/express/](examples/express/), [examples/nextjs/](examples/nextjs/), [examples/fastapi/](examples/fastapi/).
 
-## Webhook Types
+## Event Types
 
-Lumos documents four inline webhook types, not event-name strings. Only the first two are
-supported here.
+SIEM webhooks carry 244 documented `event_type` values, listed by category on Lumos's
+[How Lumos Logs to Your SIEM](https://docs.lumos.com/integrations/webhooks-itsm-and-manual-tasks/how-lumos-logs-to-your-siem)
+page. A SIEM webhook receives every type, so filter in your handler. Common ones:
 
-| Type | Supported | Purpose |
-|------|-----------|---------|
-| Provisioning | Yes | Grant access to an application, resource or permission |
-| Deprovisioning | Yes | Remove access |
-| Pre-Approval | No | Expects a decision back in the response |
-| Request Validation | No | Expects a decision back in the response |
+| Event | When |
+|-------|------|
+| `APP_STORE_CREATE_ACCESS_REQUEST` | Someone requests app access |
+| `APP_STORE_APPROVE_ACCESS_REQUEST` | An approver approves it |
+| `ACCOUNT_DEPROVISIONED_VIA_WEBHOOK` | Lumos deprovisions an account through a webhook |
+| `TIME_BASED_ACCESS_EXPIRED` | Time-limited access ends |
+| `USER_OFFBOARDING_COMPLETE` | A user's offboarding finishes |
 
-Lumos doesn't publish field names. Deprovisioning payloads carry the user (email, given and
-family name), the account on the target application, the application (name, instance id), the
-permissions being removed, a comment and optional custom fields. The examples use a clearly
-labelled illustrative payload; check a real delivery before relying on field names.
+Deduplicate SIEM events on `event.event_hash`, which Lumos says no two entries share.
+Provisioning and Deprovisioning bodies carry no event name: each webhook is created as one type.
 
 ## Environment Variables
 
 ```bash
-LUMOS_WEBHOOK_HEADER=Authorization            # the custom header name you added in Lumos
-LUMOS_WEBHOOK_SECRET=Bearer your-secret-value # the exact, whole header value
+LUMOS_WEBHOOK_SIGNING_SECRET=your-signing-secret  # Copy Signing Secret on the saved webhook
+LUMOS_WEBHOOK_HEADER=Authorization                # optional custom header name
+LUMOS_WEBHOOK_SECRET=Bearer your-secret-value     # optional: the exact, whole header value
 ```
 
 ## Local Development
 
-Lumos requires HTTPS and can't reach `localhost`. Tunnel with the Hookdeck CLI (no account required):
+Lumos requires a public HTTPS URL. Tunnel with the Hookdeck CLI (no account required):
 
 ```bash
 npx hookdeck-cli listen 3000 lumos --path /webhooks/lumos
 ```
 
-Use the printed URL as the webhook URL in Lumos.
+Use the printed URL as the webhook's endpoint URL.
 
 ## Resources
 
-- [references/overview.md](references/overview.md) - Webhook types and payload contents
-- [references/setup.md](references/setup.md) - Add the webhook and custom header in Lumos
-- [references/verification.md](references/verification.md) - Header check details, the unverified signature, debugging 401s
+- [references/overview.md](references/overview.md) - Webhook types, payloads and replies
+- [references/setup.md](references/setup.md) - Create the webhook, copy the signing secret, add a custom header
+- [references/verification.md](references/verification.md) - Signature details, gotchas, debugging 401s
 - [examples/](examples/) - Runnable Express, Next.js and FastAPI handlers with tests
 
 ## Attribution

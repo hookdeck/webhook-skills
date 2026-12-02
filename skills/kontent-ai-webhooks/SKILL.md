@@ -3,8 +3,8 @@ name: kontent-ai-webhooks
 description: >
   Receive and verify Kontent.ai webhooks. Use when creating webhooks in Environment
   settings, verifying the X-Kontent-ai-Signature header (base64 HMAC-SHA256 of the raw
-  body keyed with the webhook Secret), debugging signature mismatches (line endings, the
-  legacy X-KC-Signature header), or handling content item, asset, content type, language
+  body keyed with the webhook Secret), debugging signature mismatches (a decoded Secret,
+  rewritten line endings), or handling content item, asset, content type, language
   and taxonomy notifications.
 license: MIT
 metadata:
@@ -23,7 +23,7 @@ metadata:
 - How do I verify `X-Kontent-ai-Signature`?
 - Do I base64-decode the webhook Secret? (no)
 - Why does Kontent.ai's helper rewrite line breaks, and do I need to?
-- What's `X-KC-Signature`?
+- Why does every signature fail?
 
 ## Verification (core)
 
@@ -49,14 +49,14 @@ function verifyKontentAiSignature(rawBody, signature, secret) {   // rawBody: ex
 
 - **Secret as text.** The Secret looks like base64. Use the string itself as the key. Each webhook has its own Secret.
 - **Line endings.** Kontent.ai's JS helper (`@kontent-ai/webhook-helper`) rewrites every run of line breaks to CRLF before hashing. That repairs bodies whose line endings were changed after receipt, for example by copying a payload out of a request viewer. If you hash the bytes exactly as received (as the .NET helper and these examples do), you don't need it. Just make sure nothing in front of your handler rewrites the body.
-- **Legacy header.** Older webhooks may send `X-KC-Signature` instead. The examples, and the Kontent.ai source type in Hookdeck, check only `X-Kontent-ai-Signature`. Recreate an old webhook to get the current header, or in Hookdeck use the generic HMAC source type (SHA-256, base64, header `x-kc-signature`).
+- **One scheme.** Legacy webhooks are gone. Kontent.ai [removed them from the platform on November 3, 2025](https://kontent.ai/learn/product-updates#a-legacy-webhooks-sunsetted), so every webhook sends `X-Kontent-ai-Signature`.
 - Bad or missing signature: `401`. Secret not set: `500`.
 
 > **For complete handlers with tests**, see [examples/express/](examples/express/), [examples/nextjs/](examples/nextjs/), [examples/fastapi/](examples/fastapi/).
 
 Python uses `hmac.new(secret.encode(), raw_body, hashlib.sha256)`, `base64.b64decode` and `hmac.compare_digest`. See [references/verification.md](references/verification.md).
 
-**Hookdeck:** the Kontent.ai source type (`KONTENT_AI`) verifies `X-Kontent-ai-Signature`. Paste the webhook's Secret as-is. Webhooks that send only the legacy `X-KC-Signature` aren't covered: recreate the webhook, or use the generic HMAC source type (SHA-256, base64, header `x-kc-signature`). Verification is optional on the source, and Hookdeck applies no timestamp window.
+**Hookdeck:** the Kontent.ai source type (`KONTENT_AI`) verifies `X-Kontent-ai-Signature`. Paste the webhook's Secret as-is, one source per Kontent.ai webhook.
 
 ## Payload
 
@@ -122,7 +122,7 @@ Use the printed URL as the webhook URL, then publish or change some content to t
 
 - [references/overview.md](references/overview.md) - Payload, events, retries, ordering
 - [references/setup.md](references/setup.md) - Creating webhooks, the Secret, custom headers
-- [references/verification.md](references/verification.md) - Line endings, the legacy header, debugging
+- [references/verification.md](references/verification.md) - Line endings, the official helpers, debugging
 
 ## Attribution
 

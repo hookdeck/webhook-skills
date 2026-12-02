@@ -70,22 +70,22 @@ def handle_event(payload: dict) -> None:
     if kind == "CALL_EVENT":
         events = payload["callEvents"]
         print(f"Call events: {len(events) if isinstance(events, list) else 1}")
-        # TODO: store the call events (callEventUuid, callResult, originator, destination)
+        # Your code: store the call events (callEventUuid, callResult, originator, destination)
 
     elif kind == "PHONE_INSIGHTS":
         print("Phone insights summaries received")
-        # TODO: process the *Summaries arrays
+        # Your code: process the *Summaries arrays
 
     elif kind == "PROVIDER_TN_REPORT_STATUS":
         print(f"TN report {payload.get('tnReportUuid')} ({payload.get('phoneNumber')}): {payload.get('status')}")
-        # TODO: update the TN report status in your system
+        # Your code: update the TN report status in your system
 
     elif kind == "WATCHLIST_SCORE_THRESHOLD":
         print(
             f"Score threshold for {payload.get('phoneNumber')}: "
             f"spam {payload.get('oldSpamScore')} -> {payload.get('newSpamScore')}"
         )
-        # TODO: alert on the changed spam, unlawful or fraud scores
+        # Your code: alert on the changed spam, unlawful or fraud scores
 
     else:
         print("Unhandled YouMail payload (unrecognized top-level keys)")

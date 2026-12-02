@@ -49,6 +49,6 @@ Register the printed HTTPS URL under Settings > Developer settings > Webhooks, t
 
 - The route reads `request.arrayBuffer()` before parsing. The HMAC covers the exact raw body, so don't call `request.json()` first.
 - The `hmac_key` is base64. The handler decodes it before using it as the HMAC key, as SpotDraft's sample does with `base64.b64decode(hmac_key)`.
-- SpotDraft's webhook guides don't publish the payload fields. The handler assumes none and fingerprints the raw body for deduplication; log the first real delivery and add your dispatch.
+- The handler routes on the body's top-level `activity` field, as shown in the Sample Webhook Request in SpotDraft's API reference. The body has no delivery ID, so it fingerprints the raw body for deduplication, as SpotDraft suggests.
 - SpotDraft documents no timestamp, so there's nothing to check for freshness. Return `2xx` quickly, after verifying and storing the delivery.
 - SpotDraft retries a failed delivery at 5, 10, 20, 40, 80, then 160 minutes after each failure (5 s to connect, 60 s for a response) and disables the subscription after 6 consecutive failures. Re-enable it under Settings -> Developer settings -> Webhooks once the endpoint is fixed.

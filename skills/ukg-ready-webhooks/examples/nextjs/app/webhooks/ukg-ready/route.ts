@@ -3,12 +3,26 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyUkgReadyRequest } from '../../../lib/verify-ukg-ready';
 
-// The payload shape is chosen per subscription and shown only in the UKG Ready app, and it
-// carries no documented event-type field (ACCOUNT_CREATED / ACCOUNT_UPDATED are subscription
-// categories). Treat it as the latest values of the selected fields.
-function handlePayload(payload: Record<string, unknown>): void {
-  console.log(`UKG Ready webhook with fields: ${Object.keys(payload).join(', ')}`);
-  // TODO: sync the changed employee/account fields to your system (idempotently)
+/**
+ * Every delivery uses one envelope (Webhooks Events Catalog): EventId, EventTime (UTC),
+ * EventType, CompanyName and Payload, which holds the fields selected on the subscription.
+ * UKG prints EventType values only for ACCOUNT_CREATED and EMPLOYEE_SCHEDULE_UPDATE
+ * (ACCOUNT_UPDATED appears as a Category), so capture one delivery per subscription before
+ * routing on other values. The Employee Schedule Update example puts CompanyName inside Payload.
+ */
+function handlePayload(event: Record<string, unknown>): void {
+  console.log(`UKG Ready ${event.EventType} ${event.EventId} at ${event.EventTime}`);
+  switch (event.EventType) {
+    case 'ACCOUNT_CREATED':
+      // Your code: create the employee from event.Payload.EmployeeId and the selected fields (upsert)
+      break;
+    case 'EMPLOYEE_SCHEDULE_UPDATE':
+      // Your code: replace the employee's schedule from event.Payload.WeekScheduleTable
+      break;
+    default:
+      // Log EventType values you don't handle yet, and still return 200
+      console.log(`Unhandled UKG Ready EventType: ${event.EventType}`);
+  }
 }
 
 export async function POST(request: NextRequest) {

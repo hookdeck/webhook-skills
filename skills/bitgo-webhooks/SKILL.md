@@ -26,16 +26,16 @@ metadata:
 
 ## Verification (core)
 
-BitGo's [webhooks overview](https://developers.bitgo.com/docs/webhooks-overview): "Webhook notifications utilize your key in conjunction with an HMAC hashing algorithm (`x-signature-sha256`) to create a cryptographic hash." The key is the secret returned by `POST /api/v2/webhook/secret`, one per enterprise or organization. Until that secret exists, BitGo sends no signature.
+BitGo's [Crypto-as-a-Service webhook guide](https://developers.bitgo.com/docs/crypto-as-a-service-webhooks): "compute your own HMAC-SHA256 signature of the raw request body using your secret and compare it to the signature in the header." The key is the secret returned by `POST /api/v2/webhook/secret`, one per enterprise or organization. Notifications triggered before that secret exists carry no signature.
 
 | Part | Value |
 |---|---|
 | Header | `X-Signature-SHA256` |
 | Value | 64 lowercase hex characters (`^[0-9a-f]{64}$`), no prefix |
 | Key | The webhook secret from `POST /api/v2/webhook/secret` |
-| Signed content | The notification payload |
+| Signed content | The raw request body |
 
-**The local check is inferred.** BitGo documents one way to verify: send the header and the payload "as JSON string" to [`POST /api/v2/webhook/{webhookId}/verify`](https://developers.bitgo.com/reference/v2webhooknotificationverify), which returns `{ webhookId, isValid }`. BitGoJS has no verification code. The examples compute a hex HMAC-SHA256 of the raw body, keyed with the secret as text, which matches the header name, the value format and the receivers that verify BitGo deliveries. Before you rely on it, confirm it once against the verify endpoint (see [references/verification.md](references/verification.md)).
+BitGo's docs give no verification code. To cross-check a delivery, send the header value and the raw body to [`POST /api/v2/webhook/{webhookId}/verify`](https://developers.bitgo.com/reference/v2webhooknotificationverify), which returns `{ webhookId, isValid }` (see [references/verification.md](references/verification.md)).
 
 ```javascript
 const crypto = require('crypto');
@@ -49,7 +49,7 @@ function verifyBitGoSignature(rawBody, signature, secret) {   // rawBody: exact 
 ```
 
 - **Raw body.** HMAC the bytes as received.
-- **Rotation.** `POST /api/v2/webhook/secret` again rotates the secret (at most once every 5 minutes). Update `BITGO_WEBHOOK_SECRET` at the same time.
+- **Rotation.** `POST /api/v2/webhook/secret` again rotates the secret (at most once every 5 minutes). Update `BITGO_WEBHOOK_SECRET` at the same time. A retriggered notification keeps its original signature, so resends from before a rotation fail the check.
 - **Watch your 4xx count.** BitGo auto-blocks a destination URL after 10 non-retryable 4xx responses within 1 hour, for every webhook on that URL. A wrong secret makes this handler return `401` on every delivery, so fix configuration errors quickly.
 - Bad or missing signature: `401`. Secret not set: `500`.
 
@@ -57,24 +57,28 @@ function verifyBitGoSignature(rawBody, signature, secret) {   // rawBody: exact 
 
 Python uses `hmac.new(secret.encode(), raw_body, hashlib.sha256)`, `bytes.fromhex` and `hmac.compare_digest`.
 
-**Hookdeck:** the BitGo source type (`BITGO`) verifies `X-Signature-SHA256`. Paste the secret from `POST /api/v2/webhook/secret` as-is. Verification is optional on the source, and Hookdeck applies no timestamp window.
+**Hookdeck:** the BitGo source type (`BITGO`) verifies `X-Signature-SHA256`. Paste the secret from `POST /api/v2/webhook/secret` as-is, and update it as soon as you rotate.
 
 ## Payload
 
-A `transfer` notification names the wallet, coin, transfer ID, transaction hash and state:
+Each type has its own flat JSON body. A `transfer` notification from BitGo's [payload examples](https://developers.bitgo.com/docs/crypto-as-a-service-webhooks) (main fields):
 
 ```json
 {
+  "hash": "abbea60e9d0f9a2c480344f454b747e2e64ebcc96e3a819ccf87adddeb808e2b",
+  "transfer": "6995f3e4382a02d65d57e6ea60e8513d",
+  "coin": "ofctusd",
   "type": "transfer",
-  "wallet": "62c5b5c9d0ece30007cec9616ff29edc",
-  "coin": "tbtc4",
-  "transfer": "68531ea4e3669330070c95e454f5b366",
-  "hash": "db924f4cf2347ac5a6b464d3e8dc4a20cffc117eb29f4460645fbc34de171bfb",
-  "state": "confirmed"
+  "state": "confirmed",
+  "wallet": "6967dbd76e03e014ca3ccec6839a046a",
+  "walletType": "trading",
+  "transferType": "receive"
 }
 ```
 
-BitGo "strongly recommends" fetching the transfer (or block) from its API before you process a notification. Simulated notifications carry `"simulation": true`.
+- **Type field.** Most bodies name the type in `type`, but `txRequest` and `txRequestTransaction` use `webhookType` (with `txRequestId`, `oldState` and `newState`), and in `tradeOrder` the `type` field is the order type. Each webhook has one type, so a path per webhook is the simplest router; the examples read `webhookType` first, then `type`.
+- **Duplicates.** Delivery is at-least-once. Deduplicate on the resource and its state (`transfer` + `state`, `txRequestId` + `newState`), not the resource ID alone.
+- BitGo "strongly recommends" fetching the transfer (or block) from its API before you process a notification. Simulated notifications carry `"simulation": true`.
 
 ## Wallet Webhook Types
 

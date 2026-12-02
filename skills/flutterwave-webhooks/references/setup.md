@@ -20,7 +20,7 @@ FLUTTERWAVE_SECRET_HASH=your-secret-hash
 
 Flutterwave's own samples read it from `FLW_SECRET_HASH`; any name works.
 
-**Hookdeck:** on a Flutterwave source (`FLUTTERWAVE`), enter the same secret hash to verify v4's `flutterwave-signature`. Verification is optional on the source. v3 webhooks carry no signature, so leave verification off on a source that receives v3 webhooks.
+**Hookdeck:** on a Flutterwave source (`FLUTTERWAVE`), enter the same secret hash to verify v4's `flutterwave-signature`. v3 webhooks carry no signature, so don't enter the secret hash on a source that receives v3 webhooks.
 
 ## 2. Which Version Are You On?
 

@@ -30,10 +30,12 @@ export interface BillEvent {
     eventType?: string;
     version?: string;
   };
-  payload?: Record<string, unknown>;
+  // The record sits under a key named for it (bill, invoice, vendor, payment, ...).
+  // A test notification carries payload instead.
+  [record: string]: unknown;
 }
 
-/** Dedupe on metadata.eventId; the payload depends on metadata.eventType. */
+/** Dedupe on metadata.eventId; the record's key depends on metadata.eventType. */
 export function handleBillEvent(event: BillEvent) {
   const metadata = event.metadata ?? {};
   console.log(`BILL event ${metadata.eventType} in organization ${metadata.organizationId}`);

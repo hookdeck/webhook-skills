@@ -52,7 +52,7 @@ function verifyMergeSignature(rawBody, signature, key) {   // rawBody: exact byt
 
 Python uses `hmac.new(key.encode(), raw_body, hashlib.sha256)`, `base64.urlsafe_b64encode(...).rstrip(b"=")` and `hmac.compare_digest`. See [references/verification.md](references/verification.md).
 
-**Hookdeck:** the Merge source type (`MERGE`) verifies `X-Merge-Webhook-Signature` with your signature key and ignores trailing `=` padding on both sides. Verification is optional on the source. Merge signs no timestamp, and Hookdeck applies no timestamp window. The key is organization-wide, so update the source if you regenerate it.
+**Hookdeck:** the Merge source type (`MERGE`) verifies the signature with your signature key. Merge signs no timestamp. The key is organization-wide, so update the source as soon as you regenerate it.
 
 ## Payload
 
@@ -60,7 +60,7 @@ Python uses `hmac.new(key.encode(), raw_body, hashlib.sha256)`, `base64.urlsafe_
 {
   "hook": { "id": "cb1fe0a7-c2a1-4bd6-8cf5-57e70c7f1d53", "event": "Candidate.changed", "target": "https://yoururl.com" },
   "linked_account": { "id": "a3602c03-aba7-4d9d-a349-dbc338504092", "integration": "Workday", "integration_slug": "workday", "category": "ats", "end_user_origin_id": "", "status": "COMPLETE", "account_type": "PRODUCTION" },
-  "data": { "id": "22582af6-b45e-4d34-bed6-77bb40effa97", "remote_id": "97134123", "first_name": "Gil", "last_name": "Feig" }
+  "data": { "id": "22582af6-b45e-4d34-bed6-77bb40effa97", "remote_id": "97134123", "first_name": "Jane", "last_name": "Doe" }
 }
 ```
 
@@ -79,6 +79,8 @@ Python uses `hmac.new(key.encode(), raw_body, hashlib.sha256)`, `base64.urlsafe_
 | Deleted data | `{common_model}.removed` |
 | Async operations | `AsyncPassthrough.resolved`, `AsyncPost.completed`, `AsyncBulkPost.completed` |
 
+The docs write Common Model events as `{common_model}.*`, but Merge's own agent skill ([event types per category](https://github.com/merge-api/merge-unified-skills/blob/a88643cb6983171438adf769a1a6cd0d59c96dd2/skills/onboarding/references/webhooks.md#event-types-per-category)) lists the wire names, and some carry a category prefix: `CRMAccount.changed`, `CRMContact.added`, `FileStorageFile.removed`, `KnowledgeBaseArticle.synced`, `TicketingContact.changed`. Match those exact strings. `LinkedAccount.synced` is the deprecated predecessor of `LinkedAccount.sync_completed`.
+
 Handle `hook.event` values you don't act on as no-ops, not errors. See [references/overview.md](references/overview.md).
 
 ## Environment Variables
@@ -94,7 +96,7 @@ MERGE_WEBHOOK_SIGNATURE_KEY=your-signature-key   # Webhooks page > Security (org
 npx hookdeck-cli listen 3000 merge --path /webhooks/merge
 ```
 
-Add the printed URL with **+Webhook** on the Webhooks page, then click **Send test POST request**. See [references/setup.md](references/setup.md).
+Add the printed URL with **+Webhook** on the Webhooks page, then click **Send test POST request**. Merge's docs call it a sample payload, but Merge's own agent skill says it's a connectivity ping with no `hook`, so link a test account through Merge Link to see real events. See [references/setup.md](references/setup.md).
 
 ## Reference Materials
 

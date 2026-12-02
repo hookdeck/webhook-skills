@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- A SAP Emarsys account with access to the Automation Center
+- A SAP Emarsys account with Automation and the Webhook Node Presets Editor permission
 - A public **HTTPS** endpoint (the preset accepts HTTPS URLs only). For local work use
   `npx hookdeck-cli listen 3000 emarsys --path /webhooks/emarsys` and paste the printed URL.
 
@@ -22,7 +22,12 @@
 5. Define the body: contact field values, Additional data (static key-values), optional
    `event_data`, and the operational fields `deduplication_id`, `ems_program_id` and
    `event_time` (renamable).
-6. Add a Webhook node that uses the preset to an Automation Center program.
+6. Click **Start Testing**, enter a contact's email address, click **Preview Data**, then
+   **Test Connection** to send the preview to your endpoint and see the status and response.
+7. Add a Webhook node that uses the preset to an Automation program.
+
+If your firewall allowlists senders, SAP's Webhook Node page lists the three IP addresses the
+node connects from.
 
 ## Preemptive Credentials
 
@@ -31,8 +36,9 @@ on a `401` + `WWW-Authenticate` round trip, so the credentials must arrive with 
 
 ## Test
 
-Emarsys has no sample-event catalog for this node. Use the illustrative payloads from the
-example tests, or send one by hand:
+Use **Test Connection** in the preset (in a preview, `event_data` is empty and
+`deduplication_id`, `ems_program_id` and additional data get random values), or send a request
+by hand:
 
 ```bash
 curl -X POST "$ENDPOINT_URL" \

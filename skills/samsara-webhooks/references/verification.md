@@ -73,8 +73,8 @@ Samsara's page shows a sample secret and, separately, a sample request, but the 
 | Every request fails, key decoded | The body was parsed and re-serialised. HMAC the raw bytes |
 | Every request fails, raw body | The signed string is missing the `v1:` prefix or a colon, or uses the wrong timestamp header |
 | Comparison always false | You compared `v1=<hex>` with the bare hex, or compared hex with raw bytes |
-| Fails after rotating | The new secret key isn't deployed yet |
+| Fails after moving to a new webhook | The new webhook's secret key isn't deployed yet |
 
 ## Replay Protection
 
-Samsara documents no timestamp window. If you add one, keep it generous, because retries back off exponentially, and rely on `eventId` to drop duplicates.
+Samsara documents no timestamp window. If you add one, keep it generous, because retries back off exponentially, and rely on `eventType` + `eventId` to drop duplicates.

@@ -18,11 +18,11 @@ function safeEqual(a, b) {
 
 /**
  * WebinarJam does not sign requests. The only authentication is the header you add on the
- * Custom Webhook integration: the Bearer token option sends `Authorization: Bearer <token>`,
- * the Custom header option sends the name and value you chose. The header name is user-chosen,
- * so it comes from WEBINARJAM_WEBHOOK_HEADER (default Authorization), and the WHOLE value
- * (including any "Bearer " prefix) is compared with WEBINARJAM_WEBHOOK_SECRET. Don't strip or
- * parse the prefix.
+ * Custom Webhook integration: the Bearer token option sends the token in the Authorization
+ * header (WebinarJam doesn't print the exact value, so log one request and store exactly what
+ * arrives), and the Custom header option sends the name and value you chose. The header name
+ * comes from WEBINARJAM_WEBHOOK_HEADER (default Authorization), and the WHOLE value is compared
+ * with WEBINARJAM_WEBHOOK_SECRET. Don't strip or parse a prefix.
  */
 function verifyWebinarJamRequest(headers, config = process.env) {
   const expected = config.WEBINARJAM_WEBHOOK_SECRET;
@@ -33,37 +33,55 @@ function verifyWebinarJamRequest(headers, config = process.env) {
   return safeEqual(received, expected);
 }
 
-function handleEvent(payload) {
-  // WebinarJam documents no event field: add `event` as a custom body key-value pair
-  // (or use a different URL path per automation rule) to tell triggers apart.
-  switch (payload.event) {
-    case 'registered':
-      console.log(`Registered: ${payload.email}`);
-      // TODO: add the lead to your CRM and send the live room link
+/**
+ * WebinarJam documents neither the content type nor the field names, so parse what arrives:
+ * form fields, JSON, or the raw text if it's neither. Log a real request and adjust.
+ */
+function parseBody(raw, contentType = '') {
+  if (contentType.includes('application/x-www-form-urlencoded')) {
+    return Object.fromEntries(new URLSearchParams(raw));
+  }
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return { raw };
+  }
+}
+
+/**
+ * WebinarJam sends no documented field naming the trigger. Give each automation rule its own
+ * URL with a `trigger` parameter you choose, such as
+ * https://example.com/webhooks/webinarjam?trigger=registered. These values are yours, not
+ * WebinarJam's.
+ */
+function handleTrigger(trigger, lead) {
+  switch (trigger) {
+    case 'registered': // rule: If they register
+      // Your code: add the lead to your CRM
       break;
 
-    case 'attended_live':
-      console.log(`Attended live: ${payload.email}`);
-      // TODO: tag the lead as an attendee
+    case 'attended-live': // rule: If they attend the live webinar
+      // Your code: tag the lead as an attendee
       break;
 
-    case 'missed_live':
-      console.log(`Missed live: ${payload.email}`);
-      // TODO: send the replay link
+    case 'attended-replay': // rule: If they attend the webinar replay
+      // Your code: tag the lead as a replay viewer
       break;
 
-    case 'left_early':
-      console.log(`Left early: ${payload.email}`);
-      // TODO: follow up with the replay
+    case 'purchased': // rule: If they purchase your product
+      // Your code: mark the lead as a customer
       break;
 
-    case 'purchased':
-      console.log(`Purchased: ${payload.email}`);
-      // TODO: mark the lead as a customer
+    case 'missed': // rule: If they miss the webinar (sent after the session ends)
+      // Your code: send the replay link
+      break;
+
+    case 'left-early': // rule: If they leave early (sent after the session ends)
+      // Your code: follow up with the replay
       break;
 
     default:
-      console.log(`Unhandled WebinarJam trigger "${payload.event}": ${payload.email}`);
+      console.log(`Unrouted WebinarJam request (trigger=${trigger}):`, lead);
   }
 }
 
@@ -77,20 +95,11 @@ app.post('/webhooks/webinarjam', express.raw({ type: '*/*' }), (req, res) => {
     return res.status(401).json({ error: 'Invalid or missing webhook credential' });
   }
 
-  let payload;
-  try {
-    const raw = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '';
-    payload = JSON.parse(raw);
-  } catch {
-    return res.status(400).json({ error: 'Invalid JSON body' });
-  }
-
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-    return res.status(400).json({ error: 'Expected a JSON object' });
-  }
+  const raw = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '';
+  const lead = parseBody(raw, req.get('content-type'));
 
   try {
-    handleEvent(payload);
+    handleTrigger(req.query.trigger, lead);
   } catch (err) {
     console.error('Error handling WebinarJam webhook:', err);
     return res.status(500).json({ error: 'Handler error' });
@@ -105,6 +114,7 @@ app.get('/health', (req, res) => {
 
 module.exports = app;
 module.exports.verifyWebinarJamRequest = verifyWebinarJamRequest;
+module.exports.parseBody = parseBody;
 
 if (require.main === module) {
   const PORT = process.env.PORT || 3000;

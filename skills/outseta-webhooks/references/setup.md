@@ -41,4 +41,4 @@ Use the printed URL as the notification's callback URL.
 
 ## Using Hookdeck
 
-Create a source with the **Outseta** source type and paste the same 64-character hex key you added in Outseta. Hookdeck hex-decodes it and verifies `x-hub-signature-256`. Verification is optional on the source, and Hookdeck applies no timestamp window. Update the source whenever you change the key in Outseta.
+Create a source with the **Outseta** source type and paste the same 64-character hex key you added in Outseta, unchanged. Hookdeck verifies the signature with it. Update the source whenever you change the key in Outseta.

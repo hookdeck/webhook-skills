@@ -11,7 +11,7 @@ process.env.BILL_WEBHOOK_SECURITY_KEY = SECRET;
 const { app, verifyBillSignature } = require('../src/index');
 
 const BODY = '{"metadata":{"eventId":"963507c4-8e6b-48f0-ae72-ea9c93710001","subscriptionId":"f6d06930-e3e2-4509-be37-4dbda29e0001","organizationId":"00802SYNTHETICORG001","eventType":"test","version":"1"},"payload":{"createdDate":"2026-11-18T10:15:27.127+00:00"}}';
-const BODY2 = '{"metadata":{"eventId":"963507c4-8e6b-48f0-ae72-ea9c93710002","subscriptionId":"f6d06930-e3e2-4509-be37-4dbda29e0001","organizationId":"00802SYNTHETICORG001","eventType":"bill.created","version":"1"},"payload":{"createdDate":"2026-11-18T10:20:00.000+00:00"}}';
+const BODY2 = '{"metadata":{"eventId":"963507c4-8e6b-48f0-ae72-ea9c93710002","subscriptionId":"f6d06930-e3e2-4509-be37-4dbda29e0001","organizationId":"00802SYNTHETICORG001","eventType":"bill.created","version":"1"},"bill":{"id":"00n02JZNIEYMNPY99iz9","vendorId":"00902BILKFECNEV2oji1","amount":228.99,"archived":false}}';
 
 const sign = (body, key = SECRET) => '' + crypto.createHmac('sha256', key).update(body).digest('base64');
 

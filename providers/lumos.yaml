@@ -1,41 +1,33 @@
 name: lumos
 displayName: 'Lumos'
 docs:
-  webhooks: https://developers.lumos.com/docs/webhooks
-  verification: https://lumos.help.usepylon.com/articles/9414083876-webhook-security-for-offboarding-payloads
+  webhooks: https://docs.lumos.com/integrations/webhooks-itsm-and-manual-tasks/webhooks
+  verification: https://docs.lumos.com/integrations/webhooks-itsm-and-manual-tasks/verifying-webhook-signatures
 notes: >
-  Lumos (identity governance) inline webhooks: Provisioning, Deprovisioning, Pre-Approval and
-  Request Validation. Lumos says: 'You can also add your own custom headers to any webhook, for
-  example a bearer token or an API key that your endpoint expects.' Lumos also signs each request
-  with HMAC-SHA256 over a timestamp plus the body in X-Lumos-Webhook-Signature, but the header
-  format is in a login-gated article, so the skill does NOT verify that signature: it checks the
-  custom header Hookdeck's Lumos source uses, and SKILL.md and verification.md must say plainly that
-  the Lumos signature isn't verified here (and why). No signature: requests are unsigned.
-  Authenticate with a secret header the user adds as a custom header on the Lumos webhook. The
-  header name is user-chosen, so the examples read the header name from LUMOS_WEBHOOK_HEADER
-  (default 'Authorization') and the expected value from LUMOS_WEBHOOK_SECRET (the exact, whole
-  header value, including any 'Bearer ' prefix the user typed). Look the header up
-  case-insensitively and compare the WHOLE value; do not strip or parse a 'Bearer ' prefix. Hookdeck's source checks this header too.
-  In the examples, a missing header or mismatch returns 401. Compare in constant time: Node checks lengths, then
-  crypto.timingSafeEqual on equal-length Buffers (or on SHA-256 digests of both sides); Python uses
-  hmac.compare_digest on bytes (encode both sides; never pass str, which raises on non-ASCII).
-  SKILL.md and verification.md must say plainly that a static shared credential authenticates the
-  sender, not the body, and gives no replay protection (no signature, no timestamp), so use HTTPS
-  and rotate the credential if it leaks. Model on the n8n, zapier, coterie and honeybadger skills on
-  main. Hookdeck's source type is LUMOS, labelled 'Lumos'. Hookdeck shows this setup note for the
-  source, and SKILL.md and references/setup.md must tell the user the same thing, verbatim: "Use
-  notification webhooks such as provisioning and deprovisioning. Pre-approval and request validation
-  webhooks expect a decision back and aren't supported." Body: deprovisioning payloads carry the
-  user (email, given and family name), the account on the target app, the application (name,
-  instance id), the permissions being removed, a comment and optional custom fields; field names are
-  not public, so use a clearly labelled illustrative payload. HTTPS only; redirects are not
-  followed. Pre-Approval and Request Validation hooks expect a decision in the response, which
-  Hookdeck can't return. The method isn't stated; examples accept POST. Express examples must read
-  the raw body with express.raw({ type: '*/*' }) so any content type works (and, for signatures, the
-  exact bytes are verified); parse the body only after the check.
+  Lumos (identity governance) webhooks. The docs moved from developers.lumos.com and the Pylon help
+  center to docs.lumos.com, and the signature format is now public. Two kinds are covered: SIEM
+  webhooks, which POST every new Activity Log entry as {"event": {...}} with the type in
+  event.event_type (244 types on "How Lumos Logs to Your SIEM") and succeed on any 2xx; and
+  Provisioning/Deprovisioning inline webhooks, which POST application, permissions and target_user
+  (Deprovisioning adds user) with no event name, and succeed only on a 204 or a JSON response value
+  (PROVISIONED_USER / NO_PROVISIONING_ACTION, SUCCESS / FAILURE); any other reply is marked Failed.
+  The examples return 204. Pre-Approval and Request Validation need a decision in the response and
+  aren't covered. Lumos waits 15 seconds by default and never retries. Signature: header
+  X-Lumos-Webhook-Signature = `ts=<unix ms>,sig:v1=<hex>[,sig:v1=<hex>...]`; v1 is hex
+  HMAC-SHA256(secret, `{ts}:{body}`) where the body is re-serialised as compact JSON (Lumos signs the
+  compact form; Python json.dumps(json.loads(body), separators=(",", ":")), which escapes non-ASCII,
+  so Node escapes \u0080-\uffff to match). Accept a match on any sig:v1. The signing secret is per
+  webhook (Copy Signing Secret on the saved webhook); Lumos signs Test Webhook only after saving.
+  Lumos's page prints a test vector (header ts=1694184183813,sig:v1=180fd373..., secret
+  webhook-signing-secret, a compact body); tests use it. Optional custom header: the examples also
+  compare LUMOS_WEBHOOK_HEADER (default Authorization) / LUMOS_WEBHOOK_SECRET (whole value, no Bearer
+  stripping) when set, which is what Hookdeck's LUMOS source checks. Every configured check must pass;
+  reject when nothing is configured. Deduplicate SIEM events on event.event_hash (the Activity Log
+  object says no two entries share one). HTTPS only; redirects fail; private addresses are rejected.
+  Express examples read the raw body with express.raw({ type: '*/*' }) and parse after the checks.
 testScenario:
   events:
-    - 'Provisioning webhook (illustrative payload)'
-    - 'Deprovisioning webhook (illustrative payload)'
+    - 'SIEM webhook (ADMIN_UPDATED_APP_ADMINS, the SIEM Webhooks page example)'
+    - 'Provisioning webhook (the Provisioning Webhooks page example)'
 catalog:
-  summary: 'Authenticate Lumos provisioning and deprovisioning webhooks with a custom header you name (whole value compared in constant time; the `X-Lumos-Webhook-Signature` HMAC is not verified)'
+  summary: 'Verify Lumos SIEM, provisioning and deprovisioning webhooks (X-Lumos-Webhook-Signature HMAC-SHA256 over the timestamp and compact JSON body, plus an optional custom header) and reply in the format Lumos expects'

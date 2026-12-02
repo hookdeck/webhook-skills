@@ -17,6 +17,8 @@ const PORT = process.env.PORT || 3000;
 // Signed content: `${svix-id}.${svix-timestamp}.${rawBody}`
 // Key: the endpoint's signing secret (whsec_...) with the prefix removed,
 // base64-DECODED.
+// Svix lets a sender white-label the headers to webhook-id, webhook-timestamp
+// and webhook-signature; PayFit doesn't say which it uses, so read either.
 // ---------------------------------------------------------------------------
 
 /**
@@ -70,8 +72,7 @@ function verifyPayfitWebhook(rawBody, headers, secret, toleranceSeconds = null, 
 }
 
 /**
- * Every body is { type, data }. data.companyId identifies the PayFit company;
- * effectiveDate is when it happened.
+ * Every body is { type, data }. data.companyId identifies the PayFit company.
  */
 function handleEvent(event) {
   const data = event.data || {};
@@ -110,9 +111,9 @@ app.post('/webhooks/payfit', express.raw({ type: '*/*', limit: '1mb' }), (req, r
   }
 
   const headers = {
-    'svix-id': req.get('svix-id'),
-    'svix-timestamp': req.get('svix-timestamp'),
-    'svix-signature': req.get('svix-signature'),
+    'svix-id': req.get('svix-id') ?? req.get('webhook-id'),
+    'svix-timestamp': req.get('svix-timestamp') ?? req.get('webhook-timestamp'),
+    'svix-signature': req.get('svix-signature') ?? req.get('webhook-signature'),
   };
   const rawBody = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
   if (!verifyPayfitWebhook(rawBody, headers, secret, toleranceFromEnv())) {

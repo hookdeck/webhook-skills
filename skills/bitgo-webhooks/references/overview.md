@@ -36,7 +36,8 @@ For `transfer`, `numConfirmations` sets how many confirmations a transfer needs 
 ## Delivery
 
 - BitGo needs **HTTP 200 OK**. Otherwise it retries up to 7 more times, after 1, 5, 10, 30, 60, 120 and 240 minutes.
-- Make handlers idempotent: BitGo notes you can receive the same webhook twice.
+- Delivery is at-least-once, so make handlers idempotent. Key on the resource and its state (`transfer` + `state`, `txRequestId` + `newState`).
+- Resend past notifications with the notification history and retrigger endpoints. A resend keeps its original signature.
 - **Suspension:** after 500 consecutive failed deliveries, or more than 100 consecutive failures within 7 days. A suspended webhook must be deleted and created again.
 - **URL block:** 10 non-retryable 4xx responses within 1 hour block the URL for every webhook registered to it. A successful delivery doesn't reset that counter.
 - BitGo publishes its egress IPs for allowlisting.

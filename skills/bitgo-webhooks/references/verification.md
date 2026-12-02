@@ -3,11 +3,12 @@
 ## What BitGo Documents
 
 - The [webhooks overview](https://developers.bitgo.com/docs/webhooks-overview): notifications use your secret "in conjunction with an HMAC hashing algorithm (`x-signature-sha256`)", and "You can call the Verify Webhook Notification endpoint to verify webhook notifications that you receive."
+- The [Crypto-as-a-Service webhook guide](https://developers.bitgo.com/docs/crypto-as-a-service-webhooks): BitGo sends the signature in the `x-signature-sha256` header, and "To verify the payload, compute your own HMAC-SHA256 signature of the raw request body using your secret and compare it to the signature in the header."
 - The [verify endpoint](https://developers.bitgo.com/reference/v2webhooknotificationverify) (`POST /api/v2/webhook/{webhookId}/verify`) takes `signature`, the `X-Signature-SHA256` header value (`^[0-9a-f]{64}$`), and `notificationPayload`, the payload "as JSON string". It returns `{ "webhookId": "...", "isValid": true }`.
 
-BitGo doesn't publish the local algorithm, and BitGoJS has no verification code.
+BitGo's docs give no verification code.
 
-## The Local Check (Inferred)
+## The Local Check
 
 | Part | Value |
 |---|---|
@@ -16,7 +17,7 @@ BitGo doesn't publish the local algorithm, and BitGoJS has no verification code.
 | Key | The webhook secret, as UTF-8 text |
 | Signed content | The raw request body |
 
-This follows from the header name, the documented value format and independent receivers that verify BitGo deliveries the same way. Confirm it once:
+The guide doesn't say how the secret string is encoded; the examples use it as UTF-8 text, as returned (BitGo's example secret starts `whsec_`). To cross-check a delivery:
 
 1. Receive a delivery (a simulated one is fine) and keep its raw body and header.
 2. Send both to the verify endpoint:
@@ -30,9 +31,7 @@ curl -X POST "https://app.bitgo-test.com/api/v2/webhook/$WEBHOOK_ID/verify" \
 
 3. Check that `isValid` is `true` and that the example's check agrees.
 
-(BitGo's wallet guide puts the webhook secret in the `signature` field of this example. The API reference says `signature` is the header value.)
-
-If you'd rather not depend on the inferred scheme, call the verify endpoint for each delivery instead of checking locally. That costs an API call per notification.
+(BitGo's wallet guide puts the webhook secret in the `signature` field of this example. The Crypto-as-a-Service guide and the API reference say `signature` is the header value.)
 
 ## Node.js
 
@@ -64,8 +63,9 @@ def verify_bitgo_signature(raw_body: bytes, signature: str, secret: str) -> bool
 
 | Symptom | Cause |
 |---|---|
-| No `X-Signature-SHA256` header | No webhook secret exists yet. Call `POST /api/v2/webhook/secret` |
+| No `X-Signature-SHA256` header | The notification was triggered before the webhook secret existed. Call `POST /api/v2/webhook/secret` |
 | Every request fails | The body was parsed and re-serialised. HMAC the raw bytes |
 | Fails after a rotation | The secret was rotated. Update `BITGO_WEBHOOK_SECRET` |
-| Local check fails but the verify endpoint says `isValid: true` | The inferred scheme doesn't match. Use the verify endpoint and report it |
+| A resent notification fails | Retriggered notifications keep their original signature, made with the secret in use at the time |
+| Local check fails but the verify endpoint says `isValid: true` | Check that the secret is used exactly as returned and the body wasn't changed |
 | The URL stopped receiving anything | 10 non-retryable 4xx responses in an hour blocked it |

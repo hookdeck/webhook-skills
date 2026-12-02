@@ -43,7 +43,7 @@ Test Connection sends no payload, so post one yourself:
 curl -X POST http://localhost:3000/webhooks/ukg-ready \
   -H "Content-Type: application/json" \
   -H "Authorization: $UKG_READY_AUTHORIZATION" \
-  -d '{"accountId":1001,"email":"ada@example.com"}'
+  -d '{"EventId":"abc123","EventTime":"2025-08-10T14:45:00Z","EventType":"ACCOUNT_CREATED","Payload":{"AccountFirstName":"John","AccountLastName":"Doe","AccountPrimaryEmail":"john.doe@example.com","EmployeeId":"EMP001"},"CompanyName":"Your Company Name"}'
 ```
 
 ## Troubleshooting Delivery

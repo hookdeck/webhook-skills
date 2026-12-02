@@ -69,7 +69,7 @@ function handleMessagingEvent(event: Json, channel: string): void {
         const kind = msg.text ? 'text' : (msg.attachments || []).map((a: Json) => a.type).join(',');
         console.log(`Message ${msg.mid} from ${psid} (${kind})`);
       }
-      // TODO: Reply via the Send API. Respond 200 first: Meta expects it within 5s.
+      // Your code: Reply via the Send API. Respond 200 first: Meta expects it within 5s.
       break;
     }
     case 'message_echoes':

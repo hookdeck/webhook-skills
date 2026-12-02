@@ -55,7 +55,7 @@ function verifyCheckrSignature(rawBody, signature, key) {   // rawBody: exact by
 
 Python uses the same steps with `hmac.new(key.encode(), raw_body, hashlib.sha256)` and `hmac.compare_digest`. Checkr's [webhook-verification-examples](https://github.com/checkr/webhook-verification-examples) repo has a test vector, which every example's tests check. See [references/verification.md](references/verification.md).
 
-**Hookdeck:** the Checkr source type (`CHECKR`) verifies `X-Checkr-Signature` with your API key, or with the Partner app's client secret. Verification is optional on the source. Checkr signs no timestamp, and Hookdeck applies no timestamp window.
+**Hookdeck:** the Checkr source type (`CHECKR`) verifies the Checkr signature with your oldest Secret API key, or with the Partner app's client secret. Checkr signs no timestamp, so deduplicate to make a replayed request harmless.
 
 ## Payload
 

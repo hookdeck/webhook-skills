@@ -39,4 +39,4 @@ Use the printed URL (port 443) as the webhook URL.
 
 ## Using Hookdeck
 
-Create a source with the **Klarna** source type and paste the `signing_key` as-is. Hookdeck verifies `Klarna-Signature`. Verification is optional on the source, and Hookdeck applies no timestamp window. A source holds one key, so update it as part of a rotation.
+Create a source with the **Klarna** source type and paste the `signing_key` as-is. Hookdeck verifies `Klarna-Signature`. Update the source's secret as soon as you switch the webhook to a new key.

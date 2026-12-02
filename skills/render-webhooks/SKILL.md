@@ -58,7 +58,7 @@ Python: `from standardwebhooks.webhooks import Webhook`, then `Webhook(secret).v
 
 > **For complete handlers with tests**, see [examples/express/](examples/express/), [examples/nextjs/](examples/nextjs/), [examples/fastapi/](examples/fastapi/).
 
-Render's docs print the format as `WEBHOOK_ID.WEBHOOK_TIMESTAMP.REQUEST_BODY.SIGNING_SECRET`. The secret is the HMAC **key**. Don't append it to the signed string. See [references/verification.md](references/verification.md).
+Render's docs give the message as `WEBHOOK_ID.WEBHOOK_TIMESTAMP.REQUEST_BODY` and the HMAC key as the signing secret with its `whsec_` prefix removed, base64-decoded. The secret is never part of the signed string. See [references/verification.md](references/verification.md).
 
 ## Payload
 

@@ -49,7 +49,7 @@ function verifyBillSignature(rawBody, signature, securityKey) {   // rawBody: ex
 ```
 
 - **About "minified".** BILL's guide verifies against "the unformatted (minified) version" of the payload. It does that because its walkthrough copies the body from webhook.site, which pretty-prints JSON. BILL stores the payload as a compact JSON string and sends it as is, so the raw body is already minified. **HMAC the raw bytes as received**, and never re-serialise them. BILL publishes no verification code and doesn't say "raw body" outright, so if a real delivery fails, check that nothing in front of your handler reformatted the body.
-- **The `securityKey` is shown once**, in the `POST /v3/subscriptions` response. Rotate it with `POST /v3/subscriptions/{subscriptionId}/security-key`, which returns a new one. BILL recommends rotating after you've pasted the key into an online tool for testing.
+- **The `securityKey` is shown once**, in the `POST /v3/subscriptions` response. Rotate it with `POST /v3/subscriptions/{subscriptionId}/security-key`, which returns a new one. BILL doesn't say whether the old key keeps signing for a while, so update your verifier (and your Hookdeck source) as soon as you rotate. BILL recommends rotating after you've pasted the key into an online tool for testing.
 - **Return 200.** BILL treats anything other than HTTP `200` within 10 seconds as a failure.
 - Bad or missing signature: `401`. Key not set: `500`.
 
@@ -61,7 +61,7 @@ Python uses `hmac.new(key.encode(), raw_body, hashlib.sha256)`, `base64.b64decod
 
 ## Payload
 
-The test notification body, as BILL documents it:
+Every notification has a `metadata` object, and the changed record under a key named for it: `bill`, `invoice`, `vendor`, `payment`, `mass-payment`, `bank-account`, `card-account`, `risk-verification`, `autopay`, `transaction`, `reimbursement` or `threeDsChallenge` (plus `errors` on failure events). A test notification carries `payload` instead. The test notification body, as BILL documents it:
 
 ```json
 {"metadata":{"eventId":"963507c4-8e6b-48f0-ae72-ea9c9371qw369","subscriptionId":"y2c96930-e3e2-4509-be37-4dbda29ews9q","organizationId":"00802DEVKGROHKDIY4zyx","eventType":"test","version":"1"},"payload":{"createdDate":"2026-12-15T23:15:27.127+00:00"}}
@@ -73,11 +73,20 @@ The test notification body, as BILL documents it:
 | `metadata.subscriptionId` | The subscription that matched |
 | `metadata.organizationId` | The BILL organization |
 | `metadata.eventType` / `metadata.version` | The event, for example `bill.created` version `1` |
-| `payload` | The event's object. Its shape depends on the event |
+| `bill`, `invoice`, `vendor`, ... | The changed record, under a key named for it. `payload` only in a test notification |
 
 ## Event Types
 
-Get the full catalog with `GET /v3/events/catalog`. BILL's examples use `bill.created`, `bill.updated` and `bill.archived`. Payload docs cover vendors, vendor auto-pay, AP bills, AP payments, bank accounts, card accounts, AR invoices and risk verification. Spend & Expense events need an `apiToken` header on the subscription request. A test notification has `eventType` `test`.
+Get the full catalog with `GET /v3/events/catalog`. BILL documents these, each version `1`:
+
+- Vendors: `vendor.created`, `vendor.updated`, `vendor.archived`, `vendor.restored`, and `autopay.failed` (select partners only)
+- AP: `bill.created`, `bill.updated`, `bill.archived`, `bill.restored`, `payment.updated`, `payment.failed`, `mass-payment.updated`
+- Funding accounts: `bank-account.created`, `bank-account.updated`, `card-account.created`, `card-account.updated`
+- AR: `invoice.created`, `invoice.updated`, `invoice.archived`, `invoice.restored`
+- `risk-verification.updated`
+- Spend & Expense: `spend.transaction.updated`, `spend.reimbursement.created`, `spend.reimbursement.updated`, `spend.reimbursement.deleted`, `spend.three-ds-challenge.created`. These need an `apiToken` header on the subscription request and are delivered only in production.
+
+A test notification has `eventType` `test`.
 
 ## Environment Variables
 

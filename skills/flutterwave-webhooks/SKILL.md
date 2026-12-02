@@ -22,7 +22,7 @@ metadata:
 | v4 | `flutterwave-signature` | Base64 HMAC-SHA256 of the **raw body**, keyed with the secret hash |
 | v3 | `verif-hash` | The secret hash itself (no signature) |
 
-Both versions are supported: Flutterwave has said it has no plans to deprecate v3.
+Both versions are documented side by side, and Flutterwave publishes no v3 retirement date.
 
 ## When to Use This Skill
 
@@ -63,7 +63,7 @@ function verifyFlutterwaveWebhook(rawBody, headers, secretHash) {   // rawBody: 
 
 Python uses the same steps with `hmac.new(secret.encode(), raw_body, hashlib.sha256)`, `base64.b64decode` and `hmac.compare_digest`. See [references/verification.md](references/verification.md).
 
-**Hookdeck:** the Flutterwave source type (`FLUTTERWAVE`) verifies the v4 `flutterwave-signature` with your secret hash. Verification is optional on the source; v3 sends no signature, so leave it off for v3 webhooks. Flutterwave signs no timestamp, and Hookdeck applies no timestamp window.
+**Hookdeck:** the Flutterwave source type (`FLUTTERWAVE`) verifies the v4 `flutterwave-signature` with your secret hash. v3 sends no signature, so don't enter the secret hash on a source that receives v3 webhooks. Flutterwave signs no timestamp.
 
 ## Payloads
 
@@ -96,7 +96,7 @@ v3 bodies have `event` and `data` (and sometimes `"event.type"`):
 | `refund.completed` | refund payload (no `event` field) | A refund finishes |
 | `order.authorization` | | Listed in the v4 API reference's `type` enum; no payload documented |
 | | `subscription.cancelled` | A payment plan subscription is cancelled |
-| | `bvn.completed`, `singlebillpayment.status`, `chargeback.*`, `account.tokenize`, `quote.completed` | Product-specific v3 events |
+| | `bvn.completed`, `singlebillpayment.status`, `chargeback.*`, `account.tokenize`, `quote.completed`, `preauth-card` | Product-specific v3 events |
 | | virtual card debit / OTP (no `event` field) | A virtual card is charged or needs an OTP |
 
 **Re-query before giving value.** Flutterwave tells you to confirm the transaction through the API (`status`, `amount`, `currency`, reference) before fulfilling an order. See [references/overview.md](references/overview.md).

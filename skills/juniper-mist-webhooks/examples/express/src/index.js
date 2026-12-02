@@ -48,7 +48,7 @@ function handleEvent(body) {
         break;
       case 'device-events':
       case 'device-updowns':
-        console.log(`${body.topic}: ${event.type} on ${event.device_name || event.mac}`);
+        console.log(`${body.topic}: ${event.type} on ${event.device_name || event.ap_name || event.mac || event.ap}`);
         break;
       default:
         console.log(`Mist ${body.topic} event`);

@@ -48,4 +48,4 @@ Use the printed URL as the webhook URL, then publish or change content to trigge
 ## Notes
 
 - The route uses `express.raw({ type: '*/*' })`. The HMAC covers the exact raw body, so don't put `express.json()` in front of it.
-- The webhook Secret is used as text, not base64-decoded. Only `X-Kontent-ai-Signature` is checked, not the legacy `X-KC-Signature`.
+- The webhook Secret is used as text, not base64-decoded. Kontent.ai removed legacy webhooks on November 3, 2025, so `X-Kontent-ai-Signature` is the only signature header.

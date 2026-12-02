@@ -56,7 +56,7 @@ def handle_event(body: Dict[str, Any]) -> Dict[str, Any]:
         elif topic == "audits":
             logger.info("Audit: %s by %s", event.get("message"), event.get("admin_name"))
         elif topic in ("device-events", "device-updowns"):
-            logger.info("%s: %s on %s", topic, event.get("type"), event.get("device_name") or event.get("mac"))
+            logger.info("%s: %s on %s", topic, event.get("type"), event.get("device_name") or event.get("ap_name") or event.get("mac") or event.get("ap"))
         else:
             logger.info("Mist %s event", topic)
     return {"received": True, "topic": topic, "events": len(events)}

@@ -1,6 +1,6 @@
 # Zoho Flow Webhooks - Express Example
 
-Minimal Express example of receiving requests from Zoho Flow's [Send Webhook action](https://help.zoho.com/portal/en/kb/flow/user-guide/create-a-flow/webhook/articles/outgoing-webhooks) and authenticating them with a secret header.
+Minimal Express example of receiving requests from Zoho Flow's [Send Webhook action](https://help.zoho.com/portal/en/kb/flow/user-guide/create-a-flow/actions-logic/articles/outgoing-webhooks) and authenticating them with a secret header.
 
 Zoho Flow doesn't sign these requests. The action sends a secret header (an API Key auth profile with header placement, or a header on the action), and the handler compares that header's whole value with `ZOHO_FLOW_WEBHOOK_SECRET` in constant time. The action's method is yours to choose, so the route accepts GET, POST, PUT, PATCH and DELETE.
 

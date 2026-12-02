@@ -10,11 +10,11 @@
 | Signed content | The raw request body |
 | Timestamp | None |
 
-The docs describe the hash ("HMAC-SHA512, with the body of the webhook notification and the merchant's Signature Key") but don't print a sample header. Deliveries look like `sha512=7A3C...`, uppercase.
+The docs describe the hash ("HMAC-SHA512, with the body of the webhook notification and the merchant's Signature Key") but don't print a sample header. Public receivers expect `sha512=` followed by uppercase hex.
 
 ## The Key Is Text
 
-A Signature Key is 128 hex characters. Authorize.net's `transHashSHA2` (transaction response hash) hex-decodes it before use. Webhooks use the key string directly. If verification always fails and you are decoding the key, stop decoding it.
+A Signature Key is 128 hex characters. For `transHashSHA2` (the transaction response hash), Authorize.net's [hash guide](https://developer.authorize.net/support/hash_upgrade.html) says to convert the key into a byte array first. Webhooks use the key string directly. If verification always fails and you are decoding the key, stop decoding it.
 
 ## Node.js
 

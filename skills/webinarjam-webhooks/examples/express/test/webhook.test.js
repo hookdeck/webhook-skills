@@ -6,23 +6,14 @@ process.env.WEBINARJAM_WEBHOOK_SECRET = SECRET;
 delete process.env.WEBINARJAM_WEBHOOK_HEADER; // default: Authorization
 
 const app = require('../src/index');
-const { verifyWebinarJamRequest } = require('../src/index');
+const { verifyWebinarJamRequest, parseBody } = require('../src/index');
 
-// Illustrative payload: WebinarJam does not document field names.
-const lead = {
-  event: 'registered',
-  first_name: 'Ada',
-  last_name: 'Lovelace',
-  email: 'ada@example.com',
-  phone: '+15555550100',
-  live_room_link: 'https://example.com/live',
-  replay_link: 'https://example.com/replay',
-  unsubscribe_link: 'https://example.com/unsubscribe',
-};
+// Test input only: WebinarJam publishes no example body or field names.
+const body = JSON.stringify({ test: true });
 
-function post(body = JSON.stringify(lead), headers = {}, contentType = 'application/json') {
+function post(payload = body, headers = {}, contentType = 'application/json', path = '/webhooks/webinarjam') {
   return request(app)
-    .post('/webhooks/webinarjam')
+    .post(path)
     .set('Content-Type', contentType)
     .set(headers)
     .send(body);
@@ -54,23 +45,16 @@ describe('WebinarJam webhook (Express)', () => {
     expect((await post(undefined, { Authorization: SECRET + 'x' })).status).toBe(401);
   });
 
-  it('accepts any content type and parses the body only after the check', async () => {
-    const res = await post(JSON.stringify(lead), { Authorization: SECRET }, 'text/plain');
-    expect(res.status).toBe(200);
+  it('accepts any content type, including a body that is not JSON', async () => {
+    expect((await post(body, { Authorization: SECRET }, 'text/plain')).status).toBe(200);
+    expect((await post('not json', { Authorization: SECRET })).status).toBe(200);
+    expect((await post('a=1&b=2', { Authorization: SECRET }, 'application/x-www-form-urlencoded')).status).toBe(200);
   });
 
-  it('returns 400 for invalid JSON once authenticated', async () => {
-    expect((await post('not json', { Authorization: SECRET })).status).toBe(400);
-  });
-
-  it('returns 400 for a non-object body', async () => {
-    expect((await post('[1]', { Authorization: SECRET })).status).toBe(400);
-  });
-
-  it.each(['registered', 'attended_live', 'missed_live', 'left_early', 'purchased', 'other'])(
-    'handles the %s trigger',
-    async (event) => {
-      const res = await post(JSON.stringify({ ...lead, event }), { Authorization: SECRET });
+  it.each(['registered', 'attended-live', 'attended-replay', 'purchased', 'missed', 'left-early', 'other'])(
+    'routes the %s trigger parameter',
+    async (trigger) => {
+      const res = await post(body, { Authorization: SECRET }, 'application/json', `/webhooks/webinarjam?trigger=${trigger}`);
       expect(res.status).toBe(200);
     }
   );
@@ -82,6 +66,14 @@ describe('WebinarJam webhook (Express)', () => {
     } finally {
       process.env.WEBINARJAM_WEBHOOK_SECRET = SECRET;
     }
+  });
+});
+
+describe('parseBody', () => {
+  it('parses form fields, JSON, or keeps the raw text', () => {
+    expect(parseBody('a=1&b=2', 'application/x-www-form-urlencoded')).toEqual({ a: '1', b: '2' });
+    expect(parseBody('{"a":1}', 'application/json')).toEqual({ a: 1 });
+    expect(parseBody('not json', 'text/plain')).toEqual({ raw: 'not json' });
   });
 });
 

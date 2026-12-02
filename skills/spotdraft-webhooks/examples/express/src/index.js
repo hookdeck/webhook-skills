@@ -52,16 +52,29 @@ function verifySpotDraftWebhook(rawBody, contentHash, hmacKey) {
 }
 
 /**
- * SpotDraft's webhook guides don't publish the payload fields, so this example
- * assumes none. Log the top-level keys of the first real delivery, then dispatch
- * on the field that carries the activity (CONTRACT_CREATED, CONTRACT_EXECUTED,
- * ...). SpotDraft suggests deduplicating by delivery id or payload fingerprint;
- * a hash of the raw body is a fingerprint that doesn't depend on field names.
+ * The body names its type in the top-level `activity` field (see the Sample
+ * Webhook Request in SpotDraft's API reference). It carries no delivery id, so
+ * SpotDraft suggests deduplicating on a payload fingerprint: a hash of the raw
+ * body. Don't dedupe on contract_id, which every event for a contract shares.
  */
 function handleEvent(payload, rawBody) {
-  const fields = payload && typeof payload === 'object' ? Object.keys(payload) : [];
   const fingerprint = crypto.createHash('sha256').update(rawBody).digest('hex');
-  console.log(`SpotDraft webhook ${fingerprint.slice(0, 16)} with fields: ${fields.join(', ')}`);
+  const activity = payload && typeof payload === 'object' ? payload.activity : undefined;
+  const contractId = payload && typeof payload === 'object' ? payload.contract_id : undefined;
+  // Your code: skip the delivery if you've already stored this fingerprint.
+  switch (activity) {
+    case 'CONTRACT_EXECUTED':
+      // Your code: fetch the executed contract from the SpotDraft API in a worker.
+      console.log(`SpotDraft contract ${contractId} executed (${fingerprint.slice(0, 16)})`);
+      break;
+    case 'CONTRACT_SIGNED':
+    case 'CONTRACT_SENT_TO_COUNTERPARTY':
+    case 'CONTRACT_CREATED':
+      console.log(`SpotDraft ${activity} for contract ${contractId} (${fingerprint.slice(0, 16)})`);
+      break;
+    default:
+      console.log(`Unhandled SpotDraft activity: ${activity}`);
+  }
   return { received: true };
 }
 

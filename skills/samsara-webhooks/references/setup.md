@@ -14,7 +14,7 @@
 
 To get events:
 
-- **Alerts:** in an alert's configuration, add the action that sends a webhook and choose this webhook.
+- **Alerts:** on an alert's configuration page, choose this webhook and the payload version: 2.0 (Enriched) or 1.0 (Legacy).
 - **Event Subscriptions:** subscribe the webhook to event types (Webhooks 2.0) in the dashboard or through the API.
 
 ## Test
@@ -22,7 +22,7 @@ To get events:
 Click **Test** on the webhook's configuration page. Samsara sends a signed `Ping`:
 
 ```json
-{ "eventId": "...", "eventMs": 1731924900123, "eventType": "Ping", "event": { "text": "Ping" } }
+{ "eventId": "8928d556-72f5-439c-a924-953022c44bfb", "eventMs": 1589474494538, "eventType": "Ping", "event": { "text": "Ping" } }
 ```
 
 ### Local testing with the Hookdeck CLI
@@ -35,8 +35,8 @@ Use the printed URL as the webhook URL, click **Test**, and inspect the request 
 
 ## Using Hookdeck
 
-Create a source with the **Samsara** source type and paste the secret key exactly as Samsara shows it. Hookdeck decodes the base64 and verifies `X-Samsara-Signature` against `v1:<X-Samsara-Timestamp>:<body>`. Verification is optional on the source, and Hookdeck applies no timestamp window. Point the Samsara webhook at the source URL and add your handler as the destination.
+Create a source with the **Samsara** source type and paste the secret key exactly as Samsara shows it. Hookdeck verifies the signature on each delivery. Point the Samsara webhook at the source URL and add your handler as the destination.
 
 ## Rotating the Secret
 
-If you regenerate the webhook's secret key in Samsara, update `SAMSARA_WEBHOOK_SECRET` (and the Hookdeck source) at the same time. Samsara signs with one key per webhook, so requests fail verification until both sides match.
+Samsara documents no way to rotate a webhook's secret key. To change it, create a new webhook, deploy its key to `SAMSARA_WEBHOOK_SECRET` (and the Hookdeck source), then delete the old webhook. Samsara signs with one key per webhook, so requests fail verification until both sides match.

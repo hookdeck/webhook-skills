@@ -68,9 +68,9 @@ Merge fields that no longer exist (a deleted custom field, a deactivated integra
 
 ## The Notifications API Is Different
 
-Zoho CRM also has a notifications API (`POST /crm/v8/actions/watch`) that calls a `notify_url` when records change. It doesn't use these webhook settings: it sends back a `token` (up to 50 characters) and `channel_id` **in the body** of each callback. A header check doesn't cover it, and neither does Hookdeck's Zoho CRM source type. If you use it, check the body `token` yourself. See [Enable notifications](https://www.zoho.com/crm/developer/docs/api/v8/notifications/enable.html).
+Zoho CRM also has a notifications API (`POST /crm/v8/actions/watch`) that calls a `notify_url` when records change. It doesn't use these webhook settings: it sends back a `token` (up to 50 characters) and `channel_id` **in the body** of each callback. A header check doesn't cover it. If you use it, check the body `token` yourself. See [Enable notifications](https://www.zoho.com/crm/developer/docs/api/v8/notifications/enable.html).
 
 ## Full Reference
 
-- [Configuring webhooks (help)](https://help.zoho.com/portal/en/kb/crm-v2/automate-business-processes/actions/articles/crm-v2-webhooks-workflow)
+- [Configuring webhooks (help)](https://help.zoho.com/portal/en/kb/crm-v2-1/automate-business-processes/actions/articles/crm-v2-webhooks-workflow)
 - [Create webhook API](https://www.zoho.com/crm/developer/docs/api/v8/create-webhook.html)

@@ -29,11 +29,11 @@ The page also lists `CONTRACT_MARK_FOR_EXECUTION`, `CONTRACT_UNMARK_FOR_EXECUTIO
 | Method and body | `POST` with a JSON payload |
 | Signature | `X-SD-WEBHOOK-CONTENT-HASH`, hex HMAC-SHA512 of the raw body, base64-decoded `hmac_key` |
 | Activity list | Yes: [Webhooks](https://developer.spotdraft.com/docs/webhooks), about 40 `only_for_activities` values |
-| Payload fields | Not in the webhook guides; they refer to the API reference |
-| Delivery ID header | Not named |
-| Retries | Retried at 5, 10, 20, 40, 80, then 160 minutes after each failed attempt (non-2xx, timeout or connection failure) |
+| Payload fields | In the [API reference](https://developer.spotdraft.com/api-reference/)'s Sample Webhook Request: top-level `activity` (the type), `activity_data` (`performed_by`, `timestamp`), `contract_id` and other contract fields; examples for 13 activities |
+| Delivery ID | None in the documented body or headers |
+| Retries | Retried at 5, 10, 20, 40, 80, then 160 minutes after each failed attempt (non-2xx, timeout or connection failure). `POST /api/v2.1/public/contracts/webhooks/re_trigger_latest/` re-sends the latest webhook call per contract |
 | Timeouts | 5 seconds to connect, 60 seconds for a response |
-| Disablement | After 6 consecutive failed deliveries; re-enable under Settings -> Developer settings -> Webhooks |
+| Disablement | After 6 consecutive failed deliveries on the subscription (first attempts and retries of any event); re-enable under Settings -> Developer settings -> Webhooks |
 | Logs | In the app: successes kept 30 days, failures 90 days |
 | Timestamp / replay window | None |
 | Test vector | None |

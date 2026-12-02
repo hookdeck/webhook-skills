@@ -43,6 +43,7 @@ Event names are exactly as in Act-On's Event Catalog (dots and hyphens as shown)
 | `subscription-category.updated` | A contact updates a subscription category | Same as `.added` |
 | `crm.connected` | A user connects a CRM | `crmDisplayName`, `detail`, `timestamp` |
 | `crm.disconnected` | A user disconnects a CRM | Same as `crm.connected` |
+| `automated-program-step.executed` | A contact reaches an Outgoing Webhooks step in an Act-On Contacts based Automated Program | The contact fields mapped in the step, plus `automatedProgramLink`, `contactReportLink`, `crmLink`, `description`, `externalId`, `name`, `programId`, `recId`, `stepId`, `stepName`, `timestamp` (field list only; Act-On prints no example) |
 | `email-message.scheduled` | An email message is scheduled | `accountId`, `accountName`, `creatorId`, `creatorName`, `messageId`, `numTargetedRecipients`, `previewText`, `scheduledTimeZone`, `scheduledTimestamp`, `schedulingOfEmail`, `selectedSender`, `subject`, `title` |
 
 Slack and Teams have preconfigured variants (`automated-program.started.slack`, `automated-program.stopped.slack`, `automated-program.started.teams`, `automated-program.stopped.teams`) whose payloads are formatted for those platforms. They are meant for Slack and Teams incoming webhooks, not for a signature-verifying handler.
@@ -60,6 +61,7 @@ Use one endpoint per event type for these. Two more notes from Act-On's own exam
 ## Special Requirements
 
 - `form.submitted` needs additional setup: configure each Form that should trigger a webhook on submission.
+- `automated-program-step.executed` is sent when a contact reaches an Outgoing Webhooks step in an Automated Program whose source is a segment of Act-On Contacts ([Act-On's guide](https://connect.act-on.com/hc/en-us/articles/27124534261911-Use-an-Automated-Program-Webhook-to-Send-Contacts-to-an-External-System)).
 - `contact-lead-score.upper-threshold-surpassed` must be activated by Act-On technical support. It checks for score changes every 5 minutes.
 - Each webhook is limited to 10 channels (for example 10 Form IDs or Program IDs). Create more webhooks for more.
 

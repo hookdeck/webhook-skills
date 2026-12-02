@@ -10,10 +10,40 @@ beforeAll(() => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
 });
 
-// ILLUSTRATIVE payload: UKG Ready shows the real shape only in the app, per subscription
-// (the fields you tick). These field names are made up for the test.
-const accountCreated = { accountId: 1001, firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com' };
-const accountUpdated = { accountId: 1001, email: 'ada.lovelace@example.com', phone: '555-0100' };
+// Bodies from UKG's Webhooks Events Catalog example (ACCOUNT_CREATED) and the Employee
+// Schedule Update page's example (WeekScheduleWithCcTable omitted; email and company name
+// replaced with placeholders).
+const accountCreated = {
+  EventId: 'abc123',
+  EventTime: '2025-08-10T14:45:00Z',
+  EventType: 'ACCOUNT_CREATED',
+  Payload: {
+    AccountFirstName: 'John',
+    AccountLastName: 'Doe',
+    AccountPrimaryEmail: 'john.doe@example.com',
+    EmployeeId: 'EMP001',
+  },
+  CompanyName: 'Your Company Name',
+};
+const scheduleUpdate = {
+  EventId: '12345',
+  EventTime: '2026-03-29T18:27:00Z',
+  EventType: 'EMPLOYEE_SCHEDULE_UPDATE',
+  Payload: {
+    WeekScheduleTable: {
+      items: [
+        {
+          scheduleDate: '04/02/2026',
+          shifts: [{ fromTimeMin: '06:27a', fromTimeMax: '', toTimeMin: '06:34p', toTimeMax: '', totalTime: '12.11' }],
+        },
+      ],
+    },
+    PrimaryEmail: 'user1@example.com',
+    EmployeeId: 'EE01',
+    EmployeeIdentifier: '4370412164',
+    CompanyName: 'Your Company Name',
+  },
+};
 
 function makeRequest(
   headers: Record<string, string> = {},
@@ -34,8 +64,8 @@ describe('UKG Ready webhook route', () => {
     expect(await res.json()).toEqual({ received: true });
   });
 
-  it('accepts an ACCOUNT_UPDATED style payload', async () => {
-    const res = await POST(makeRequest({ Authorization: AUTH }, JSON.stringify(accountUpdated)));
+  it('accepts an EMPLOYEE_SCHEDULE_UPDATE delivery', async () => {
+    const res = await POST(makeRequest({ Authorization: AUTH }, JSON.stringify(scheduleUpdate)));
     expect(res.status).toBe(200);
   });
 

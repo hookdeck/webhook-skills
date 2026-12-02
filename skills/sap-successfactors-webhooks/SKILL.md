@@ -14,10 +14,12 @@ metadata:
 
 # SAP SuccessFactors Webhooks
 
-SAP SuccessFactors has no webhook product. The closest thing is an **Integration Center REST
-outbound integration** (Trigger Type: Scheduled, run on its schedule or with Run Now) that calls
-your URL. SAP's REST outbound page documents only the Scheduled trigger; Intelligent Services
-(event-triggered) integrations are not covered here.
+SAP SuccessFactors has no webhook subscriptions for REST endpoints. The closest thing is an
+**Integration Center REST outbound integration** that calls your URL: a Scheduled integration runs
+on its schedule or with Run Now, and one linked to an Intelligent Services event (for example
+Change in Manager) in Intelligent Services Center runs each time that event fires. Both use the
+same REST destination settings. Intelligent Services' separate External Event Notifications, which
+send SOAP messages through Event Subscription Management, are not covered here.
 Requests are **not signed**: the REST connection's Authentication Type is either **Basic
 Authentication** or **OAuth**, and this skill covers Basic. OAuth is not covered by Hookdeck's SAP
 SuccessFactors source.
@@ -109,14 +111,16 @@ def verify(headers, username, password):
 - **Body:** the fields the integration author maps from a starting entity, in the chosen Payload
   Format (JSON or XML). There is **no vendor event field**; the examples use a clearly labelled
   illustrative payload. Parse JSON when the content type says so, otherwise keep the raw text, and
-  handle an empty body (a GET, or an empty run).
+  handle an empty body (an empty run, or possibly a GET).
 - **Timing and retries:** answer within five minutes. Integration Center sends an HTTP retry on
   `429`, `500`, `503` and `504`; `401` and `403` stop the integration.
 
 ## Event Types
 
-SAP SuccessFactors defines no event type strings. What the integration sends is whatever the
-author configured, so route on your own mapped fields. See
+SAP SuccessFactors defines no event type strings, even for integrations an Intelligent Services
+event triggers (they start from the event's business keys, and no event field is documented in the
+output). What the integration sends is whatever the author configured, so route on your own mapped
+fields or give each integration its own URL path. See
 [references/overview.md](references/overview.md).
 
 ## Environment Variables

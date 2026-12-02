@@ -19,7 +19,7 @@ In the portal, open the Advanced Integrated Visibility docs or **My Projects > A
 | Destination URL | Your HTTPS endpoint |
 | Security Token | The token from step 1 |
 | Payload language | Your preferred language |
-| Tracking Type | Detailed or event-specific tracking response |
+| Tracking Type | Detailed tracking response (event-specific is marked coming soon) |
 
 FedEx sends a signed mock tracking payload. See [Test Webhook](https://developer.fedex.com/api/en-us/catalog/shipment-visibility-webhook/docs/introduction/test-webhook.html).
 
@@ -37,4 +37,4 @@ Use the printed URL as the destination URL in "Try this webhook".
 
 ## Using Hookdeck
 
-Create a source with the **FedEx** source type and paste the security token. Hookdeck verifies `fdx-signature`. Verification is optional on the source, and Hookdeck applies no timestamp window.
+Create a source with the **FedEx** source type and paste the security token. Hookdeck verifies the signature on each notification.

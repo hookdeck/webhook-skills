@@ -32,4 +32,4 @@ Use the printed URL as the webhook URL.
 
 ## Using Hookdeck
 
-Create a source with the **Monnify** source type and paste your client secret key. Hookdeck verifies `monnify-signature`. Verification is optional on the source, and Hookdeck applies no timestamp window. Leave verification off while you test with the sandbox, which doesn't sign.
+Create a source with the **Monnify** source type and paste your client secret key. Hookdeck verifies `monnify-signature`. Leave verification off while you test with the sandbox, which doesn't sign.

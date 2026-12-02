@@ -84,7 +84,7 @@ def env(monkeypatch):
     monkeypatch.setenv("FLUTTERWAVE_SECRET_HASH", SECRET_HASH)
 
 
-def test_documented_test_vector():
+def test_fixed_computed_vector():
     body = b'{"webhook_id":"wbk_test0001","timestamp":1739877172874,"type":"charge.completed","data":{"id":"chg_test0001","status":"succeeded"}}'
     headers = {"flutterwave-signature": "XyZb/PVeYo0px7D4KQpa/nS7KkPGH1fK7X84YdQO2Ms="}
     assert verify_flutterwave_webhook(body, headers, SECRET_HASH) == "v4"

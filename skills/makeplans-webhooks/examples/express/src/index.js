@@ -10,7 +10,7 @@ const PORT = process.env.PORT || 3000;
 
 // ---------------------------------------------------------------------------
 // MakePlans signs webhooks with X-MakePlans-Signature: "sha256=" + HMAC-SHA256
-// of the request body, keyed with your Account secret (Setup > Webhooks; it is
+// of the request body, keyed with your Account secret (Webhooks page; it is
 // not the API key). MakePlans' docs show a 64-character lowercase hex example
 // and no code, so hex is inferred from that example.
 // ---------------------------------------------------------------------------

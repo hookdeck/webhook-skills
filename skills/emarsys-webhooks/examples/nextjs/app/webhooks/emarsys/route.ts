@@ -25,10 +25,10 @@ function handlePayload(payload: EmarsysPayload): void {
 
   if (eventData && typeof eventData === 'object') {
     console.log(`Webhook node call with event_data (program ${programId}, at ${eventTime})`);
-    // TODO: act on the triggering event's attributes in payload.event_data
+    // Your code: act on the triggering event's attributes in payload.event_data
   } else {
     console.log(`Webhook node contact payload (program ${programId}, at ${eventTime})`);
-    // TODO: act on the contact field values and Additional data at the top level
+    // Your code: act on the contact field values and Additional data at the top level
   }
 }
 

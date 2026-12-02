@@ -1,10 +1,10 @@
 name: zoho-flow
 displayName: Zoho Flow
 docs:
-  webhooks: https://help.zoho.com/portal/en/kb/flow/user-guide/create-a-flow/webhook/articles/outgoing-webhooks
-  verification: https://help.zoho.com/portal/en/kb/flow/user-guide/create-a-flow/webhook/articles/outgoing-webhooks
+  webhooks: https://help.zoho.com/portal/en/kb/flow/user-guide/create-a-flow/actions-logic/articles/outgoing-webhooks
+  verification: https://help.zoho.com/portal/en/kb/flow/user-guide/create-a-flow/actions-logic/articles/outgoing-webhooks
 notes: >
-  Zoho Flow's Send Webhook action (Builder > Logic > Webhooks), i.e. outgoing webhooks from a
+  Zoho Flow's Send Webhook action (Built-ins > Outbound Utility > Webhooks; Logic > Webhooks in the older article), i.e. outgoing webhooks from a
   flow, not Flow's incoming webhook trigger. No signature: requests are unsigned. Authenticate with
   a secret header: either an auth profile of type API Key (Settings > Auth Profiles; Parameter Name
   = header name, API Key Placement = header) used through a connection (Settings > Connections),
@@ -18,7 +18,7 @@ notes: >
   Flow's auto rerun (help article on rerunning failed flows) retries failed actions on internal
   errors and 408/409/429/500/503/504, at 5 min then 10 min, 30 min, 1, 3, 6, 12 and 24 h (8 in all),
   resuming from the failed action; it doesn't name Send Webhook, so hedge. Timeout is not documented.
-  Hookdeck source type ZOHO_FLOW (API_KEY, header name + value, verification optional).
+  Hookdeck source type ZOHO_FLOW (API_KEY, header name + value).
 testScenario:
   events:
     - 'Send Webhook action from a form-submission flow (illustrative JSON body)'

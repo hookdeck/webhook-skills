@@ -61,24 +61,35 @@ Python uses `hmac.new(secret.encode(), raw_body, hashlib.sha256)`, `bytes.fromhe
 
 ## Payload
 
+Mist's own `mxedge-events` example, from the [Mist OpenAPI spec](https://github.com/mistsys/mist_openapi):
+
 ```json
 {
-  "topic": "audits",
   "events": [
     {
-      "admin_name": "Jane Admin",
-      "id": "5f1e2d3c-...",
-      "message": "Update Site Settings",
-      "org_id": "9a1b2c3d-...",
-      "site_id": "7e6d5c4b-...",
-      "src_ip": "192.0.2.10",
-      "timestamp": 1763460900.123
+      "audit_id": "8912e5cb-8ddd-41f7-be5f-476a7abbf658",
+      "component": null,
+      "mxedge_id": "00000000-0000-0000-1000-020000230522",
+      "mxedge_name": "demo123",
+      "org_id": "203d3d02-dbc0-4c1b-9f41-76896a3330f4",
+      "timestamp": 1763546876.209649,
+      "type": "ME_CONFIG_CHANGED_BY_USER"
+    },
+    {
+      "audit_id": "48efa5bf-d290-4e93-80ca-4dbf72f4187a",
+      "component": null,
+      "mxedge_id": "00000000-0000-0000-1000-020000a5fca1",
+      "mxedge_name": "test123",
+      "org_id": "203d3d02-dbc0-4c1b-9f41-76896a3330f4",
+      "timestamp": 1763546876.417778,
+      "type": "ME_CONFIG_CHANGED_BY_USER"
     }
-  ]
+  ],
+  "topic": "mxedge-events"
 }
 ```
 
-Every delivery has a `topic` and an `events` array. One `POST` can carry several events. The fields inside each event depend on the topic.
+Every delivery has a `topic` and an `events` array. One `POST` can carry several events, unless the webhook sets `single_event_per_message` (only some topics allow it). The fields inside each event depend on the topic.
 
 ## Topics
 

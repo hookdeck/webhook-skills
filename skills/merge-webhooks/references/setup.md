@@ -21,7 +21,7 @@ You can regenerate it if it leaks. Every receiver (and Hookdeck source) then nee
 
 ## 3. Send a Test Request
 
-Click **Send test POST request** next to your URL. Merge sends a sample payload to it.
+Click **Send test POST request** next to your URL. Merge's docs say it sends a sample payload, but Merge's own agent skill ([references/webhooks.md](https://github.com/merge-api/merge-unified-skills/blob/a88643cb6983171438adf769a1a6cd0d59c96dd2/skills/onboarding/references/webhooks.md)) says it sends a connectivity ping, `{"response": "Success! This URL will be notified."}`, with no `hook`. Make sure your handler returns `2xx` for it, and link a test account through Merge Link to see real `LinkedAccount.linked` and `LinkedAccount.sync_completed` events.
 
 ### Local testing with the Hookdeck CLI
 
@@ -33,4 +33,4 @@ Use the printed URL for the webhook, then send a test request.
 
 ## Using Hookdeck
 
-Create a source with the **Merge** source type and paste the signature key from the Security section. Hookdeck verifies `X-Merge-Webhook-Signature` and ignores `=` padding on both sides. Verification is optional on the source, and Hookdeck applies no timestamp window. Update the source if you regenerate the key.
+Create a source with the **Merge** source type and paste the signature key from the Security section. Hookdeck verifies the signature. Update the source as soon as you regenerate the key.

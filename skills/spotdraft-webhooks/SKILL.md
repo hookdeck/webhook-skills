@@ -46,7 +46,7 @@ function verifySpotDraftWebhook(rawBody, contentHash, hmacKey) {    // rawBody: 
 
 See [references/verification.md](references/verification.md) for Python and debugging.
 
-**Hookdeck:** the SpotDraft source type (`SPOTDRAFT`) verifies `X-SD-WEBHOOK-CONTENT-HASH` with the `hmac_key`, pasted exactly as the API returns it (base64; Hookdeck decodes it). Verification is optional on the source, and Hookdeck applies no timestamp window (SpotDraft signs none).
+**Hookdeck:** the SpotDraft source type (`SPOTDRAFT`) verifies `X-SD-WEBHOOK-CONTENT-HASH` with the `hmac_key`, pasted exactly as the API returns it (base64; Hookdeck decodes it).
 
 ## Events
 
@@ -68,7 +68,7 @@ SpotDraft's [Webhooks page](https://developer.spotdraft.com/docs/webhooks) lists
 
 The page also lists `CONTRACT_MARK_FOR_EXECUTION`, `CONTRACT_UNMARK_FOR_EXECUTION`, `CONTRACT_ENTITY_UPDATED` and `CONTRACT_ACTIVITY_LOG_COMMENT_CREATED`; approvals and structured data (`CONTRACT_APPROVAL_REQUESTED`, `CONTRACT_APPROVAL_COMPLETED`, `CONTRACT_EXTERNAL_METADATA_CREATED` / `_UPDATED`, `CONTRACT_KEY_POINTER_CREATION` / `_UPDATION`); counterparties (`COUNTER_PARTY_CREATED` / `_UPDATED`, `COUNTER_PARTY_CONTACT_CREATED` / `_UPDATED`, `COUNTER_PARTY_ADDRESS_CREATED` / `_UPDATED`); and email events (`POSTMARK_EMAIL_EVENT`, `SIGNING_EMAIL_DELIVERED` / `_OPENED` / `_NOT_DELIVERED` / `_LINK_CLICKED`, the same four `REDLINING_EMAIL_*` values, and `CONTRACT_SIGNATURE_REQUESTED_NOTIFICATION_SENT`).
 
-The guides don't publish the payload fields (they point to the API reference for version-specific fields), and SpotDraft calls a delivery "a change signal": fetch the contract from the API when you need the full record. The examples assume no field and fingerprint the raw body for deduplication; log the first real delivery and add dispatch on the activity field.
+The [API reference](https://developer.spotdraft.com/api-reference/)'s Sample Webhook Request gives the body: a flat contract object (`contract_id`, `contract_title`, `contract_status`, `contract_kind`, `business_user`, `legal_user`, `counterparties`, `created_at`) plus `activity`, the activity type to route on, and `activity_data` (`performed_by`, `timestamp`, and extra keys for some activities). It prints examples for 13 activities. SpotDraft calls a delivery "a change signal": fetch the contract from the API when you need the full record. The body has no delivery ID, so the examples fingerprint the raw body for deduplication, as SpotDraft suggests; don't dedupe on `contract_id`, which every event for the contract shares.
 
 ## Environment Variables
 

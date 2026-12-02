@@ -2,7 +2,7 @@
 
 ## What Close Sends
 
-Close is a sales CRM. A webhook subscription fires "when an event matches a set of object types and actions", for example leads, contacts, opportunities, tasks and activities being created, updated or deleted. See Close's [event log documentation](https://developer.close.com/topics/webhooks/) for the object types and actions you can subscribe to.
+Close is a sales CRM. A webhook subscription fires "when an event matches a set of object types and actions", for example leads, contacts, opportunities, tasks and activities being created, updated or deleted. See Close's [List of Event Types](https://developer.close.com/api/resources/events/list-of-event-types) for the object types and actions you can subscribe to, and [Webhooks](https://developer.close.com/api/resources/webhooks) for delivery rules.
 
 ## Payload
 
@@ -33,6 +33,8 @@ The `event` object:
 - **Response:** "Your endpoint must respond with a 2xx status code within 15 seconds." Establishing the connection must take no longer than 5 seconds.
 - **Retries:** failed deliveries are retried with exponential backoff, up to every 20 minutes, for up to 72 hours before being dropped.
 - **Timestamp window:** none documented.
+- **Pausing:** a subscription is paused, and its queue cleared, at 100,000 backlogged events or after 3 days of failed deliveries. Re-activate it with `PUT /api/v1/webhook/{id}/` and `"status": "active"`.
+- **Ordering:** not guaranteed. Compare `event.date_updated` before overwriting newer state.
 
 ## Idempotency
 

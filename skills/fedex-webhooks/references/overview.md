@@ -17,7 +17,7 @@ When you create the webhook, FedEx validates the URL. "If FedEx receives any res
 
 ## Payload
 
-You pick a payload language and a tracking type: **Detailed Tracking Response** (the shipment's whole event history) or **Event-Specific Tracking Response**. Account-number subscriptions include secured (PII) data such as shipper and recipient details, signature or picture proof of delivery and GPS coordinates. Proof-of-delivery images can arrive in a later notification than the delivery event. Use the downloadable schema and the Tracking Reference Guide for field definitions and codes.
+You pick a payload language and a tracking type: **Detailed Tracking Response** (the shipment's whole event history), the default and only option today; FedEx marks **Event-Specific Tracking Response** as coming soon. Account-number subscriptions include secured (PII) data such as shipper and recipient details, signature or picture proof of delivery and GPS coordinates. Use the downloadable schema and the Tracking Reference Guide for field definitions and codes.
 
 ## Delivery and Retries
 

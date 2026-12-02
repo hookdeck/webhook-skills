@@ -1,6 +1,6 @@
 # Zoho CRM Webhooks - Express Example
 
-Minimal Express example of receiving [Zoho CRM workflow webhooks](https://help.zoho.com/portal/en/kb/crm-v2/automate-business-processes/actions/articles/crm-v2-webhooks-workflow) and authenticating them with a secret header.
+Minimal Express example of receiving [Zoho CRM workflow webhooks](https://help.zoho.com/portal/en/kb/crm-v2-1/automate-business-processes/actions/articles/crm-v2-webhooks-workflow) and authenticating them with a secret header.
 
 Zoho CRM doesn't sign webhooks. You add a Custom Parameter under the webhook's Header, and the handler compares that header's whole value with `ZOHO_CRM_WEBHOOK_SECRET` in constant time. CRM only sends headers on POST and PUT, so the route accepts those two methods.
 

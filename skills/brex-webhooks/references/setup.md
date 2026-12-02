@@ -18,7 +18,7 @@ curl -X POST https://api.brex.com/v1/webhooks \
   }'
 ```
 
-Create Webhook requires an `Idempotency-Key` header. To receive `EXPENSE_PAYMENT_UPDATED`, register with a user that has the `CARD_ADMIN` role. Only **one endpoint per `client_id`** is allowed, so to change the URL or events later, update the existing webhook with `PUT /v1/webhooks/{id}`. Manage it with:
+Create Webhook requires an `Idempotency-Key` header, and registering needs the `openid` and `offline_access` scopes. To receive `EXPENSE_PAYMENT_UPDATED`, the token also needs the `expenses.card.readonly` scope and the `CARD_ADMIN` role. Only **one endpoint per `client_id`** is allowed, so to change the URL or events later, update the existing webhook with `PUT /v1/webhooks/{id}`. Manage it with:
 
 | Call | Purpose |
 |------|---------|
@@ -47,7 +47,7 @@ The response is a list of `{ "secret": "...", "status": "ACTIVE" }` objects. Set
 Usually one secret is returned. After a rotation Brex returns two (the new `ACTIVE` key and the old `PENDING_REVOKE` key) and puts **two signatures** in `Webhook-Signature`. A delivery is valid if any signature matches any key.
 
 - **Your own handler:** fetch the secrets (cache them) and accept a match against any non-revoked key, or keep one secret and switch it to the new `ACTIVE` key before the old one is revoked.
-- **Hookdeck:** the Brex source holds one secret. Both keys sign during the overlap, so verification keeps passing with either; paste the new `ACTIVE` secret before the old key is revoked.
+- **Hookdeck:** paste the new `ACTIVE` secret into the Brex source as soon as the rotation starts, before the old key is revoked.
 
 ## IP Allowlist
 

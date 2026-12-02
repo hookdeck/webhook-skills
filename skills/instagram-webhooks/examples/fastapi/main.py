@@ -60,7 +60,7 @@ def handle_change(change: dict, entry: dict) -> None:
         username = (value.get("from") or {}).get("username")
         media_id = (value.get("media") or {}).get("id")
         print(f"{field}: comment {comment_id} by @{username} on media {media_id}")
-        # TODO: Moderate or reply to the comment.
+        # Your code: Moderate or reply to the comment.
     elif field == "mentions":
         # comment_id is present only for a mention in a comment.
         suffix = f" in comment {value['comment_id']}" if value.get("comment_id") else ""
@@ -87,7 +87,7 @@ def handle_messaging_event(event: dict, source: str) -> None:
         else:
             kind = "text" if msg.get("text") else ",".join(a.get("type", "") for a in msg.get("attachments") or [])
             print(f"Message {msg.get('mid')} from {sender} ({kind})")
-            # TODO: Reply via the Send API (respond to the webhook first).
+            # Your code: Reply via the Send API (respond to the webhook first).
     elif "reaction" in event:
         r = event["reaction"] or {}
         print(f"Reaction {r.get('action')} {r.get('reaction') or ''} on {r.get('mid')}")

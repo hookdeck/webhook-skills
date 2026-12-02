@@ -57,11 +57,11 @@ function verifyFedExSignature(rawBody, signature, securityToken) {   // rawBody:
 
 Python uses `hmac.new(token.encode(), raw_body, hashlib.sha256)`, `base64.b64decode` and `hmac.compare_digest`. See [references/verification.md](references/verification.md).
 
-**Hookdeck:** the FedEx source type (`FEDEX`) verifies `fdx-signature`. Paste the security token you set on the webhook, or the one you typed in "Try this webhook". Verification is optional on the source, and Hookdeck applies no timestamp window.
+**Hookdeck:** the FedEx source type (`FEDEX`) verifies `fdx-signature`. Paste the security token you set on the webhook, or the one you typed in "Try this webhook".
 
 ## Payload
 
-Each notification is tracking data for a shipment event. You choose the response type when you set up the webhook: **Detailed Tracking Response** (the full event history) or **Event-Specific Tracking Response**. Account-number subscriptions include secured data (shipper and recipient details, signature proof of delivery images); tracking-number subscriptions can be anonymous. Download the exact schema from the portal ("Download Schema"), and see FedEx's Tracking Reference Guide for status and reason codes. The examples don't assume field names.
+Each notification is tracking data for a shipment event. The tracking type is **Detailed Tracking Response** (the full event history); FedEx marks **Event-Specific Tracking Response** (latest event only) as coming soon. The event that triggered the push is in `scanEvent`, with its two-letter code in `scanEvent.eventCode` (for example `DL`, Delivered) in FedEx's downloadable schema sample, and the shipment's detail is in `trackResult`. Account-number subscriptions include secured data (shipper and recipient details, signature proof of delivery); tracking-number subscriptions show masked fields as `XXXXX`. Download the exact schema from the portal ("Download Schema"), and see the API reference guide's webhook status code table for the codes. Events can arrive out of order, so compare the scan event time before updating a shipment.
 
 ## Environment Variables
 

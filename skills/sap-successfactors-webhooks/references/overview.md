@@ -2,11 +2,14 @@
 
 ## What Are SAP SuccessFactors Webhooks?
 
-SAP SuccessFactors has no dedicated webhook feature. The closest equivalent is an **Integration
-Center REST outbound integration**: you pick a starting entity, map the fields you want, and the
-integration calls a REST URL you provide. SAP's REST outbound page sets the Trigger Type to
-**Scheduled**: the integration runs on the schedule you choose or with **Run Now**. Intelligent
-Services (event-triggered) integrations are not documented on that page and are not covered here.
+SAP SuccessFactors has no webhook subscriptions for REST endpoints. The closest equivalent is an
+**Integration Center REST outbound integration**: you pick a starting entity, map the fields you
+want, and the integration calls a REST URL you provide. A **Scheduled** integration runs on the
+schedule you choose or with **Run Now**. An **Intelligent Services** integration, linked to an
+event such as Change in Manager in Intelligent Services Center, runs each time that event fires and
+starts from the event's business keys. For a REST destination, both triggers offer JSON or XML.
+Intelligent Services' External Event Notifications, which send SOAP messages through Event
+Subscription Management, are a separate feature and are not covered here.
 Your endpoint is the "REST API URL" on the connection.
 
 Requests are not signed. Authentication is whatever you set on the REST connection:
@@ -28,7 +31,7 @@ apart) or from fields you mapped yourself.
 | Delivery | What it is |
 |----------|-----------|
 | `POST` with a JSON or XML body | The mapped fields of the records the run selected |
-| `GET` | A call with no body; any data is in the URL you configured |
+| `GET` | SAP doesn't document how a GET carries the payload; handle an empty body |
 | Empty request | Sent when a filtered run finds no records, unless "Exclude empty requests" is selected |
 
 ## Payload Structure

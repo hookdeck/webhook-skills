@@ -27,7 +27,7 @@ You can't change the authentication method of a saved auth profile.
 
 ### 3. Configure the Send Webhook action
 
-1. In the **Builder**, go to **Logic > Webhooks** and drag **Send Webhook** into the flow.
+1. In the **Builder**, go to **Built-ins > Outbound Utility > Webhooks** (**Logic > Webhooks** in Zoho's older article) and add **Send Webhook** to the flow.
 2. Choose **Use a connection** and pick the connection.
 3. Pick the **Request** method and enter the **HTTP URL**, e.g. `https://example.com/webhooks/zoho-flow`.
 4. Add body parameters (map values from earlier steps), choose **Content-Type** JSON, and pick a **Response Type**.
@@ -37,7 +37,7 @@ You can't change the authentication method of a saved auth profile.
 
 1. Add **Send Webhook** and choose **No Authentication**.
 2. Pick the method and enter the URL.
-3. In the header fields, add Param Name `X-Webhook-Secret` and Param Value set to your secret.
+3. In the **Headers** tab, add `X-Webhook-Secret` with your secret as the value.
 4. Add the body, choose the Content-Type, **Save**, then **Test**.
 
 This is quicker for one flow. The secret is stored on the action, so every flow that calls your endpoint needs its own copy; Option A keeps it in one connection.
@@ -49,7 +49,7 @@ ZOHO_FLOW_WEBHOOK_HEADER=X-Webhook-Secret
 ZOHO_FLOW_WEBHOOK_SECRET=your-random-secret
 ```
 
-**Hookdeck:** on a Zoho Flow source (`ZOHO_FLOW`), enter the same header name and value. Verification is optional on the source. The source pre-selects POST; allow the action's method if it's another one.
+**Hookdeck:** on a Zoho Flow source (`ZOHO_FLOW`), enter the same header name and value. If the action uses a method other than POST, make sure the source allows it.
 
 ## Test
 

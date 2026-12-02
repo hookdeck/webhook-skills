@@ -76,7 +76,7 @@ request.
 1. The dependency checks `Authorization` before the body is read. Failure returns `401`.
 2. JSON is parsed only when the content type says so; XML and other types are kept as text; an
    empty body is fine.
-3. The handler logs the delivery; replace the TODO with your own processing.
+3. The handler logs the delivery; add your own processing where it says "Your code:".
 4. It returns `{"received": true, "format": ...}`.
 
 A static shared credential authenticates the sender, not the body, and gives no replay protection.

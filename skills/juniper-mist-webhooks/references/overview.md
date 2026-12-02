@@ -37,7 +37,7 @@ Common fields by topic (check real deliveries before you rely on them):
 | `alarms` | `type`, `severity`, `group`, `count`, `site_id`, `last_seen` |
 | `audits` | `admin_name`, `message`, `src_ip`, `id` |
 | `device-events` | `type`, `device_type`, `device_name`, `mac`, `site_name` |
-| `device-updowns` | `type`, `device_name`, `mac`, `site_name` |
+| `device-updowns` | `type`, `ap`, `ap_name`, `site_name` |
 
 ## Topics
 

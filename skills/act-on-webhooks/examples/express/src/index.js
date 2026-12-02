@@ -51,6 +51,7 @@ export function verifyActOnWebhook(rawBody, headers, secret = process.env.ACT_ON
  */
 export function classifyPayload(p) {
   if (!p || typeof p !== 'object' || Array.isArray(p)) return [];
+  if ('stepId' in p && 'stepName' in p) return ['automated-program-step.executed'];
   if ('formId' in p && 'formName' in p) return ['form.submitted'];
   if ('startedTime' in p) return ['automated-program.started'];
   if ('stoppedTime' in p) return ['automated-program.stopped'];
@@ -109,6 +110,9 @@ function handleEvent(payload) {
       break;
     case 'automated-program.started':
       console.log(`Automated Program started: ${payload.name}`);
+      break;
+    case 'automated-program-step.executed':
+      console.log(`Program step "${payload.stepName}" sent contact ${payload.recId} from ${payload.name}`);
       break;
     case 'automated-program.stopped':
       console.log(`Automated Program stopped: ${payload.name}`);

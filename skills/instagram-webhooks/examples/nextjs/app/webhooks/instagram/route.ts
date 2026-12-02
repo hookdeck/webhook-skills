@@ -58,7 +58,7 @@ function handleChange(change: { field?: string; value?: Json }, entry: Instagram
       // Instagram Login samples use value.id; Unified/Facebook Login use value.comment_id.
       const commentId = value.comment_id || value.id;
       console.log(`${change.field}: comment ${commentId} by @${value.from?.username} on media ${value.media?.id}`);
-      // TODO: Moderate or reply to the comment.
+      // Your code: Moderate or reply to the comment.
       break;
     }
     case 'mentions':
@@ -88,7 +88,7 @@ function handleMessagingEvent(event: Json, source: string): void {
     } else {
       const kind = msg.text ? 'text' : (msg.attachments || []).map((a: Json) => a.type).join(',');
       console.log(`Message ${msg.mid} from ${from} (${kind})`);
-      // TODO: Reply via the Send API (respond to the webhook first).
+      // Your code: Reply via the Send API (respond to the webhook first).
     }
   } else if (event.reaction) {
     console.log(`Reaction ${event.reaction.action} ${event.reaction.reaction || ''} on ${event.reaction.mid}`);

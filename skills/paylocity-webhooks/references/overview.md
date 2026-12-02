@@ -4,14 +4,14 @@
 
 Paylocity's Webhooks API notifies your subscription URL when employee data changes in a company you have access to. It is **Early Access**: available only to approved participants, and Paylocity advises against relying on it in production unless explicitly authorized.
 
-Event categories include personal information, assignment, status, pay rate, position, worked shift and pay type transaction changes. Examples named in the overview:
+Paylocity lists 12 event types in two categories (Webhooks Event Types):
 
-| Type | Meaning |
+| Category | Types |
 |---|---|
-| `employee.assignment.v1` | An employee assignment changed |
-| `employee.assignment.status.v1` | An assignment's status changed |
+| Employee Demographics | `employee.person.v1`, `employee.assignment.v1`, `employee.assignment.status.v1`, `employee.assignment.payrate.v1`, `employee.assignment.position.v1`, `employee.assignment.reviewer.v1`, `employee.assignment.supervisor.v1`, `employee.assignment.costcenter.v1`, `employee.assignment.workcontact.v1`, `employee.assignment.worklocation.v1` |
+| Punch Detail | `employee.workedshift.v1`, `employee.paytypetransaction.v1` |
 
-See Paylocity's Webhook Event Types page for the full list and each type's `data`.
+A hire or rehire commonly sends both `employee.assignment.v1` and `employee.assignment.status.v1`. See Paylocity's Webhook Event Types page for each type's `data`.
 
 ## Payload
 
@@ -21,8 +21,10 @@ A CloudEvents-style envelope:
 |---|---|
 | `id` | Event ID. Use it to skip duplicates |
 | `type` | Event type, such as `employee.assignment.v1` |
+| `mutation` | `created`, `updated` or `deleted` |
 | `time` | When the event happened |
-| `data` | Type-specific fields, including identifiers such as `companyId` and `assignmentId` (`assignmentId` equals the Employee ID) |
+| `correlationId` | Trace ID to give Paylocity support |
+| `data` | Type-specific identifiers: `companyId` and `assignmentId` (equal to the Employee ID) for person and assignment events; `companyId`, `employeeId`, `relativeStart` and `relativeEnd` for Punch Detail events |
 
 ## Delivery
 

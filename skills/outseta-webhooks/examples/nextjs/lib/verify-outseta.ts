@@ -37,9 +37,10 @@ export function verifyOutsetaWebhook(
 }
 
 /**
- * Each Outseta notification posts the record it's about (for example the
- * Person for "Person Login"). Outseta's signature article doesn't show a
- * payload, so this example only reads Uid if the record has one.
+ * Each Outseta notification posts the entity the activity is about (for
+ * example the Account for PersonLogin), plus ActivityEventData for some
+ * activities. Nothing names the activity, so give each one its own URL.
+ * Every entity has a Uid: upsert on it to absorb retries.
  */
 export function handleEvent(payload: unknown, _rawBody?: Buffer): { received: true } {
   const uid = payload && typeof payload === 'object' ? (payload as { Uid?: string }).Uid : undefined;

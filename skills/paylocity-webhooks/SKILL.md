@@ -45,13 +45,13 @@ function verifyPaylocityWebhook(rawBody, signatureHeader, timestamp, secret) {  
 - **Signed content:** the `x-pcty-timestamp` value, a `.`, then the raw body "exactly as received".
 - **Header:** `x-pcty-signature: keyId={uuid}:signature={hex}`, lowercase hex. During rotation: `keyId=A:signature=...,keyId=B:signature=...`. Accept the delivery if **any** pair matches.
 - **Timestamp:** Unix seconds. Paylocity says to "Reject the request if the timestamp is more than 5 minutes (300 seconds) from your current time". The examples make this optional (`PAYLOCITY_TIMESTAMP_TOLERANCE_SECONDS=300`); it's off by default.
-- Bad or missing signature: `401`. Secret not configured or not valid base64: `500`.
+- Bad or missing signature: `401`. Secret not configured or not valid base64: `503`, because Paylocity never retries a `500`.
 
 > **For complete handlers with tests**, see [examples/express/](examples/express/), [examples/nextjs/](examples/nextjs/), [examples/fastapi/](examples/fastapi/).
 
 Python: `hmac.new(base64.b64decode(secret), ts.encode() + b"." + raw_body, hashlib.sha256).hexdigest()`, compared with `hmac.compare_digest` against each `signature=` value. See [references/verification.md](references/verification.md).
 
-**Hookdeck:** the Paylocity source type (`PAYLOCITY`) verifies `x-pcty-signature` with the HMAC secret, pasted exactly as returned (base64; Hookdeck decodes it). It tries every `signature=` pair, so a source holding either rotation secret keeps verifying. Verification is optional on the source, and Hookdeck applies no timestamp window.
+**Hookdeck:** the Paylocity source type (`PAYLOCITY`) verifies the signature. Paste the HMAC secret exactly as returned (base64, don't decode it), and paste the new secret into the source as soon as you rotate keys.
 
 ## Key Rotation
 
@@ -63,16 +63,23 @@ A subscription can have two keys. While both are active "each delivery is signed
 
 ## Payload
 
-CloudEvents-style. This example is **illustrative**; see Paylocity's Webhook Event Types page for each type's `data`:
+CloudEvents-style. Paylocity's envelope example (Webhooks Event Types); `data` varies by type:
 
 ```json
 {
-  "id": "5b0e6a52-2f1d-4c8e-9a3b-7d4f1e2c6a90",
-  "type": "employee.assignment.v1",
-  "time": "2026-11-18T10:15:00Z",
-  "data": { "companyId": "C1234", "assignmentId": "E5678" }
+  "id": "6f1c2a9e-8b3d-4e47-9a1f-2c5d7e8b9a10",
+  "type": "employee.assignment.status.v1",
+  "mutation": "updated",
+  "time": "2026-11-10T15:04:05Z",
+  "correlationId": "c0a8012e-1f2b-4c3d-9e8f-0123456789ab",
+  "data": {
+    "companyId": "A12345",
+    "assignmentId": "67890"
+  }
 }
 ```
+
+`mutation` is `created`, `updated` or `deleted`. The payload only identifies the record: fetch its current state from the related API (Employee Demographics v2 or Punch Detail).
 
 Delivery is at least once and ordering is best-effort: dedupe on `id`, and use `time` or re-fetch when order matters.
 

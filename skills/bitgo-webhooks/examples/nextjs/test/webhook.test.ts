@@ -7,8 +7,9 @@ import { POST } from '../app/webhooks/bitgo/route';
 import { verifyBitGoSignature } from '../lib/verify-bitgo';
 
 const SECRET = 'bitgo_synthetic_webhook_secret_5e2d';
-const BODY = '{"type":"transfer","wallet":"62c5b5c9d0ece30007cec9616ff29edc","coin":"tbtc4","transfer":"68531ea4e3669330070c95e454f5b366","hash":"db924f4cf2347ac5a6b464d3e8dc4a20cffc117eb29f4460645fbc34de171bfb","state":"confirmed","simulation":true}';
-const BODY2 = '{"type":"pendingapproval","wallet":"62c5b5c9d0ece30007cec9616ff29edc","coin":"tbtc4","pendingApprovalId":"6853262b9da229cea98569ce","state":"pending","simulation":true}';
+// Bodies from BitGo's Crypto-as-a-Service payload examples (transfer trimmed to its main fields).
+const BODY = '{"hash":"abbea60e9d0f9a2c480344f454b747e2e64ebcc96e3a819ccf87adddeb808e2b","transfer":"6995f3e4382a02d65d57e6ea60e8513d","coin":"ofctusd","type":"transfer","state":"confirmed","wallet":"6967dbd76e03e014ca3ccec6839a046a","walletType":"trading","transferType":"receive","value":10000,"valueString":"10000"}';
+const BODY2 = '{"type":"pendingapproval","pendingApprovalType":"transactionRequest","pendingApprovalId":"699727b1281a7931afe20b3549a9d93d","walletId":"6967dbd76e03e014ca3ccec6839a046a","walletLabel":"TestUser+3-ofc-wallet","state":"approved","simulation":false}';
 
 const sign = (body: string, key: string | Buffer = SECRET) =>
   '' + crypto.createHmac('sha256', key).update(body).digest('hex');
@@ -50,7 +51,7 @@ describe('/webhooks/bitgo', () => {
   it('accepts a valid signature', async () => {
     const res = await post(BODY, sign(BODY));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ received: true, type: 'transfer', wallet: '62c5b5c9d0ece30007cec9616ff29edc' });
+    expect(await res.json()).toEqual({ received: true, type: 'transfer', wallet: '6967dbd76e03e014ca3ccec6839a046a' });
   });
 
   it('rejects another secret, a tampered body and a missing signature header', async () => {

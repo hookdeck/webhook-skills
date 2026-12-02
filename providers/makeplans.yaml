@@ -5,10 +5,10 @@ docs:
   verification: https://developer.makeplans.com/guide/webhooks/
   events: https://developer.makeplans.com/guide/webhooks/
 notes: >
-  Webhooks are HTTP POSTs added in the admin (Setup > Webhooks) or via the API (POST /web_hooks),
+  Webhooks are HTTP POSTs added in the admin (Webhooks page) or via the API (POST /web_hooks),
   per event or wildcard (* or booking.*). X-MakePlans-Signature = "sha256=" + HMAC-SHA256 of the
   body keyed with the Account secret (app_secret, shown on the Webhooks page as "App secret for
-  verifying webhooks"; not the API key, and not returned by the Account API). Hex is inferred from
+  verifying webhooks"; not the API key). Hex is inferred from
   the docs example (64 lowercase hex characters); no code sample is published. Body {event,
   idempotency_id, generated_at, performed_by, data {object, id, <object_type>}}; root copies of
   object/id/<object_type> are deprecated. Events booking.cancelled/confirmed/created/declined/

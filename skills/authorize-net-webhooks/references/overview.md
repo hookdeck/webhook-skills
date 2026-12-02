@@ -10,7 +10,7 @@ A JSON `POST` to each active webhook subscribed to the event, with the hash in `
 |---|---|
 | `notificationId` | Unique ID of this notification. Dedupe on it |
 | `eventType` | For example `net.authorize.payment.authcapture.created` |
-| `eventDate` | When the event happened (UTC) |
+| `eventDate` | When the event happened (ISO 8601 timestamp) |
 | `webhookId` | The webhook that matched |
 | `payload` | A summary: `entityName` (`transaction`, `customerProfile`, `customerPaymentProfile`, `subscription`, ...) and `id`, plus a few event-specific fields |
 

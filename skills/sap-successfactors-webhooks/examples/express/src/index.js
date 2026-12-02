@@ -73,11 +73,11 @@ function handleDelivery(method, { format, data }) {
   //   {"userId":"example-1001","firstName":"Ada","lastName":"Lovelace","department":"Engineering"}
   console.log(`SAP SuccessFactors ${method} delivery (${format})`);
   if (format === 'json') {
-    // TODO: upsert the record(s) you mapped, e.g. data.userId
+    // Your code: upsert the record(s) you mapped, e.g. data.userId
   } else if (format === 'xml') {
-    // TODO: parse the XML with your preferred parser
+    // Your code: parse the XML with your preferred parser
   }
-  // GET deliveries and empty requests ("no records") carry no body: nothing to process.
+  // Empty requests ("no records") carry no body, and a GET may not either: nothing to process.
   return data;
 }
 

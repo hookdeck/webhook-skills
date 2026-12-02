@@ -37,12 +37,15 @@ Server runs on http://localhost:3000 (`app/webhooks/instagram/route.ts`)
 
 ### Using Hookdeck CLI
 
+In your Hookdeck project, create an **Instagram** source named `instagram` with your Meta
+app's App Secret, and use its URL as the **Callback URL** in the App Dashboard. Sign the CLI
+into the same project and forward the source:
+
 ```bash
-# Forward webhooks to localhost (no account required)
 npx hookdeck-cli listen 3000 instagram --path /webhooks/instagram
 ```
 
-Use the tunnel URL as the **Callback URL** in the App Dashboard. Meta sends a `GET`
+Meta sends a `GET`
 handshake to verify the URL, then `POST`s events. Use **Test** next to a field in the
 Dashboard to send a sample notification.
 

@@ -9,51 +9,32 @@ system sends registrant data to the webhook URL you define."
 
 The 8.17.0 release notes add: "For each trigger (e.g., registration, attended live, missed
 live), we send a POST request with" lead details (first name, last name, email, phone, etc.),
-key links (live room, replay, unsubscribe) and optional custom body key-value pairs.
+key links (live room, replay, unsubscribe). The 8.18.1 release notes add that registration data
+now includes custom fields "via POST webhooks".
 
 Requests are **unsigned**: no HMAC, signing secret or timestamp. The only authentication is a
 Bearer token or custom header you configure (see [verification.md](verification.md)). The docs
 describe no retries, ordering or delivery ID, so make handlers idempotent (for example key on
-email plus trigger plus webinar).
+email plus trigger plus webinar). With "Trigger automations for repeat registrations" on, rules
+run again when the same email registers again, carrying the latest registration.
 
 ## What Triggers Fire Webhooks?
 
 Triggers are the conditions of the webinar's automation rules (Edit webinar > Integrations >
-Custom Webhook > trigger condition). The help center names registration, attended live and
-missed live; notification conditions also distinguish attended vs. did not attend and purchased
-vs. did not purchase. The request carries **no documented event string**.
+Custom Webhook > trigger condition). The help center gives If they register, If they attend the
+live webinar, If they attend the webinar replay, If they purchase your product, If they miss the
+webinar and If they leave early as examples. Positive triggers run as soon as the event occurs;
+negative ones (missed, left early) run after the session ends. For replays, only the register,
+attend replay and purchase triggers apply. The request carries **no documented event string**.
 
-The examples use an `event` value that you add as a custom body key-value pair on each rule.
-These values are a convention of this skill, not WebinarJam strings:
-
-| `event` value | Trigger | Common use |
-|---------------|---------|------------|
-| `registered` | Registered | Add the lead to a CRM, send the live room link |
-| `attended_live` | Attended live | Tag attendees, start a follow-up sequence |
-| `missed_live` | Missed live | Send the replay link |
-| `left_early` | Left early | Follow up with the replay |
-| `purchased` | Purchase | Mark the lead as a customer |
-
-If you would rather not add a body field, give each rule its own webhook URL path (each rule
-may use a different URL) and dispatch on the path.
+Each rule can use a different webhook URL, so the examples route on a `trigger` query parameter
+you put in the rule's URL (`?trigger=registered`, `?trigger=missed` and so on). The values are
+yours, not WebinarJam strings. A separate path per rule works just as well.
 
 ## Payload Structure
 
-WebinarJam does not document field names. This payload is **illustrative only**; capture a
-real delivery (for example in the Hookdeck CLI web UI) and adjust:
-
-```json
-{
-  "event": "registered",
-  "first_name": "Ada",
-  "last_name": "Lovelace",
-  "email": "ada@example.com",
-  "phone": "+15555550100",
-  "live_room_link": "https://example.com/live",
-  "replay_link": "https://example.com/replay",
-  "unsubscribe_link": "https://example.com/unsubscribe"
-}
-```
+WebinarJam documents no field names, content type or example body. Capture a real delivery for
+each rule (for example in the Hookdeck CLI web UI) before you parse specific fields.
 
 ## Full Event Reference
 

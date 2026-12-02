@@ -73,14 +73,22 @@ def verify_spotdraft_webhook(
 
 
 def handle_event(payload: Any, raw_body: bytes) -> Dict[str, Any]:
-    """SpotDraft's webhook guides don't publish the payload fields, so this
-    example assumes none. Log the top-level keys of the first real delivery,
-    then dispatch on the field that carries the activity (CONTRACT_CREATED,
-    CONTRACT_EXECUTED, ...). A hash of the raw body is a dedupe fingerprint
-    that doesn't depend on field names."""
-    fields = list(payload.keys()) if isinstance(payload, dict) else []
+    """Route on the top-level `activity` field (see the Sample Webhook Request in
+    SpotDraft's API reference). The body carries no delivery id, so SpotDraft
+    suggests deduplicating on a payload fingerprint: a hash of the raw body.
+    Don't dedupe on contract_id, which every event for a contract shares."""
     fingerprint = hashlib.sha256(raw_body).hexdigest()
-    logger.info("SpotDraft webhook %s with fields: %s", fingerprint[:16], ", ".join(fields))
+    body = payload if isinstance(payload, dict) else {}
+    activity = body.get("activity")
+    contract_id = body.get("contract_id")
+    # Your code: skip the delivery if you've already stored this fingerprint.
+    if activity == "CONTRACT_EXECUTED":
+        # Your code: fetch the executed contract from the SpotDraft API in a worker.
+        logger.info("SpotDraft contract %s executed (%s)", contract_id, fingerprint[:16])
+    elif activity in ("CONTRACT_SIGNED", "CONTRACT_SENT_TO_COUNTERPARTY", "CONTRACT_CREATED"):
+        logger.info("SpotDraft %s for contract %s (%s)", activity, contract_id, fingerprint[:16])
+    else:
+        logger.info("Unhandled SpotDraft activity: %s", activity)
     return {"received": True}
 
 

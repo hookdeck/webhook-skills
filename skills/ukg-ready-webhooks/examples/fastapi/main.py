@@ -38,12 +38,21 @@ async def require_ukg_ready_auth(request: Request) -> None:
         raise HTTPException(status_code=401, detail="Invalid or missing Authorization header")
 
 
-def handle_payload(payload: dict) -> None:
-    # The payload shape is chosen per subscription and shown only in the UKG Ready app, and
-    # it carries no documented event-type field (ACCOUNT_CREATED / ACCOUNT_UPDATED are
-    # subscription categories). Treat it as the latest values of the selected fields.
-    print(f"UKG Ready webhook with fields: {', '.join(payload)}")
-    # TODO: sync the changed employee/account fields to your system (idempotently)
+def handle_payload(event: dict) -> None:
+    # Every delivery uses one envelope (Webhooks Events Catalog): EventId, EventTime (UTC),
+    # EventType, CompanyName and Payload, which holds the fields selected on the subscription.
+    # UKG prints EventType values only for ACCOUNT_CREATED and EMPLOYEE_SCHEDULE_UPDATE
+    # (ACCOUNT_UPDATED appears as a Category), so capture one delivery per subscription before
+    # routing on other values. The Employee Schedule Update example puts CompanyName inside Payload.
+    event_type = event.get("EventType")
+    print(f"UKG Ready {event_type} {event.get('EventId')} at {event.get('EventTime')}")
+    if event_type == "ACCOUNT_CREATED":
+        pass  # Your code: create the employee from event["Payload"]["EmployeeId"] and the selected fields (upsert)
+    elif event_type == "EMPLOYEE_SCHEDULE_UPDATE":
+        pass  # Your code: replace the employee's schedule from event["Payload"]["WeekScheduleTable"]
+    else:
+        # Log EventType values you don't handle yet, and still return 200
+        print(f"Unhandled UKG Ready EventType: {event_type}")
 
 
 @app.post("/webhooks/ukg-ready", dependencies=[Depends(require_ukg_ready_auth)])

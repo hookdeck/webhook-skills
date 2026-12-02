@@ -59,9 +59,10 @@ def verify_payfit_webhook(
     """Verify a PayFit (Svix) delivery. tolerance_seconds is optional (None =
     no window): a delivery replayed later keeps its original timestamp."""
     key = decode_signing_secret(secret)
-    msg_id = headers.get("svix-id")
-    timestamp = headers.get("svix-timestamp")
-    signatures = headers.get("svix-signature")
+    # Svix can white-label the headers to the webhook- prefix: read either.
+    msg_id = headers.get("svix-id") or headers.get("webhook-id")
+    timestamp = headers.get("svix-timestamp") or headers.get("webhook-timestamp")
+    signatures = headers.get("svix-signature") or headers.get("webhook-signature")
     if key is None or not msg_id or not timestamp or not signatures or not timestamp.isdigit():
         return False
     if tolerance_seconds is not None:

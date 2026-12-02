@@ -68,16 +68,10 @@ Brex's guide recommends also checking `Webhook-Timestamp` against your clock (it
 
 ## Payload
 
-Payloads are flat: an `event_type` plus IDs you look up with the matching Brex API.
+Payloads are flat: an `event_type` plus IDs you look up with the matching Brex API. This is the `TRANSFER_PROCESSED` body from Brex's verified signature sample (the current schema also lists `payment_type` and `return_for_id`):
 
 ```json
-{
-  "event_type": "TRANSFER_FAILED",
-  "transfer_id": "dptx_ckyypz30n000101kgzgnrtqlf",
-  "payment_type": "ACH",
-  "return_for_id": null,
-  "company_id": "cuacc_ckqckhadg000601r95ox48c2s"
-}
+{"event_type": "TRANSFER_PROCESSED", "transfer_id": "dptx_ckyypz30n000101kgzgnrtqlf", "company_id": "cuacc_ckqckhadg000601r95ox48c2s"}
 ```
 
 Partners with many customers map `company_id` to the right access token before calling the API.
