@@ -1,6 +1,6 @@
 # Close Webhooks - Next.js Example
 
-Minimal Next.js (App Router) example of receiving [Close](https://developer.close.com/topics/webhooks/) (close.com CRM) webhooks and verifying the `close-sig-hash` header (hex HMAC-SHA256 of `close-sig-timestamp` and the raw body concatenated, keyed with the hex-decoded `signature_key`).
+Minimal Next.js (App Router) example of receiving [Close](https://developer.close.com/api/resources/webhooks) (close.com CRM) webhooks and verifying the `close-sig-hash` header (hex HMAC-SHA256 of `close-sig-timestamp` and the raw body concatenated, keyed with the hex-decoded `signature_key`).
 
 ## Prerequisites
 

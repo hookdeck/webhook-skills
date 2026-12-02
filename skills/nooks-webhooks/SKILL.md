@@ -72,7 +72,7 @@ def verify_nooks(raw_body: bytes, signature_header: str, secret: str) -> bool:
 
 ### Timestamp window: off by default
 
-Nooks recommends rejecting requests older than 5 minutes. **Hookdeck retries and replays resend the original timestamp, so a 5-minute window rejects late retries.** The examples therefore skip the freshness check unless you set `NOOKS_TIMESTAMP_TOLERANCE_SECONDS` to a positive number of seconds (default `0` = off). When you do turn it on, remember `t` is in milliseconds: divide by 1000 before comparing against the window. Use `callData.callId` for idempotency instead. [references/verification.md](references/verification.md) shows exactly where the window can be dropped or widened.
+Nooks's guide requires rejecting requests older than 5 minutes. **Hookdeck retries and replays resend the original timestamp, so a 5-minute window rejects late retries.** The examples therefore skip the freshness check unless you set `NOOKS_TIMESTAMP_TOLERANCE_SECONDS` to a positive number of seconds (default `0` = off). When you do turn it on, remember `t` is in milliseconds: divide by 1000 before comparing against the window. Use `callData.callId` for idempotency instead. [references/verification.md](references/verification.md) shows exactly where the window can be dropped or widened.
 
 ## Activation and Hookdeck Setup
 

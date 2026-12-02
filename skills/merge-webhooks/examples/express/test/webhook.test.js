@@ -9,7 +9,7 @@ process.env.MERGE_WEBHOOK_SIGNATURE_KEY = KEY;
 
 const { app, verifyMergeSignature } = require('../src/index');
 
-const BODY = '{"hook":{"id":"cb1fe0a7-c2a1-4bd6-8cf5-57e70c7f1d53","event":"Candidate.changed","target":"https://example.com/webhooks/merge"},"linked_account":{"id":"a3602c03-aba7-4d9d-a349-dbc338504092","integration":"Workday","integration_slug":"workday","category":"ats","end_user_origin_id":"customer-42","end_user_organization_name":"Example Co","status":"COMPLETE","account_type":"PRODUCTION"},"data":{"id":"22582af6-b45e-4d34-bed6-77bb40effa97","remote_id":"97134123","first_name":"Gil","last_name":"Feig"}}';
+const BODY = '{"hook":{"id":"cb1fe0a7-c2a1-4bd6-8cf5-57e70c7f1d53","event":"Candidate.changed","target":"https://example.com/webhooks/merge"},"linked_account":{"id":"a3602c03-aba7-4d9d-a349-dbc338504092","integration":"Workday","integration_slug":"workday","category":"ats","end_user_origin_id":"customer-42","end_user_organization_name":"Example Co","status":"COMPLETE","account_type":"PRODUCTION"},"data":{"id":"22582af6-b45e-4d34-bed6-77bb40effa97","remote_id":"97134123","first_name":"Jane","last_name":"Doe"}}';
 const PASSTHROUGH_BODY = '{"hook":{"id":"32b4aa43-f48f-4fe3-8d09-583fe3b33748","event":"AsyncPassthrough.resolved","target":"https://example.com/webhooks/merge"},"async_passthrough_receipt_id":"c90c595f-c62b-4b8f-946d-3fc48c84c7c5","status":"COMPLETED","data":{"method":"GET","path":"/employees/1761","status":200,"response":{"id":"1761"}}}';
 
 /** Padded base64url, as in Merge's Python, Ruby and Node samples. */
@@ -73,7 +73,7 @@ describe('POST /webhooks/merge', () => {
   });
 
   it('rejects a tampered body', async () => {
-    expect((await post(BODY.replace('"Gil"', '"Bob"'), sign(BODY))).status).toBe(401);
+    expect((await post(BODY.replace('"Jane"', '"Bob"'), sign(BODY))).status).toBe(401);
   });
 
   it('rejects a missing signature header', async () => {

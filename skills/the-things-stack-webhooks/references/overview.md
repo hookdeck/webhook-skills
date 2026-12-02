@@ -2,7 +2,7 @@
 
 ## What The Things Stack Sends
 
-The Application Server sends one `POST` per application message to the webhook's Base URL, plus the path you set for that message type. The body is JSON when the webhook format is JSON (the Console default for custom webhooks). Requests aren't signed.
+The Application Server sends one `POST` per application message to the webhook's Base URL, plus the path you set for that message type. The body is JSON when you choose JSON as the webhook format, as Creating Webhooks says to. Requests aren't signed.
 
 ## Message Types
 
@@ -43,5 +43,6 @@ You can also set filter paths (for example `up.uplink_message`) so only those fi
 | Retries, default | None: each request is tried at most once, so a request that fails while your endpoint is down is lost |
 | Retries, with the Retries option | Needs The Things Stack Cloud Plus. 7 tries in total: 4 minutes after the first failure, 8 minutes after the second, then every 15 minutes, with 15% jitter |
 | Failures | An `as.webhook.fail` event in the Console's Live data, with the status code and up to 1 KB of the response body |
+| Health status | Webhooks that fail successively (non-2xx) are disabled for a period; a successful request resets the counter. The threshold and cooldown are deployment settings ([Application Server configuration](https://www.thethingsindustries.com/docs/enterprise/management/configuration/application-server/)) |
 
-Answer quickly and process in the background. Use `correlation_ids` (and `f_cnt` per device) to spot duplicates after retries.
+Answer quickly and process in the background. To spot duplicates after retries, key uplinks on the device ID, `session_key_id` and `f_cnt` (`f_cnt` alone repeats across sessions). For other messages include the message type in the key: the Data Formats examples show downlink messages carrying the downlink's own `as:downlink:` correlation ID, so messages for one downlink can share it.

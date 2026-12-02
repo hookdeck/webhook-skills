@@ -148,21 +148,18 @@ INSTAGRAM_VERIFY_TOKEN=your_verify_token   # A string you choose; must match the
    **Instagram > API setup with Instagram login > Configure webhooks**). Enter the Callback
    URL and Verify Token, verify, and select fields.
 3. Enable notifications for each account with `POST /<ACCOUNT_OR_PAGE_ID>/subscribed_apps?subscribed_fields=...`.
-4. **Hookdeck setup:** Paste your Meta app's App Secret (App settings > Basic). If your app
-   uses Instagram API with Instagram Login and verification fails, use the Instagram app
-   secret from the Instagram product's API setup page instead.
+4. **Hookdeck setup:** Paste your Meta app's App Secret (App settings > Basic).
    Hookdeck answers the `hub.challenge` handshake itself.
 
 See [references/setup.md](references/setup.md) for per-setup tokens, hosts and permissions.
 
 ## Local Development
 
+In your Hookdeck project, create an **Instagram** source named `instagram` and enter your Meta app's App Secret. Use that source's URL as the Callback URL in the App Dashboard. Sign the CLI into the same project, then forward the source to your local server.
+
 ```bash
-# Start tunnel (no account needed)
 npx hookdeck-cli listen 3000 instagram --path /webhooks/instagram
 ```
-
-Use the tunnel URL as the Callback URL in the App Dashboard.
 
 ## Reference Materials
 

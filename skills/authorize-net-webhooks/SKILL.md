@@ -48,7 +48,7 @@ function verifyAuthorizeNetSignature(rawBody, signature, signatureKey) {   // ra
 ```
 
 - **Key as text.** The Signature Key looks like 128 hex characters, and Authorize.net's older `transHashSHA2` scheme hex-decodes it. Webhooks don't: HMAC with the key string as-is.
-- **Format.** The docs don't print a sample header value. Deliveries use `sha512=` and uppercase hex. The examples strip the prefix (in either case) and compare the hex as bytes, so case doesn't matter.
+- **Format.** The docs don't print a sample header value. Public receivers expect `sha512=` followed by uppercase hex. The examples strip the prefix (in either case) and compare the hex as bytes, so case doesn't matter.
 - **Raw body.** HMAC the exact bytes you received.
 - Bad or missing signature: `401`. Key not set: `500`.
 
@@ -56,7 +56,7 @@ function verifyAuthorizeNetSignature(rawBody, signature, signatureKey) {   // ra
 
 Python uses `hmac.new(signature_key.encode(), raw_body, hashlib.sha512)`, `bytes.fromhex` and `hmac.compare_digest`. See [references/verification.md](references/verification.md).
 
-**Hookdeck:** the Authorize.net source type (`AUTHORIZE_NET`) verifies `X-ANET-Signature`. Paste the Signature Key exactly as shown. Verification is optional on the source, and Hookdeck applies no timestamp window.
+**Hookdeck:** the Authorize.net source type (`AUTHORIZE_NET`) verifies `X-ANET-Signature`. Paste the Signature Key exactly as shown.
 
 ## Payload
 
@@ -105,7 +105,7 @@ AUTHORIZE_NET_SIGNATURE_KEY=your-signature-key   # Account > Settings > Security
 npx hookdeck-cli listen 3000 authorize-net --path /webhooks/authorize-net
 ```
 
-Add the printed URL as a webhook in the Merchant Interface (or with the REST API), then send a test with the webhook's ping endpoint. See [references/setup.md](references/setup.md).
+Add the printed URL as a webhook in the Merchant Interface (or with the REST API). The ping endpoint only works while the webhook is inactive, so send a test before you activate it. See [references/setup.md](references/setup.md).
 
 ## Reference Materials
 

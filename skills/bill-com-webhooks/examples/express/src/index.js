@@ -34,8 +34,10 @@ function verifyBillSignature(rawBody, signature, secret) {
 
 /**
  * Body: { metadata: { eventId, subscriptionId, organizationId, eventType,
- * version }, payload: {...} }. The payload depends on eventType. Dedupe on
- * metadata.eventId: notifications can repeat and arrive out of order.
+ * version }, <record>: {...} }. The record sits under a key named for it
+ * (bill, invoice, vendor, payment, ...); a test notification has payload
+ * instead. Dedupe on metadata.eventId: notifications can repeat and arrive
+ * out of order.
  */
 function handleEvent(event) {
   const metadata = event.metadata || {};

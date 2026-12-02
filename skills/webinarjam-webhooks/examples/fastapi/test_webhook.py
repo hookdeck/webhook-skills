@@ -10,27 +10,18 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.datastructures import Headers
 
-from main import app, verify_webinarjam_request
+from main import app, parse_body, verify_webinarjam_request
 
 client = TestClient(app)
 
-# Illustrative payload: WebinarJam does not document field names.
-LEAD = {
-    "event": "registered",
-    "first_name": "Ada",
-    "last_name": "Lovelace",
-    "email": "ada@example.com",
-    "phone": "+15555550100",
-    "live_room_link": "https://example.com/live",
-    "replay_link": "https://example.com/replay",
-    "unsubscribe_link": "https://example.com/unsubscribe",
-}
+# Test input only: WebinarJam publishes no example body or field names.
+BODY = json.dumps({"test": True})
 
 
-def post(body=None, headers=None, content_type="application/json"):
-    content = body if body is not None else json.dumps(LEAD)
+def post(body=None, headers=None, content_type="application/json", path="/webhooks/webinarjam"):
+    content = body if body is not None else BODY
     return client.post(
-        "/webhooks/webinarjam",
+        path,
         content=content,
         headers={"Content-Type": content_type, **(headers or {})},
     )
@@ -64,22 +55,24 @@ def test_non_ascii_header_does_not_raise():
 
 
 def test_accepts_any_content_type():
-    assert post(json.dumps(LEAD), {"Authorization": SECRET}, "text/plain").status_code == 200
+    assert post(BODY, {"Authorization": SECRET}, "text/plain").status_code == 200
+    assert post("not json", {"Authorization": SECRET}).status_code == 200
+    form = "application/x-www-form-urlencoded"
+    assert post("a=1&b=2", {"Authorization": SECRET}, form).status_code == 200
 
 
-def test_invalid_json_returns_400_once_authenticated():
-    assert post("not json", {"Authorization": SECRET}).status_code == 400
-
-
-def test_non_object_returns_400():
-    assert post("[1]", {"Authorization": SECRET}).status_code == 400
+def test_parse_body():
+    assert parse_body(b"a=1&b=2", "application/x-www-form-urlencoded") == {"a": "1", "b": "2"}
+    assert parse_body(b'{"a": 1}', "application/json") == {"a": 1}
+    assert parse_body(b"not json", "text/plain") == {"raw": "not json"}
 
 
 @pytest.mark.parametrize(
-    "event", ["registered", "attended_live", "missed_live", "left_early", "purchased", "other"]
+    "trigger",
+    ["registered", "attended-live", "attended-replay", "purchased", "missed", "left-early", "other"],
 )
-def test_handles_triggers(event):
-    res = post(json.dumps({**LEAD, "event": event}), {"Authorization": SECRET})
+def test_routes_trigger_parameter(trigger):
+    res = post(BODY, {"Authorization": SECRET}, path=f"/webhooks/webinarjam?trigger={trigger}")
     assert res.status_code == 200
 
 

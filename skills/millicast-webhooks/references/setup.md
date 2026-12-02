@@ -17,6 +17,8 @@ Click **Renew** in the webhook's settings to rotate the secret. "Once you click 
 
 ## Test
 
+`POST https://api.millicast.com/api/webhooks/test/:webhookType` "Sends a test event for the specified webhook type" ([Test Webhook](https://optiview.dolby.com/docs/millicast/api/webhooks-test-webhook/)). The reference doesn't list the accepted `webhookType` values or show the test body.
+
 With Feed hooks on, start publishing a stream from the dashboard's broadcaster. You receive `{"type":"feeds","event":"started",...}`, then `ended` when you stop. Turn on Thumbnail hooks to receive JPEGs every 30 seconds while the stream is live.
 
 ### Local testing with the Hookdeck CLI
@@ -29,4 +31,4 @@ Use the printed URL as the Webhook URL.
 
 ## Using Hookdeck
 
-Create a source with the **Dolby OptiView Real-time (Millicast)** source type and paste the Webhook Secret exactly as the dashboard shows it. Hookdeck decodes the base64 and verifies `x-millicast-signature` (HMAC-SHA1 of the body). Verification is optional on the source, and Hookdeck applies no timestamp window. Because Millicast never retries, Hookdeck's own retries are the only way to recover a delivery your handler missed.
+Create a source with the **Dolby OptiView Real-time (Millicast)** source type and paste the Webhook Secret exactly as the dashboard shows it. Hookdeck decodes the base64 and verifies the signature. Because Millicast never retries, Hookdeck's own retries are the only way to recover a delivery your handler missed.

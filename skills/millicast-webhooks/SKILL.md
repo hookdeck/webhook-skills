@@ -47,7 +47,7 @@ function verifyMillicastWebhook(rawBody, signature, webhookSecret) {    // rawBo
 
 Python: `"sha1=" + hmac.new(base64.b64decode(secret), raw_body, hashlib.sha1).hexdigest()`, compared with `hmac.compare_digest`. See [references/verification.md](references/verification.md).
 
-**Hookdeck:** the Dolby OptiView Real-time (Millicast) source type (`MILLICAST`) verifies `x-millicast-signature` with the Webhook Secret, pasted exactly as the dashboard shows it (base64; Hookdeck decodes it). Verification is optional on the source, and Hookdeck applies no timestamp window.
+**Hookdeck:** the Dolby OptiView Real-time (Millicast) source type (`MILLICAST`) verifies the signature with the Webhook Secret, pasted exactly as the dashboard shows it (base64; Hookdeck decodes it).
 
 ## Payload
 
@@ -57,12 +57,21 @@ JSON hooks share one envelope:
 {
   "type": "feeds",
   "event": "started",
-  "timestamp": 1731924900123,
-  "data": { "feedId": "...", "accountId": "...", "name": "demo-stream", "streamId": "acct/demo-stream", "started": 1731924900000, "active": true }
+  "timestamp": 1638463486489,
+  "data": {
+    "feedId": "369e4a86-f937-4254-bd9f-99dc484d2bd6",
+    "accountId": "ZG6NWV",
+    "name": "sample_stream",
+    "streamId": "ZG6NWV/sample_stream",
+    "started": 1638463486359,
+    "active": true
+  }
 }
 ```
 
-- `type`: `feeds`, `recordings`, `media`, `transcoder` or `viewerConnection`. `event`: `started`, `ended` and others per type. `timestamp`: epoch ms when the request was sent.
+(Dolby's Feed Started example.)
+
+- `type`: `feeds`, `media`, `transcoder` or `viewerConnection` (Dolby's schema comment also lists `recordings`). `event` per type: `started` / `ended` (feeds), `processing` / `completed` / `errored` / `deleted` (media), `ACTIVE` / `STOPPED` / `DELETED` (transcoder), `ViewerAttempt` / `FirstViewerConnection` / `NoActiveViewers` (viewerConnection). `timestamp`: epoch ms when the request was sent.
 - **Thumbnail hooks** don't use the envelope: the body is the JPEG (`Content-Type: image/jpeg`), with `x-millicast-timestamp`, `x-millicast-feed-id`, `x-millicast-stream-id` and `x-millicast-token-id` headers. Scheduled thumbnails arrive every 30 seconds per active stream.
 - No retries, and events arrive asynchronously, so order isn't guaranteed.
 

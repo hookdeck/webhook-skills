@@ -45,19 +45,19 @@ function handleChange(change, entry) {
       console.log(
         `${change.field}: comment ${commentId} by @${value.from?.username} on media ${value.media?.id}`
       );
-      // TODO: Moderate or reply to the comment.
+      // Your code: Moderate or reply to the comment.
       break;
     }
 
     case 'mentions':
       // comment_id is present only for a mention in a comment.
       console.log(`Mention on media ${value.media_id}${value.comment_id ? ` in comment ${value.comment_id}` : ''}`);
-      // TODO: Fetch the media/comment and respond.
+      // Your code: Fetch the media/comment and respond.
       break;
 
     case 'story_insights':
       console.log(`Story ${value.media_id} insights: reach ${value.reach}, impressions ${value.impressions}`);
-      // TODO: Store metrics (counts under 5 are returned as -1).
+      // Your code: Store metrics (counts under 5 are returned as -1).
       break;
 
     default:
@@ -80,7 +80,7 @@ function handleMessagingEvent(event, source) {
     } else {
       const kind = msg.text ? 'text' : (msg.attachments || []).map((a) => a.type).join(',');
       console.log(`Message ${msg.mid} from ${from} (${kind})`);
-      // TODO: Reply via the Send API (respond to the webhook first).
+      // Your code: Reply via the Send API (respond to the webhook first).
     }
   } else if (event.reaction) {
     console.log(`Reaction ${event.reaction.action} ${event.reaction.reaction || ''} on ${event.reaction.mid}`);

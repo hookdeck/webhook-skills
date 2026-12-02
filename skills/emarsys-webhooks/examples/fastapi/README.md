@@ -1,6 +1,6 @@
 # SAP Emarsys Webhooks - FastAPI Example
 
-Minimal example of receiving SAP Emarsys Automation Center Webhook node calls and authenticating
+Minimal example of receiving SAP Emarsys Automation Webhook node calls and authenticating
 them with HTTP Basic auth.
 
 Emarsys does not sign Webhook node calls, so there is no HMAC to verify. A FastAPI dependency

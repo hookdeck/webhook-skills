@@ -1,9 +1,9 @@
 # Generated with: webinarjam-webhooks skill
 # https://github.com/hookdeck/webhook-skills
+import hmac
 import json
 import os
-
-import hmac
+from urllib.parse import parse_qsl
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -20,10 +20,11 @@ def safe_equal(a: str, b: str) -> bool:
 
 def verify_webinarjam_request(headers, config=os.environ) -> bool:
     """WebinarJam does not sign requests. The only authentication is the header you add on
-    the Custom Webhook integration: the Bearer token option sends `Authorization: Bearer <token>`,
-    the Custom header option sends the name and value you chose. The header name comes from
-    WEBINARJAM_WEBHOOK_HEADER (default Authorization) and the WHOLE value (including any
-    "Bearer " prefix) is compared with WEBINARJAM_WEBHOOK_SECRET. Don't strip the prefix.
+    the Custom Webhook integration: the Bearer token option sends the token in the Authorization
+    header (WebinarJam doesn't print the exact value, so log one request and store exactly what
+    arrives), and the Custom header option sends the name and value you chose. The header name
+    comes from WEBINARJAM_WEBHOOK_HEADER (default Authorization) and the WHOLE value is compared
+    with WEBINARJAM_WEBHOOK_SECRET. Don't strip a prefix.
     """
     expected = config.get("WEBINARJAM_WEBHOOK_SECRET")
     if not expected:
@@ -43,51 +44,51 @@ async def require_webinarjam_auth(request: Request) -> None:
         raise HTTPException(status_code=401, detail="Invalid or missing webhook credential")
 
 
-def handle_event(payload: dict) -> None:
-    # WebinarJam documents no event field: add `event` as a custom body key-value pair
-    # (or use a different URL path per automation rule) to tell triggers apart.
-    event = payload.get("event")
-    email = payload.get("email")
+def parse_body(raw: bytes, content_type: str):
+    """WebinarJam documents neither the content type nor the field names, so parse what
+    arrives: form fields, JSON, or the raw text if it's neither. Log a real request and adjust."""
+    text = raw.decode("utf-8", errors="replace")
+    if "application/x-www-form-urlencoded" in content_type:
+        return dict(parse_qsl(text, keep_blank_values=True))
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        return {"raw": text}
 
-    if event == "registered":
-        print(f"Registered: {email}")
-        # TODO: add the lead to your CRM and send the live room link
 
-    elif event == "attended_live":
-        print(f"Attended live: {email}")
-        # TODO: tag the lead as an attendee
+def handle_trigger(trigger, lead) -> None:
+    # WebinarJam sends no documented field naming the trigger. Give each automation rule its
+    # own URL with a `trigger` parameter you choose, such as
+    # https://example.com/webhooks/webinarjam?trigger=registered. These values are yours.
+    if trigger == "registered":  # rule: If they register
+        pass  # Your code: add the lead to your CRM
 
-    elif event == "missed_live":
-        print(f"Missed live: {email}")
-        # TODO: send the replay link
+    elif trigger == "attended-live":  # rule: If they attend the live webinar
+        pass  # Your code: tag the lead as an attendee
 
-    elif event == "left_early":
-        print(f"Left early: {email}")
-        # TODO: follow up with the replay
+    elif trigger == "attended-replay":  # rule: If they attend the webinar replay
+        pass  # Your code: tag the lead as a replay viewer
 
-    elif event == "purchased":
-        print(f"Purchased: {email}")
-        # TODO: mark the lead as a customer
+    elif trigger == "purchased":  # rule: If they purchase your product
+        pass  # Your code: mark the lead as a customer
+
+    elif trigger == "missed":  # rule: If they miss the webinar (sent after the session ends)
+        pass  # Your code: send the replay link
+
+    elif trigger == "left-early":  # rule: If they leave early (sent after the session ends)
+        pass  # Your code: follow up with the replay
 
     else:
-        print(f'Unhandled WebinarJam trigger "{event}": {email}')
+        print(f"Unrouted WebinarJam request (trigger={trigger}): {lead}")
 
 
 @app.post("/webhooks/webinarjam", dependencies=[Depends(require_webinarjam_auth)])
 async def webinarjam_webhook(request: Request):
     # Read the raw body so any content type works.
-    raw_body = await request.body()
+    lead = parse_body(await request.body(), request.headers.get("content-type", ""))
 
     try:
-        payload = json.loads(raw_body)
-    except (json.JSONDecodeError, UnicodeDecodeError):
-        raise HTTPException(status_code=400, detail="Invalid JSON body")
-
-    if not isinstance(payload, dict):
-        raise HTTPException(status_code=400, detail="Expected a JSON object")
-
-    try:
-        handle_event(payload)
+        handle_trigger(request.query_params.get("trigger"), lead)
     except Exception as err:  # noqa: BLE001
         print(f"Error handling WebinarJam webhook: {err}")
         raise HTTPException(status_code=500, detail="Handler error")

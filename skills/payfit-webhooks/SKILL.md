@@ -56,6 +56,7 @@ function verifyPayfitWebhook(rawBody, headers, secret) {   // rawBody: exact byt
 
 - **Decode the secret.** Keying the HMAC with the `whsec_…` string as text never matches. The examples check the secret is canonical base64 and return `500` if it isn't.
 - **Check every `v1` entry.** During a secret rotation the header carries one signature per secret.
+- **Header prefix.** Svix lets a sender white-label the headers to `webhook-id`, `webhook-timestamp` and `webhook-signature`. PayFit doesn't say which it uses, so the examples read either.
 - **Timestamp.** Svix's guide says to compare `svix-timestamp` with your clock "within your tolerance" (Svix's libraries use 5 minutes). The examples make the window optional (`PAYFIT_WEBHOOK_TOLERANCE_SECONDS`, off by default), because a delivery replayed later (from your queue, or Svix's Recover Failed) keeps its original timestamp. Dedupe on `svix-id` either way.
 - Bad or missing signature: `401`. Secret not set or not base64: `500`.
 

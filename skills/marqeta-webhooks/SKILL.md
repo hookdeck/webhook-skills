@@ -70,7 +70,7 @@ function verifyMarqetaSignature(rawBody, signature, secret) {
 
 The examples check the signature only when `MARQETA_WEBHOOK_SECRET` is set. See [references/verification.md](references/verification.md).
 
-**Hookdeck:** the Marqeta source type (`MARQETA`) checks the Basic auth username and password. It doesn't check `X-Marqeta-Signature`. If you rely on the signature, verify it in your handler as well. Verification is optional on the source, and Hookdeck applies no timestamp window.
+**Hookdeck:** the Marqeta source type (`MARQETA`) checks the Basic auth username and password. It doesn't check `X-Marqeta-Signature`. If you rely on the signature, verify it in your handler as well.
 
 ## Payload
 

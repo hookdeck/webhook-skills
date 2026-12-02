@@ -65,7 +65,7 @@ An API Key auth profile can place the key in a header, the body or the query str
 
 ## Hookdeck
 
-The Zoho Flow source type (`ZOHO_FLOW`) performs the same check: you enter the header name and value on the source. Verification is optional on the source, and there's no timestamp to check. Hookdeck forwards the headers it received, so the check in your handler keeps working behind it.
+The Zoho Flow source type (`ZOHO_FLOW`) performs the same check: you enter the header name and value on the source. Hookdeck forwards the headers it received, so the check in your handler keeps working behind it.
 
 ## Debugging 401s
 

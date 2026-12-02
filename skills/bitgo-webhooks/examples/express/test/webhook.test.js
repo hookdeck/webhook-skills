@@ -10,8 +10,10 @@ process.env.BITGO_WEBHOOK_SECRET = SECRET;
 
 const { app, verifyBitGoSignature } = require('../src/index');
 
-const BODY = '{"type":"transfer","wallet":"62c5b5c9d0ece30007cec9616ff29edc","coin":"tbtc4","transfer":"68531ea4e3669330070c95e454f5b366","hash":"db924f4cf2347ac5a6b464d3e8dc4a20cffc117eb29f4460645fbc34de171bfb","state":"confirmed","simulation":true}';
-const BODY2 = '{"type":"pendingapproval","wallet":"62c5b5c9d0ece30007cec9616ff29edc","coin":"tbtc4","pendingApprovalId":"6853262b9da229cea98569ce","state":"pending","simulation":true}';
+// Bodies from BitGo's Crypto-as-a-Service payload examples (transfer trimmed to its main fields).
+const BODY = '{"hash":"abbea60e9d0f9a2c480344f454b747e2e64ebcc96e3a819ccf87adddeb808e2b","transfer":"6995f3e4382a02d65d57e6ea60e8513d","coin":"ofctusd","type":"transfer","state":"confirmed","wallet":"6967dbd76e03e014ca3ccec6839a046a","walletType":"trading","transferType":"receive","value":10000,"valueString":"10000"}';
+const BODY2 = '{"type":"pendingapproval","pendingApprovalType":"transactionRequest","pendingApprovalId":"699727b1281a7931afe20b3549a9d93d","walletId":"6967dbd76e03e014ca3ccec6839a046a","walletLabel":"TestUser+3-ofc-wallet","state":"approved","simulation":false}';
+const BODY3 = '{"enterpriseId":"6967d9efb19e363649a0a30559ae29ec","organizationId":"695d68b362ce13d38fa6a4fe","walletId":"6994da8007e963313a01c6a77e28f94a","txRequestId":"c8450292-61f8-406d-bdc7-c1ca4bbb8147","txRequestVersion":10,"webhookType":"txRequest","sequenceIds":[],"oldState":"pendingDelivery","newState":"delivered"}';
 
 const sign = (body, key = SECRET) => '' + crypto.createHmac('sha256', key).update(body).digest('hex');
 
@@ -48,13 +50,19 @@ describe('/webhooks/bitgo', () => {
   it('accepts a valid signature', async () => {
     const res = await post(BODY, sign(BODY));
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ received: true, type: 'transfer', wallet: '62c5b5c9d0ece30007cec9616ff29edc' });
+    expect(res.body).toEqual({ received: true, type: 'transfer', wallet: '6967dbd76e03e014ca3ccec6839a046a' });
   });
 
   it('handles a second event type', async () => {
     const res = await post(BODY2, sign(BODY2));
     expect(res.status).toBe(200);
-    expect(res.body.type).toBe('pendingapproval');
+    expect(res.body).toEqual({ received: true, type: 'pendingapproval', wallet: '6967dbd76e03e014ca3ccec6839a046a' });
+  });
+
+  it('reads the type from webhookType on transaction requests', async () => {
+    const res = await post(BODY3, sign(BODY3));
+    expect(res.status).toBe(200);
+    expect(res.body.type).toBe('txRequest');
   });
 
   it('rejects a signature made with another secret', async () => {

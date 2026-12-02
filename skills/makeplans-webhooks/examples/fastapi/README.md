@@ -5,7 +5,7 @@ Minimal FastAPI example of receiving [MakePlans](https://makeplans.com) webhooks
 ## Prerequisites
 
 - Python 3.9+
-- A MakePlans account and its Account secret (Setup > Webhooks) (see [setup](../../references/setup.md))
+- A MakePlans account and its Account secret (Webhooks page) (see [setup](../../references/setup.md))
 
 ## Setup
 

@@ -18,7 +18,7 @@ Gusto Embedded Payroll sends a `POST` with a JSON event when something changes f
 
 | Field | Meaning |
 |---|---|
-| `uuid` | Event ID: dedupe on it |
+| `uuid` | Unique identifier for the delivery: skip one you've seen, and keep handlers idempotent, because Gusto doesn't say whether a retry repeats it |
 | `event_type` | `<entity>.<action>` |
 | `resource_type` / `resource_uuid` | Always the `Company` |
 | `entity_type` / `entity_uuid` | The resource whose state changed |
@@ -47,7 +47,7 @@ From [Webhook Events](https://docs.gusto.com/embedded-payroll/docs/webhook-event
 | Form | `created`, `updated`, `signed` |
 | GeneratedDocument | `generated`, `failed` |
 | Location | `created`, `updated` |
-| Notifications | `created`, `resolved` |
+| Notifications | `created`, `resolved`, `expired` (`notification.{category}.{action}`) |
 | Payroll | `created`, `updated`, `deleted`, `calculated`, `submitted`, `processed`, `paid`, `reversed`, `partially_reversed`, `cancelled`, `processing_failed` |
 | PaySchedule | `created`, `updated` |
 | Signatory | `created`, `updated`, `deleted`, `marked_for_invite` |

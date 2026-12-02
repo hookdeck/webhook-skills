@@ -3,8 +3,8 @@ name: ukg-ready-webhooks
 description: >
   Receive and authenticate UKG Ready (formerly Kronos Workforce Ready) webhook
   subscriptions. Use when setting up a UKG Ready webhook endpoint, checking the
-  Bearer Token Authorization header, debugging 401s, or handling account
-  changes such as ACCOUNT_CREATED and ACCOUNT_UPDATED. For UKG Ready only, not UKG Pro.
+  Bearer Token Authorization header, debugging 401s, or routing events on
+  EventType, such as ACCOUNT_CREATED and EMPLOYEE_SCHEDULE_UPDATE. For UKG Ready only, not UKG Pro.
 license: MIT
 metadata:
   author: hookdeck
@@ -30,7 +30,7 @@ subscription's Authentication option: Basic, OAuth, Bearer Token or No Authentic
 - How do I verify the UKG Ready Bearer Token `Authorization` header?
 - Does UKG Ready sign webhook payloads? (No: static credential header only)
 - Why does my UKG Ready webhook endpoint return 401?
-- How do I handle ACCOUNT_CREATED and ACCOUNT_UPDATED subscriptions?
+- How do I route ACCOUNT_CREATED and EMPLOYEE_SCHEDULE_UPDATE events?
 
 ## Verification (core)
 
@@ -78,11 +78,30 @@ source.
 
 ## Webhook Payloads
 
-The body is JSON holding the latest values of the fields ticked on the subscription. Its shape
-is shown only in the UKG Ready app (Payload Preview), so the examples use a clearly
-illustrative payload. `ACCOUNT_CREATED` and `ACCOUNT_UPDATED` are the **Category** examples
-in the docs, chosen on the subscription; the docs describe no event-type field in the body.
-The HTTP method isn't stated; the examples accept `POST`.
+Every delivery uses the same JSON envelope (Webhooks Events Catalog). `Payload` holds the
+latest values of the fields ticked on the subscription:
+
+```json
+{
+  "EventId": "abc123",
+  "EventTime": "2025-08-10T14:45:00Z",
+  "EventType": "ACCOUNT_CREATED",
+  "Payload": {
+    "AccountFirstName": "John",
+    "AccountLastName": "Doe",
+    "AccountPrimaryEmail": "john.doe@example.com",
+    "EmployeeId": "EMP001"
+  },
+  "CompanyName": "Your Company Name"
+}
+```
+
+Route on `EventType`. The catalog lists 30 events, but UKG prints `EventType` values only for
+`ACCOUNT_CREATED` and `EMPLOYEE_SCHEDULE_UPDATE` (`ACCOUNT_UPDATED` appears as a Category
+value, and Account Updated is deprecated in favour of eight focused events). Capture one
+delivery per subscription before routing on other values, and log unknown ones. The Employee
+Schedule Update example puts `CompanyName` inside `Payload`, so check both places. The HTTP
+method isn't stated; the examples accept `POST`.
 
 ## Retries and Test Connection
 
@@ -105,7 +124,7 @@ No account required. Use the printed URL as the subscription's Endpoint URL.
 
 ## Resources
 
-- [references/overview.md](references/overview.md) - Subscriptions, categories, payloads, retries
+- [references/overview.md](references/overview.md) - Subscriptions, events, the envelope, retries
 - [references/setup.md](references/setup.md) - Creating a subscription with Bearer Token authentication
 - [references/verification.md](references/verification.md) - Header check in Node, Python and Next.js, gotchas
 - [examples/](examples/) - Runnable Express, Next.js and FastAPI handlers with tests

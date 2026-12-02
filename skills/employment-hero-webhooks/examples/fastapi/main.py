@@ -68,15 +68,29 @@ def verify_employment_hero_webhook(
 
 
 def handle_event(payload: Any, raw_body: bytes) -> Dict[str, Any]:
-    """Employment Hero lists its event names (Employee Created, Leave Request
-    Approved, ...) but doesn't publish a payload sample, so this example assumes
-    no field. Log the top-level keys of the first real delivery, then dispatch on
-    the field that names the event. A hash of the raw body makes a dedupe key
-    that doesn't depend on the payload's fields (Employment Hero retries up to
-    3 times)."""
-    fields = list(payload.keys()) if isinstance(payload, dict) else []
+    """Employment Hero names the event in the top-level `event` field (snake_case, such as
+    `leave_request_approved`) and puts the resource in `data`. The payload has no event or
+    delivery ID, and `data.id` repeats across one resource's events, so a hash of the raw
+    body makes the dedupe key (Employment Hero retries up to 3 times)."""
+    body = payload if isinstance(payload, dict) else {}
+    event = body.get("event")
+    data = body.get("data") if isinstance(body.get("data"), dict) else {}
     dedupe_key = hashlib.sha256(raw_body).hexdigest()
-    logger.info("Employment Hero webhook %s with fields: %s", dedupe_key[:16], ", ".join(fields))
+
+    if event in ("employee_created", "employee_onboarded", "employee_updated"):
+        logger.info("Employee %s: %s (%s)", data.get("id"), event, dedupe_key[:16])
+        # Your code: sync the employee record.
+    elif event == "employee_offboarding":
+        logger.info("Employee %s is offboarding", data.get("id"))
+        # Your code: start deprovisioning.
+    elif event in ("leave_request_approved", "leave_request_declined"):
+        logger.info("Leave request %s: %s", data.get("id"), event)
+        # Your code: update calendars or rosters.
+    elif event in ("timesheet_entry_created", "timesheet_entry_updated"):
+        logger.info("Timesheet entry %s: %s", data.get("id"), event)
+        # Your code: sync hours.
+    else:
+        logger.info("Unhandled Employment Hero event: %s", event)
     return {"received": True}
 
 

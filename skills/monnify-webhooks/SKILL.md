@@ -56,7 +56,7 @@ function verifyMonnifySignature(rawBody, signature, clientSecret) {   // rawBody
 
 Python uses `hmac.new(client_secret.encode(), raw_body, hashlib.sha512)`, `bytes.fromhex` and `hmac.compare_digest`. See [references/verification.md](references/verification.md).
 
-**Hookdeck:** the Monnify source type (`MONNIFY`) verifies `monnify-signature`. Paste your client secret key. Sandbox deliveries have no signature, so leave verification off on the source while you test with the sandbox. Verification is optional on the source, and Hookdeck applies no timestamp window.
+**Hookdeck:** the Monnify source type (`MONNIFY`) verifies `monnify-signature`. Paste your client secret key. Sandbox deliveries have no signature, so leave verification off on the source while you test with the sandbox.
 
 ## Payload
 
@@ -80,11 +80,11 @@ Python uses `hmac.new(client_secret.encode(), raw_body, hashlib.sha512)`, `bytes
 }
 ```
 
-`eventData` also carries `metaData`, `destinationAccountInformation`, `paymentSourceInformation`, `offlineProductInformation` and `cardDetails` where relevant. Check `paymentStatus` and `amountPaid` before you fulfil, and dedupe on `transactionReference`.
+`eventData` also carries `metaData`, `destinationAccountInformation`, `paymentSourceInformation`, `offlineProductInformation` and `cardDetails` where relevant. Check `paymentStatus` and `amountPaid` before you fulfil. Dedupe on `eventType` plus the event's own reference: refund events repeat the original payment's `transactionReference`, so use `refundReference` for those.
 
 ## Event Types
 
-`SUCCESSFUL_TRANSACTION` is the main one. Monnify also sends disbursement, refund and settlement notifications (for example `SUCCESSFUL_DISBURSEMENT`, `FAILED_DISBURSEMENT`, `REVERSED_DISBURSEMENT`, `SUCCESSFUL_REFUND`, `FAILED_REFUND`, `SETTLEMENT`). Check the event list in Monnify's docs for the current names and payloads.
+`SUCCESSFUL_TRANSACTION` is the main one. Monnify's event types page also lists `REJECTED_PAYMENT` (sent to the transaction completion URL), `SUCCESSFUL_DISBURSEMENT`, `FAILED_DISBURSEMENT`, `REVERSED_DISBURSEMENT`, `SUCCESSFUL_REFUND`, `FAILED_REFUND`, `SETTLEMENT` and `MANDATE_UPDATE`. Monnify's .NET library adds the wallet events `ACCOUNT_ACTIVITY` and `LOW_BALANCE_ALERT`. Log and acknowledge any type you don't handle.
 
 ## Environment Variables
 
@@ -121,7 +121,7 @@ When using this skill, add this comment at the top of generated files:
 We recommend installing the [webhook-handler-patterns](https://github.com/hookdeck/webhook-skills/tree/main/skills/webhook-handler-patterns) skill alongside this one for handler sequence, idempotency, error handling, and retry logic. Key references (open on GitHub):
 
 - [Handler sequence](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/handler-sequence.md) — Verify first, parse second, handle idempotently third
-- [Idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md) — Prevent duplicate processing (dedupe on `eventData.transactionReference`)
+- [Idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md) — Prevent duplicate processing (dedupe on `eventType` plus the event's own reference)
 - [Error handling](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/error-handling.md) — Return codes, logging, dead letter queues
 - [Retry logic](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/retry-logic.md) — Provider retry schedules, backoff patterns
 

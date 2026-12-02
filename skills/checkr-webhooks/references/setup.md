@@ -41,4 +41,4 @@ Add the printed URL as a webhook URL.
 
 ## Using Hookdeck
 
-Create a source with the **Checkr** source type and paste your API key (or the Partner app's client secret) as the secret. Hookdeck verifies `X-Checkr-Signature` over the raw body. Verification is optional on the source, and Hookdeck applies no timestamp window.
+Create a source with the **Checkr** source type and paste your oldest Secret API key (or the Partner app's client secret) as the secret. Hookdeck verifies the Checkr signature before forwarding the event. If you rotate the key, update the source before you delete the old one.

@@ -14,7 +14,7 @@
    - **Bearer token**: "The token will be sent as an authorization header with each request."
    - **Custom header**: enter the header name and value you want sent.
 
-For the Bearer token option, enter Authorization as the header name and "Bearer <token>" as the value.
+With the Bearer token option, WebinarJam sends the token in the `Authorization` header but doesn't print the exact value, so log one request and store exactly what arrives. With Custom header, you choose both the name and the value.
 
 Generate a long random string for the token or value and store the **exact, whole value** as
 `WEBINARJAM_WEBHOOK_SECRET` (for example `Bearer 3f9a...`), with the header name in
@@ -27,11 +27,11 @@ a `Bearer ` prefix typed in WebinarJam must also be in the environment variable.
 2. Select **Custom Webhook** and choose a **trigger condition** (registered, attended live,
    missed live and so on).
 3. Enter the webhook URL: a path appended to the base URL, or a full URL to a different endpoint.
-4. Add a custom body key-value pair `event` = `registered` (or `attended_live`, `missed_live`,
-   `left_early`, `purchased`) so the handler can tell rules apart, or use one URL path per rule.
+4. Give each rule its own URL, such as `https://example.com/webhooks/webinarjam?trigger=registered`,
+   so the handler can tell rules apart. The `trigger` values are your own choice.
 
-Body key-value pairs can also carry authentication in WebinarJam, but the examples and
-Hookdeck's WebinarJam source check a **header**, so use a header.
+Resetting the Custom Webhook integration deletes its automation rules, so note them before you
+reset it.
 
 ## Local Testing
 
@@ -44,8 +44,8 @@ Use the printed URL as the base webhook URL. For FastAPI, use port `8000`.
 ## Sending a Manual Test
 
 ```bash
-curl -X POST http://localhost:3000/webhooks/webinarjam \
+curl -X POST "http://localhost:3000/webhooks/webinarjam?trigger=registered" \
   -H "Content-Type: application/json" \
   -H "Authorization: $WEBINARJAM_WEBHOOK_SECRET" \
-  -d '{"event":"registered","email":"ada@example.com","first_name":"Ada"}'
+  -d '{"test":true}'
 ```

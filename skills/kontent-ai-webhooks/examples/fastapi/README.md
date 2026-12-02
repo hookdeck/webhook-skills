@@ -49,4 +49,4 @@ Use the printed URL as the webhook URL, then publish or change content to trigge
 ## Notes
 
 - The handler reads `await request.body()` before parsing. The HMAC covers the exact raw body, so don't parse and re-serialise it first.
-- The webhook Secret is used as text, not base64-decoded. Only `X-Kontent-ai-Signature` is checked, not the legacy `X-KC-Signature`.
+- The webhook Secret is used as text, not base64-decoded. Kontent.ai removed legacy webhooks on November 3, 2025, so `X-Kontent-ai-Signature` is the only signature header.

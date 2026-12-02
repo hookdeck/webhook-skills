@@ -59,9 +59,10 @@ doesn't need to handle the GET. Use the Hookdeck source URL as the Callback URL.
 quickly, which helps you stay inside Meta's 5-second response window and avoid the 1-hour
 **Webhooks Disabled** unsubscribe.
 
-For local development:
+For local development, forward that Facebook Messenger source's events to your machine:
 
 ```bash
+# "messenger" is the name of a source you created with the Facebook Messenger source type
 npx hookdeck-cli listen 3000 messenger --path /webhooks/messenger
 ```
 

@@ -2,7 +2,7 @@
 name: emarsys-webhooks
 description: >
   Receive and authenticate SAP Emarsys webhooks. Use when setting up an endpoint for the
-  Emarsys Automation Center Webhook node, checking HTTP Basic authentication, debugging 401s,
+  Emarsys Automation Webhook node, checking HTTP Basic authentication, debugging 401s,
   or handling preset-defined contact and event_data payloads with deduplication_id.
 license: MIT
 metadata:
@@ -13,7 +13,8 @@ metadata:
 
 # SAP Emarsys Webhooks
 
-SAP Emarsys calls your endpoint from the Automation Center **Webhook node**. You define a
+SAP Emarsys (now SAP Engagement Cloud) calls your endpoint from the **Webhook node** of an
+Automation program, with one `POST` per contact and a JSON body. You define a
 **Webhook node preset** (Automation > Webhook Node Presets > Create preset) with an HTTPS URL,
 an authentication method and a body. Calls are **not signed**. With HTTP basic authentication,
 each request carries an `Authorization: Basic base64(username:password)` header and your
@@ -88,19 +89,38 @@ There is **no vendor event field or event-type list**. The preset defines the bo
 | Contact field values | Top-level keys you select in the preset |
 | Additional data | Static key-value pairs, also top level |
 | `event_data` | Optional; attributes of the triggering event |
-| `deduplication_id`, `ems_program_id`, `event_time` | Operational fields; their names can be changed in the preset |
+| `deduplication_id`, `ems_program_id`, `event_time` | Operational fields (UUID for deduplication, the program ID, when the node was triggered); they can be renamed or removed in the preset |
 
-The examples use clearly labelled **illustrative** payloads: "Webhook node contact payload" and
-"Webhook node with event_data". Use `deduplication_id` for idempotency when present. The docs
-don't state the HTTP method; the examples accept `POST`.
+SAP's Webhook Node page prints this example (its missing comma after `email_address` restored):
+
+```json
+{
+  "event_time": "2021-04-01T17:08:44Z",
+  "email_address": "example@example.com",
+  "event_data": {
+    "event_time": "2021-04-01T17:05:11Z",
+    "order_id": 4534322,
+    "Order_status": "shipped"
+  },
+  "scenario": "shipping_update"
+}
+```
+
+Emarsys sends `POST` requests with JSON bodies. Give each preset an Additional data field with a
+single predefined value (like `scenario` above) to tell presets apart, and use
+`deduplication_id` for idempotency when present. The example tests use their own illustrative
+payloads.
 
 ## Responses and Retries
 
-- `200` (any success): handled.
-- A failed request is retried with intervals growing from 30 s to 10 min. After the 11th
-  failure the program goes to **Fail-safe mode**.
-- `406` discards the contact and keeps the program running. The examples use it for bodies that
-  can never be processed (invalid JSON, not an object). Authentication failures return `401`.
+- Each request times out after **20 seconds**. Requests go one contact at a time, and contacts
+  continue their journey only after every response is in, so answer fast.
+- `20x`: received. A timeout, `30x` (redirects aren't followed), `408`, `429`, other `4xx` and
+  `5xx` are retried with intervals growing from 30 s to 10 min. After the 11th failed attempt
+  the program goes to **Fail-safe mode**.
+- `406`: the contact exits the program and the program keeps running. The examples use it for
+  bodies that can never be processed (invalid JSON, not an object). Authentication failures
+  return `401`.
 
 ## Environment Variables
 

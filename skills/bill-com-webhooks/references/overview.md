@@ -15,15 +15,22 @@ Each event notification is a JSON `POST` to the subscription's `notificationUrl`
     "eventType": "bill.created",
     "version": "1"
   },
-  "payload": { }
+  "bill": {
+    "id": "00n02JZNIEYMNPY99iz9",
+    "vendorId": "00902BILKFECNEV2oji1",
+    "amount": 228.99,
+    "archived": false
+  }
 }
 ```
+
+(Trimmed from BILL's `bill.created` example.) The record sits under a key named for it: `bill`, `invoice`, `vendor`, `payment`, `mass-payment`, `bank-account`, `card-account`, `risk-verification`, `autopay`, `transaction`, `reimbursement` or `threeDsChallenge`, plus `errors` on `payment.failed` and `autopay.failed`. A test notification from `POST /v3/subscriptions/{subscriptionId}/test` carries `payload` instead.
 
 BILL stores each notification's payload as a JSON string ("JSON-escaped and presented as a string" in its API responses) and delivers it compact. The per-event payload pages pretty-print it only for readability.
 
 ## Events
 
-`GET /v3/events/catalog` lists every event you can subscribe to, with versions. BILL's examples use `bill.created`, `bill.updated` and `bill.archived`. Payload documentation covers vendors, vendor auto-pay, AP bills, AP payments, bank accounts, card accounts, AR invoices and risk verification. Subscribing to Spend & Expense events needs an `apiToken` header.
+`GET /v3/events/catalog` lists every event you can subscribe to, with versions. BILL's examples use `bill.created`, `bill.updated` and `bill.archived`. Payload documentation covers vendors, vendor auto-pay (select partners only), AP bills, AP payments and mass payments (`mass-payment.updated`), bank accounts, card accounts, AR invoices, risk verification and Spend & Expense transactions, reimbursements and 3D Secure challenges. Subscribing to Spend & Expense events needs an `apiToken` header, and they're delivered only in production.
 
 ## Notification Rules
 

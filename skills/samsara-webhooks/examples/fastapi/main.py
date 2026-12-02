@@ -96,7 +96,7 @@ def handle_event(payload: Any, raw_body: bytes = b"") -> Dict[str, Any]:
         logger.info("Samsara DVIR submitted %s at %s (org %s)", event_id, occurred_at, body.get("orgId"))
     else:
         logger.info("Samsara %s event %s at %s", event_type, event_id, occurred_at)
-    # Samsara retries non-2xx responses: use eventId to skip duplicates.
+    # Samsara retries non-2xx responses: skip duplicates on eventType + eventId, and keep writes idempotent.
     return {"received": True, "eventType": event_type, "occurredAt": occurred_at}
 
 

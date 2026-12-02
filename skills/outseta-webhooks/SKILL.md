@@ -48,11 +48,13 @@ function verifyOutsetaWebhook(rawBody, signature, keyAsHex) {     // rawBody: ex
 
 Python: `"sha256=" + hmac.new(bytes.fromhex(key), raw_body, hashlib.sha256).hexdigest()`, compared with `hmac.compare_digest`. See [references/verification.md](references/verification.md).
 
-**Hookdeck:** the Outseta source type (`OUTSETA`) verifies `x-hub-signature-256` with the Webhook Signature Key, pasted as the same hex string you gave Outseta (Hookdeck hex-decodes it). Verification is optional on the source, and Hookdeck applies no timestamp window (Outseta signs none).
+**Hookdeck:** the Outseta source type (`OUTSETA`) verifies the signature with the Webhook Signature Key. Paste the same 64-character hex string you gave Outseta, unchanged, and update it whenever you change the key in Outseta.
 
 ## Payload
 
-Each notification posts the record the activity is about, for example the Person for Person Login. Outseta's signature article doesn't show a payload, so the examples only read `Uid` if the record has one. If one endpoint receives several activities, give each its own URL or query string so you can tell them apart.
+Outseta sends an HTTP `POST` whose body is the activity's entity (an Account, Person, Deal, Plan, AddOn or Invoice), plus an `ActivityEventData` object for activities that carry extra data. `PersonLogin`, for example, sends the **Account**, with `PersonUid`, `LoginDateTime` and `SiteUrl` in `ActivityEventData`. Outseta's [API overview](https://docs.outseta.com/api-reference/overview#webhooks) lists the 58 activity types and their payload schemas.
+
+Nothing in the body or headers names the activity, and several activities send the same shape (`AccountCreated`, `AccountUpdated` and `AccountDeleted` all send the account). Give each notification its own URL and route on the path. The examples only read `Uid`, which every entity has; upsert on it, as Outseta's sync guide recommends, to absorb retries (20, at 20-minute intervals) and overlapping activities.
 
 ## Environment Variables
 

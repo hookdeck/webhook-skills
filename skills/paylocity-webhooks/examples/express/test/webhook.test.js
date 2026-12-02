@@ -131,14 +131,14 @@ describe('POST /webhooks/paylocity', () => {
     expect((await post(body, sign(body))).status).toBe(400);
   });
 
-  it('returns 500 when PAYLOCITY_HMAC_SECRET is not set', async () => {
+  it('returns 503 when PAYLOCITY_HMAC_SECRET is not set', async () => {
     delete process.env.PAYLOCITY_HMAC_SECRET;
-    expect((await post(BODY, sign(BODY))).status).toBe(500);
+    expect((await post(BODY, sign(BODY))).status).toBe(503);
   });
 
-  it('returns 500 when the secret is not valid base64', async () => {
+  it('returns 503 when the secret is not valid base64', async () => {
     process.env.PAYLOCITY_HMAC_SECRET = BAD_SECRET;
-    expect((await post(BODY, sign(BODY))).status).toBe(500);
+    expect((await post(BODY, sign(BODY))).status).toBe(503);
   });
 
   it('accepts a rotation header with either secret configured', async () => {

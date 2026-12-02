@@ -61,6 +61,8 @@ function verifyLoopsWebhook(rawBody, headers, secret) {   // rawBody: exact byte
 }
 ```
 
+Loops' official SDKs also verify for you: `verifyWebhook({ headers, rawBody, secret })` in the JavaScript SDK (`loops` 8.0.0+), `LoopsSdk::Webhooks.verify` in Ruby and `Loops\Webhooks::verify` in PHP. Pass the raw body. The JavaScript helper rejects timestamps more than 300 seconds off unless you set `toleranceSeconds`.
+
 Fail closed: return `500` if the secret is unset and `400` if verification fails (Loops' example returns `401` for a bad signature or timestamp; either works). Python uses the same steps with `base64.b64decode`, `hmac.new(key, ..., hashlib.sha256)` and `hmac.compare_digest`.
 
 > **For complete handlers with tests**, see [examples/express/](examples/express/), [examples/nextjs/](examples/nextjs/), [examples/fastapi/](examples/fastapi/).

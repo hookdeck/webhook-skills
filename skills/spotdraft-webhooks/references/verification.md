@@ -47,16 +47,6 @@ The examples compare decoded bytes, so upper- or lower-case hex both verify.
 
 `base64.b64decode(hmac_key)` without `validate=True` silently drops characters outside the alphabet. The FastAPI example validates the key and returns `500` if it isn't canonical base64, so a mistyped key shows up as a configuration error rather than as every request failing.
 
-## Check Vector
-
-SpotDraft publishes no vector. This one uses a synthetic key:
-
-| | |
-|---|---|
-| `hmac_key` | `ZriLMkIFq6U9cm556D0HUEVn2hb3tZWHv5r/u7dgf2I=` |
-| Body | `{"id":"evt_1","type":"test","data":{"a":1}}` |
-| `X-SD-WEBHOOK-CONTENT-HASH` | `8a0bcf7b021c4420bc9892ba61e3bdd0790759d011db82857aacb7341a73e15301f1e7b55e66c20868031a8102aed0392111e98173ff4c56ca5f4d595c33d347` |
-
 ## Debugging Mismatches
 
 | Symptom | Cause |

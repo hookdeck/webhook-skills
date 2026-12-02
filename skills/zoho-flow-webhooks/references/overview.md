@@ -2,7 +2,7 @@
 
 ## What Are Zoho Flow Outgoing Webhooks?
 
-Zoho Flow connects apps with flows: a trigger (a new form entry, a CRM record, a schedule) followed by actions. The **Send Webhook** action, under Builder > Logic > Webhooks, makes an HTTP request to any URL. Zoho calls these **outgoing webhooks**. Use them to call your own API from a flow, or apps Flow has no built-in actions for, including on-premises apps through an On-Prem Agent.
+Zoho Flow connects apps with flows: a trigger (a new form entry, a CRM record, a schedule) followed by actions. The **Send Webhook** action, under Built-ins > Outbound Utility > Webhooks in the builder (Logic > Webhooks in Zoho's older article), makes an HTTP request to any URL. Zoho calls these **outgoing webhooks**. Use them to call your own API from a flow, or apps Flow has no built-in actions for, including on-premises apps through an On-Prem Agent.
 
 The request is whatever you configure on the action. Zoho Flow doesn't sign it or add an event name, timestamp or delivery ID.
 
@@ -52,4 +52,4 @@ Zoho's outgoing webhooks page doesn't describe a retry policy, a timeout or a de
 
 ## Full Reference
 
-- [Outgoing webhooks (Zoho Flow help)](https://help.zoho.com/portal/en/kb/flow/user-guide/create-a-flow/webhook/articles/outgoing-webhooks)
+- [Outgoing webhooks (Zoho Flow help)](https://help.zoho.com/portal/en/kb/flow/user-guide/create-a-flow/actions-logic/articles/outgoing-webhooks)

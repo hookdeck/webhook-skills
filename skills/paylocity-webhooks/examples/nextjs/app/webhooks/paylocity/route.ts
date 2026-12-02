@@ -7,11 +7,11 @@ export async function POST(request: Request) {
   const secret = process.env.PAYLOCITY_HMAC_SECRET;
   if (!secret) {
     console.error('PAYLOCITY_HMAC_SECRET is not set: rejecting request');
-    return NextResponse.json({ error: 'Webhook secret not configured' }, { status: 500 });
+    return NextResponse.json({ error: 'Webhook secret not configured' }, { status: 503 });
   }
   if (!decodeBase64Secret(secret)) {
     console.error('PAYLOCITY_HMAC_SECRET is not valid base64: check the value you configured');
-    return NextResponse.json({ error: 'Webhook secret is not valid base64' }, { status: 500 });
+    return NextResponse.json({ error: 'Webhook secret is not valid base64' }, { status: 503 });
   }
 
   // Read the raw bytes: the HMAC covers the exact body.

@@ -8,7 +8,7 @@
 
 ## 1. Create the Webhook Secret
 
-Call [Create webhook secret](https://developers.bitgo.com/reference/v2webhooksecretcreate) (`POST /api/v2/webhook/secret`) for your enterprise. Store the returned secret: it signs every notification, and BitGo sends no `X-Signature-SHA256` header until it exists. Calling the endpoint again rotates it, at most once every 5 minutes.
+Call [Create webhook secret](https://developers.bitgo.com/reference/v2webhooksecretcreate) (`POST /api/v2/webhook/secret`) for your enterprise. Store the returned secret: it signs every notification, and notifications triggered before it exists carry no `X-Signature-SHA256` header, so create it before the webhooks you want signed. Calling the endpoint again rotates it, at most once every 5 minutes.
 
 ## 2. Add a Webhook
 
@@ -51,4 +51,4 @@ Use the printed URL as the webhook `url`.
 
 ## Using Hookdeck
 
-Create a source with the **BitGo** source type and paste the webhook secret as-is. Hookdeck verifies `X-Signature-SHA256`. Verification is optional on the source, and Hookdeck applies no timestamp window. Rotating the secret means updating it on the source.
+Create a source with the **BitGo** source type and paste the webhook secret as-is. Hookdeck verifies `X-Signature-SHA256`. Rotating the secret means updating it on the source.

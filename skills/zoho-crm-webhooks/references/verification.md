@@ -58,11 +58,11 @@ def verify_zoho_crm_request(headers: Mapping[str, str], name: str, secret: Optio
 
 ## Hookdeck
 
-The Zoho CRM source type (`ZOHO_CRM`) performs the same check: you enter the header name and value on the source. Verification is optional on the source, and there's no timestamp to check. Hookdeck forwards the headers it received, so the check in your handler keeps working behind it.
+The Zoho CRM source type (`ZOHO_CRM`) performs the same check: you enter the header name and value on the source as the **API Key Header** and **API Key**. Hookdeck forwards the headers it received, so the check in your handler keeps working behind it.
 
 ## The Notifications API Isn't Covered
 
-Callbacks from the notifications API (`/actions/watch`) carry a `token` in the **body**, not a header. Neither these examples nor Hookdeck's Zoho CRM source type check it. If you use that API, parse the body and compare `token` in constant time yourself.
+Callbacks from the notifications API (`/actions/watch`) carry a `token` in the **body**, not a header. These examples don't check it. If you use that API, parse the body and compare `token` in constant time yourself.
 
 ## Debugging 401s
 

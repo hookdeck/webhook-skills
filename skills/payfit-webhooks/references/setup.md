@@ -40,4 +40,4 @@ Add the printed URL as an endpoint.
 
 ## Using Hookdeck
 
-Create a source with the **PayFit** source type and paste the endpoint's `whsec_…` signing secret. Hookdeck verifies the `svix-id`, `svix-timestamp` and `svix-signature` headers.
+Create a source with the **PayFit** source type and paste the endpoint's `whsec_…` signing secret. Hookdeck verifies the signature on each delivery.

@@ -56,6 +56,8 @@ def classify_payload(p: Any) -> List[str]:
     """
     if not isinstance(p, dict):
         return []
+    if "stepId" in p and "stepName" in p:
+        return ["automated-program-step.executed"]
     if "formId" in p and "formName" in p:
         return ["form.submitted"]
     if "startedTime" in p:
@@ -133,6 +135,8 @@ def handle_event(payload: Any) -> None:
         logger.info("Form submitted: %s (%s) by %s", payload["formName"], payload["formId"], (payload.get("contact") or {}).get("email"))
     elif key == "automated-program.started":
         logger.info("Automated Program started: %s", payload["name"])
+    elif key == "automated-program-step.executed":
+        logger.info("Program step %s sent contact %s from %s", payload.get("stepName"), payload.get("recId"), payload.get("name"))
     elif key == "automated-program.stopped":
         logger.info("Automated Program stopped: %s", payload["name"])
     elif key in ("subscription-category.opt-in", "subscription-category.opt-out"):

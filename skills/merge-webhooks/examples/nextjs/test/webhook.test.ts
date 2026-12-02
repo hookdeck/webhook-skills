@@ -7,7 +7,7 @@ import { POST } from '../app/webhooks/merge/route';
 import { verifyMergeSignature } from '../lib/verify-merge';
 
 const KEY = 'merge_synthetic_signature_key_8Rf3'; // synthetic
-const BODY = '{"hook":{"id":"cb1fe0a7-c2a1-4bd6-8cf5-57e70c7f1d53","event":"Candidate.changed","target":"https://example.com/webhooks/merge"},"linked_account":{"id":"a3602c03-aba7-4d9d-a349-dbc338504092","integration":"Workday","integration_slug":"workday","category":"ats","end_user_origin_id":"customer-42","end_user_organization_name":"Example Co","status":"COMPLETE","account_type":"PRODUCTION"},"data":{"id":"22582af6-b45e-4d34-bed6-77bb40effa97","remote_id":"97134123","first_name":"Gil","last_name":"Feig"}}';
+const BODY = '{"hook":{"id":"cb1fe0a7-c2a1-4bd6-8cf5-57e70c7f1d53","event":"Candidate.changed","target":"https://example.com/webhooks/merge"},"linked_account":{"id":"a3602c03-aba7-4d9d-a349-dbc338504092","integration":"Workday","integration_slug":"workday","category":"ats","end_user_origin_id":"customer-42","end_user_organization_name":"Example Co","status":"COMPLETE","account_type":"PRODUCTION"},"data":{"id":"22582af6-b45e-4d34-bed6-77bb40effa97","remote_id":"97134123","first_name":"Jane","last_name":"Doe"}}';
 
 const sign = (body: string, key = KEY) =>
   crypto.createHmac('sha256', key).update(body).digest('base64').replace(/\+/g, '-').replace(/\//g, '_');
@@ -54,7 +54,7 @@ describe('POST /webhooks/merge', () => {
 
   it('rejects another key, a tampered body and a missing signature header', async () => {
     expect((await post(BODY, sign(BODY, 'another_signature_key'))).status).toBe(401);
-    expect((await post(BODY.replace('"Gil"', '"Bob"'), sign(BODY))).status).toBe(401);
+    expect((await post(BODY.replace('"Jane"', '"Bob"'), sign(BODY))).status).toBe(401);
     expect((await post(BODY)).status).toBe(401);
   });
 

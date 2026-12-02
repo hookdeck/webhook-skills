@@ -12,27 +12,36 @@ Webhooks carry no signature. The only credential is the `Authorization` header
 
 ## What Events Can I Subscribe To?
 
-You create a subscription in Global Setup and pick a **Category** and **Event**. The docs give
-these examples:
+You create a subscription in Global Setup and pick a **Category** and **Event**. The
+[Webhooks Events Catalog](https://secure.saashr.com/ta/docs/rest/public/Webhooks_Events_Catalog.html)
+has a page for each of 30 events: Account Created, Account Updated (deprecated), eight focused
+account events that replace it (Employee Identity, Employment Dates, Contact Information,
+Address, Manager / Reporting Chain, Cost Center, National ID and HR Custom Fields Changed),
+Account Base Compensation Changed, Account Status Changed, HR Announcement Created, HR Event
+Created, Applicant Applied For Job, seven timesheet events, five time-off request events, Open
+Shifts Posted, Shift Swap Accepted and Employee Schedule Update.
 
-| Category / event | Meaning |
-|------------------|---------|
-| `ACCOUNT_CREATED` | An account is created (for example a new hire) |
-| `ACCOUNT_UPDATED` | An account is updated ("Account Updated") |
+UKG prints the wire `EventType` for only a few of them:
 
-The docs do not list every category, and the payload has no documented event-type field. Use
-one endpoint per subscription, or tell subscriptions apart by the fields you selected.
+| EventType | Event | Where it's printed |
+|-----------|-------|--------------------|
+| `ACCOUNT_CREATED` | Account Created | Catalog example payload |
+| `EMPLOYEE_SCHEDULE_UPDATE` | Employee Schedule Update | Event page example payload |
+| `ACCOUNT_UPDATED` | Account Updated (deprecated) | User Guide, as a Category value |
+
+For every other event, capture one delivery and read its `EventType` before routing on it.
 
 ## Payload
 
-JSON with "the latest values of all selected fields". The webhook fires when any selected
-field changes, and fires nothing if none of them change. The available fields are specific to
-the selected event, and the shape is shown only in the app (the **Payload Preview** in the
-subscription form). The examples in this skill use a clearly illustrative payload such as:
+Every delivery uses one envelope: `EventId`, `EventTime` (UTC), `EventType`, `CompanyName` and
+`Payload`, which holds "the latest values of all selected fields". The webhook fires when any
+selected field changes, and fires nothing if none of them change. The available fields are
+specific to the selected event, and the **Payload Preview** in the subscription form shows them.
+The Employee Schedule Update example puts `CompanyName` inside `Payload` rather than at the top
+level, so read both.
 
-```json
-{ "accountId": 1001, "firstName": "Ada", "email": "ada@example.com" }
-```
+The docs don't say whether a retry resends the same `EventId`, so upsert by an identifier you
+selected (such as `EmployeeId`) as well as skipping seen `EventId` values.
 
 ## Delivery, Retries and Logs
 

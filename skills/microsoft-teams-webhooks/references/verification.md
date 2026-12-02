@@ -7,7 +7,7 @@
 3. Compute HMAC-SHA256 over the **raw request body** as UTF-8 bytes.
 4. Base64-encode the digest and compare it with the value after `HMAC `, in constant time.
 
-Microsoft's page lists the steps as "Generate the HMAC token from the request body", "Compute the hash from the byte array of the security token", then compare. Its C# sample makes the decoding explicit:
+Microsoft's page lists the same steps: generate the HMAC from the request body as UTF-8 bytes, "Base64-decode the security token ... and use the resulting bytes as the HMAC key", base64-encode the hash, and compare it with the value after the `HMAC` scheme in constant time. It prints C#, TypeScript and Python versions. Its C# sample:
 
 ```csharp
 byte[] serializedPayloadBytes = Encoding.UTF8.GetBytes(messageContent);
@@ -75,17 +75,11 @@ def verify_teams_request(raw_body: bytes, authorization: Optional[str], security
 
 ## Test Vector
 
-Microsoft's page mentions a key (`vqF0En+Z0ucuRTM/01o2GuhMH3hKKk/N2bOmlM31zaA=`) and a header value, but not the request body they belong to, so it can't be checked. The examples use this made-up vector:
-
-```
-security token = zN0uIOo7AK9myNAQMhZ8PZNO2UZb9PXmx0V7r26UcOc=
-body           = {"type":"message","id":"1731924900123","text":"<at>Helper</at> status","from":{"name":"Megan Bowen"}}
-Authorization  = HMAC cOMdJKZIsWtg30Ac0WEteH+Xq4T2PR1Id7/qsO430kg=
-```
+Microsoft's page mentions a key and the `Authorization` value it produced, but not the request body they belong to, so the pair can't be replayed. Test against one real request whose token you know.
 
 ## Hookdeck
 
-The Microsoft Teams source type (`MICROSOFT_TEAMS`) runs the same check: paste the security token as Teams shows it (it's decoded for you, and surrounding whitespace is trimmed). Verification is optional on the source, and Hookdeck applies no timestamp window. Hookdeck replies to Teams before your destination runs, so set a custom JSON response on the source; see [setup.md](setup.md).
+The Microsoft Teams source type (`MICROSOFT_TEAMS`) verifies the `Authorization` header: paste the security token as Teams shows it. Hookdeck replies to Teams before your destination runs, so set a custom JSON response on the source; see [setup.md](setup.md).
 
 ## Gotchas
 
@@ -97,11 +91,11 @@ The Microsoft Teams source type (`MICROSOFT_TEAMS`) runs the same check: paste t
 | HMAC never matches | The token has a trailing newline from copy-paste. Trim it. |
 | Comparison throws in Node | `crypto.timingSafeEqual` needs equal-length buffers; check lengths first. |
 | Nothing arrives | The message didn't @mention the webhook, or it was in a private channel, chat or personal scope. |
-| Teams shows an error after a while | Your service took longer than about 5 seconds, or returned something other than a JSON message. |
+| Your reply never appears in the thread | Your service took longer than five seconds, and Teams closed the connection. |
 | Behind Hookdeck, Teams never shows your reply | Expected: Hookdeck answers Teams. Set a custom response on the source. |
 
 ## Debugging
 
-1. Run your verifier against the test vector above. If it fails, the code is wrong; if it passes, the token or raw body is wrong.
-2. Log the raw body length and compare it with `Content-Length`.
-3. Log whether `Authorization` starts with `HMAC ` (not the value itself).
+1. Log the raw body length and compare it with `Content-Length`.
+2. Log whether `Authorization` starts with `HMAC ` (not the value itself).
+3. Check that the decoded token is 32 bytes. Microsoft's sample says the keys are 256-bit base64 strings.

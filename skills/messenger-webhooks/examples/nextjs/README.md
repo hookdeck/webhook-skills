@@ -36,12 +36,15 @@ Server runs on http://localhost:3000 (`app/webhooks/messenger/route.ts`)
 
 ### Using Hookdeck CLI
 
+Create a Hookdeck source with the **Facebook Messenger** source type, which answers
+Meta's `GET` verification request, then forward its events to localhost:
+
 ```bash
-# Forward webhooks to localhost (no account required)
+# "messenger" is the name of a source you created with the Facebook Messenger source type
 npx hookdeck-cli listen 3000 messenger --path /webhooks/messenger
 ```
 
-Use the tunnel URL as the **Callback URL** in Messenger > Settings, subscribe the
+Use the source URL as the **Callback URL** in Messenger > Settings, subscribe the
 fields you need, then subscribe your Page via `POST /<PAGE_ID>/subscribed_apps`.
 
 Check the handshake locally:

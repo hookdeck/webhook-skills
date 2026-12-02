@@ -50,16 +50,6 @@ def verify_merge_signature(raw_body: bytes, signature: str, key: str) -> bool:
     return hmac.compare_digest(value.rstrip("=").encode("ascii"), expected)
 ```
 
-## Check Vector
-
-Merge publishes none. Running Merge's Python, Ruby and Node samples with key `k` and body `{}` gives the same padded value:
-
-| | |
-|---|---|
-| Key | `k` |
-| Body | `{}` |
-| `X-Merge-Webhook-Signature` | `rdhTsQP7zJNqGU-esV4pxP8Ir25H1dG8pPICGOMeT_8=` |
-
 ## Debugging Mismatches
 
 | Symptom | Cause |
@@ -67,5 +57,5 @@ Merge publishes none. Running Merge's Python, Ruby and Node samples with key `k`
 | Every request fails by one character | Padding handled on one side only. Strip `=` on both |
 | Fails when the digest has `+` or `/` | You compared with standard base64. Use base64url (`-`, `_`) |
 | Every request fails, right key | The body was parsed and re-serialised (for example by `express.json()`). HMAC the raw bytes |
-| Fails after a key change | Someone regenerated the organization's signature key. Copy the new one |
+| Fails after a key change | Someone regenerated the organization's signature key. Copy the new one. Merge's own agent skill says deliveries signed with the old key can still arrive for a short time, so accept either key during the changeover |
 | One environment works, another doesn't | The key is per Merge organization: check you copied it from the right one |

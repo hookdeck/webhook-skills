@@ -7,7 +7,7 @@
 
 ## 1. Find the Account Secret
 
-Open **Setup > Webhooks** in the MakePlans admin. The page shows the **Account secret** ("App secret for verifying webhooks"). Copy it. It's not the **API-key (for external integrations)** on the account settings, and the Account API doesn't return it.
+Open the **Webhooks** page in the MakePlans admin. The page shows the **Account secret** ("App secret for verifying webhooks"). Copy it. It's not the **API-key (for external integrations)** on the account settings.
 
 ## 2. Add a Webhook
 

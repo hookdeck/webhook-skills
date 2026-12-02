@@ -92,7 +92,7 @@ def handle_delivery(method: str, fmt: str, data: object) -> None:
     # Illustrative only: your mapped fields decide what arrives. Example JSON body:
     #   {"userId":"example-1001","firstName":"Ada","lastName":"Lovelace","department":"Engineering"}
     print(f"SAP SuccessFactors {method} delivery ({fmt})")
-    # TODO: process the mapped record(s). GET deliveries and empty requests carry no body.
+    # Your code: process the mapped record(s). Empty requests, and possibly GETs, carry no body.
 
 
 # The sender picks GET or POST on the REST operation. POST is recommended.

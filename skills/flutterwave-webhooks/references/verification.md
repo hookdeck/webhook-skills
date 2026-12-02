@@ -81,18 +81,6 @@ def verify_flutterwave_webhook(raw_body: bytes, headers: Mapping[str, str], secr
     return None
 ```
 
-## Test Vector
-
-Flutterwave publishes no signed sample. This one is computed with the helper above (test values, not a Flutterwave secret), and the examples' tests check it:
-
-```
-secret hash = flw-test-secret-hash-7c1e
-raw body    = {"webhook_id":"wbk_test0001","timestamp":1739877172874,"type":"charge.completed","data":{"id":"chg_test0001","status":"succeeded"}}
-signature   = XyZb/PVeYo0px7D4KQpa/nS7KkPGH1fK7X84YdQO2Ms=
-```
-
-If your verifier passes this vector but live requests fail, the secret hash or the raw body is wrong.
-
 ## Gotchas
 
 | Symptom | Cause |
@@ -107,6 +95,6 @@ If your verifier passes this vector but live requests fail, the secret hash or t
 ## Debugging
 
 1. Check which header arrived (`flutterwave-signature` or `verif-hash`). Log header **names**, never the `verif-hash` value: it is your secret.
-2. Sign the logged raw body yourself with the secret hash and compare with the header.
+2. Sign the logged raw body yourself with the secret hash and compare with the header. Flutterwave publishes no signed sample to test against.
 3. Compare the raw body length with `Content-Length`.
 4. Resend the webhook (v4 `POST /resend-webhook`, v3 `POST /v3/transactions/{id}/resend-hook`) after fixing.

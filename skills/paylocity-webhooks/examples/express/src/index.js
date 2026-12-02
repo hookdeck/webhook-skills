@@ -81,7 +81,7 @@ function verifyPaylocityWebhook(rawBody, signatureHeader, timestamp, secret, opt
 }
 
 /**
- * Paylocity payloads are CloudEvents-style: id, type, time and data. The data
+ * Paylocity payloads are CloudEvents-style: id, type, mutation, time, correlationId and data. The data
  * fields depend on the event type (see Paylocity's Webhook Event Types page).
  */
 function handleEvent(payload) {
@@ -110,11 +110,11 @@ app.post('/webhooks/paylocity', express.raw({ type: '*/*', limit: '1mb' }), (req
   const secret = process.env.PAYLOCITY_HMAC_SECRET;
   if (!secret) {
     console.error('PAYLOCITY_HMAC_SECRET is not set: rejecting request');
-    return res.status(500).json({ error: 'Webhook secret not configured' });
+    return res.status(503).json({ error: 'Webhook secret not configured' });
   }
   if (!decodeBase64Secret(secret)) {
     console.error('PAYLOCITY_HMAC_SECRET is not valid base64: check the value you configured');
-    return res.status(500).json({ error: 'Webhook secret is not valid base64' });
+    return res.status(503).json({ error: 'Webhook secret is not valid base64' });
   }
 
   const rawBody = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);

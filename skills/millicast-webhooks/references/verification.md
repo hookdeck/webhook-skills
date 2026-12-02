@@ -67,15 +67,6 @@ def verify_millicast_webhook(raw_body: bytes, signature: str, secret: str) -> bo
     return hmac.compare_digest(bytes.fromhex(match.group(1)), expected)
 ```
 
-## Check Vectors
-
-Millicast publishes none. These use a synthetic secret, `10ipEMzmyDx7MyTJS7uQrbkyuvpL38y7mLV9Uv8uolg=`:
-
-| Body | `x-millicast-signature` |
-|---|---|
-| `{"id":"evt_1","type":"test","data":{"a":1}}` | `sha1=b021d0d11fdbdb96f07e548a06461ada81c78152` |
-| Bytes `ff d8 ff e0 00 10`, `JFIF\0`, bytes `00`..`ff`, `ff d9` (269 bytes) | `sha1=c2194e698535f850aaf0756f51569f6ba4b6818c` |
-
 ## Debugging Mismatches
 
 | Symptom | Cause |

@@ -58,9 +58,10 @@ def verify_outseta_webhook(
 
 
 def handle_event(payload: Any, raw_body: bytes = b"") -> Dict[str, Any]:
-    """Each Outseta notification posts the record it's about (for example the
-    Person for "Person Login"). Outseta's signature article doesn't show a
-    payload, so this example only reads Uid if the record has one."""
+    """Each Outseta notification posts the entity the activity is about (for
+    example the Account for PersonLogin), plus ActivityEventData for some
+    activities. Nothing names the activity, so give each one its own URL.
+    Every entity has a Uid: upsert on it to absorb retries."""
     uid = payload.get("Uid") if isinstance(payload, dict) else None
     logger.info("Outseta notification for record %s", uid)
     return {"received": True}

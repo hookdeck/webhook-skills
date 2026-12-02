@@ -49,25 +49,42 @@ The examples check the base64 strictly: a mistyped secret fails with `500` inste
 
 Python: `base64.b64encode(hmac.new(base64.b64decode(secret), ts.encode() + b"." + raw_body, hashlib.sha256).digest())`, compared with `hmac.compare_digest`. See [references/verification.md](references/verification.md).
 
-**Hookdeck:** the Employment Hero source type (`EMPLOYMENT_HERO`) verifies `X-EmploymentHero-Signature` with the secret key, pasted exactly as the Developer Portal shows it (base64; Hookdeck decodes it). Verification is optional on the source, and Hookdeck applies no timestamp window.
+**Hookdeck:** the Employment Hero source type (`EMPLOYMENT_HERO`) verifies the signature with the secret key, pasted exactly as the Developer Portal shows it (base64; Hookdeck decodes it).
 
 ## Payload
 
-Employment Hero [lists 40 webhook events](https://developer.employmenthero.com/api-references/webhook/webhook-events.md), for example:
+The body has two top-level fields: `event`, the event name in snake_case, and `data`, the resource. From the [Webhook reference](https://developer.employmenthero.com/api-references/webhook) (its Webhook Callback schema and each resource's Data section):
 
-| Area | Events |
+```json
+{
+  "data": {
+    "id": "1c8a8e41-82c8-4311-8115-07994dd28ac2",
+    "approved": true,
+    "end_date": "2020-02-04",
+    "start_date": "2020-02-04",
+    "employee_id": "ba967883-a3db-44a0-b807-bfac746599f7"
+  },
+  "event": "leave_request_approved"
+}
+```
+
+The [Webhook Events](https://developer.employmenthero.com/api-references/webhook/webhook-events.md) list gives 40 display names; route on the wire values from the Data sections:
+
+| Area | `event` values |
 |---|---|
-| Employees | Employee Created, Employee Onboarded, Employee Updated, Employee Offboarding |
-| Leave | Leave Request Created, Updated, Approved, Declined, Deleted |
-| Bank accounts | Employee Bank Account Created, Updated, Deleted |
-| Employment history | Employment History Created, Updated, Deleted |
-| Timesheets | Timesheet Entry Created, Updated, Deleted |
-| Certifications | Certification Created, Updated, Deleted, Archived; Member Certification Created, Updated, Approved, Declined, Expired, Archived, Deleted |
-| Custom forms | Custom Form Response Submitted, Partially Approved, Approved, Declined |
-| Goals | Goal Created, Updated, Deleted; Key Result Created, Updated, Deleted |
-| Pay | Pay Detail Updated |
+| Employees | `employee_created`, `employee_onboarded`, `employee_updated`, `employee_offboarding` |
+| Leave | `leave_request_created`, `_updated`, `_approved`, `_declined`, `_deleted` |
+| Bank accounts | `bank_account_created`, `_updated`, `_deleted` (listed as "Employee Bank Account ...") |
+| Employment history | `employment_history_created`, `_updated`, `_deleted` |
+| Timesheets | `timesheet_entry_created`, `_updated`, `_deleted` |
+| Certifications | `certification_created`, `_updated`, `_deleted`, `_archived`; `member_certification_created`, `_updated`, `_approved`, `_declined`, `_expired`, `_archived`, `_deleted` |
+| Custom forms | `custom_form_response_submitted`, `_approved`, `_declined`; `custom_form_response_step_approved` (listed as "Partially Approved") |
+| Goals | `goal_created`, `_updated`, `_deleted`; `key_result_created`, `_updated`, `_deleted` |
+| Pay | `pay_detail_updated` |
 
-It doesn't publish a payload sample or the HTTP method. The examples accept `POST`, parse the JSON, assume no field, and dedupe on a SHA-256 hash of the raw body. Log the first real delivery, then add dispatch on the field that names the event.
+The Custom Field Data and Employee Custom Field Data sections also define `custom_field_*` and `employee_custom_field_*` events, which the Webhook Events list leaves out. Archiving or unarchiving a goal or key result arrives as `goal_updated` or `key_result_updated` with `data.archived` set.
+
+There's no event or delivery ID in the body, and `data.id` repeats across one resource's events (a leave request's `_created` and `_approved` share it), so the examples dedupe on a SHA-256 hash of the raw body. The HTTP method isn't documented; the examples accept `POST`.
 
 Delivery: a webhook counts as delivered on HTTP `200`. A failed delivery "will be retried for a maximum of 3 times".
 
@@ -88,7 +105,7 @@ Use the printed HTTPS URL as the webhook URL, then trigger a subscribed change s
 
 ## Reference Materials
 
-- [references/overview.md](references/overview.md) - Event names, what's documented, delivery and retries
+- [references/overview.md](references/overview.md) - Payload, event names, what's documented, delivery and retries
 - [references/setup.md](references/setup.md) - Registering the webhook, the secret key, testing, Hookdeck
 - [references/verification.md](references/verification.md) - Signature details, the decoded key, debugging mismatches
 

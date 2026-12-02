@@ -43,14 +43,14 @@ Server runs on http://localhost:3000 and accepts webhooks at `POST /webhooks/ukg
 npm test
 ```
 
-The tests send an illustrative payload (UKG Ready shows the real shape only in its app) with
+The tests send UKG's documented example bodies (ACCOUNT_CREATED, EMPLOYEE_SCHEDULE_UPDATE) with
 correct, wrong, Basic and missing `Authorization` headers. To try it by hand:
 
 ```bash
 curl -X POST http://localhost:3000/webhooks/ukg-ready \
   -H "Content-Type: application/json" \
   -H "Authorization: $UKG_READY_AUTHORIZATION" \
-  -d '{"accountId":1001,"email":"ada@example.com"}'
+  -d '{"EventId":"abc123","EventTime":"2025-08-10T14:45:00Z","EventType":"ACCOUNT_CREATED","Payload":{"AccountFirstName":"John","AccountLastName":"Doe","AccountPrimaryEmail":"john.doe@example.com","EmployeeId":"EMP001"},"CompanyName":"Your Company Name"}'
 ```
 
 ## Receive UKG Ready Webhooks Locally

@@ -32,8 +32,9 @@ notes: >
   configuration and there is no vendor event field, so the examples and test scenario use a clearly
   labelled illustrative payload. Use deduplication_id for idempotency when present. A failed request
   is retried with intervals growing from 30 s to 10 min; after the 11th failure the program goes to
-  Fail-safe mode; returning 406 discards the contact and keeps the program running. The method isn't
-  stated; examples accept POST. Express examples must read the raw body with express.raw({ type:
+  Fail-safe mode; returning 406 discards the contact and keeps the program running. The Webhook Node
+  page (fdef803874c11014bb3d84b02f215ff1.html) says requests are POST with JSON bodies, time out after
+  20 seconds, go one contact at a time, and come from three published IPs. Express examples must read the raw body with express.raw({ type:
   '*/*' }) so any content type works (and, for signatures, the exact bytes are verified); parse the
   body only after the check.
 testScenario:

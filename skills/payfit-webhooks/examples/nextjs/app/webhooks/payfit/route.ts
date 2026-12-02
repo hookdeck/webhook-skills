@@ -21,10 +21,11 @@ export async function POST(request: Request) {
 
   // Read the raw bytes: the HMAC covers the exact body.
   const rawBody = Buffer.from(await request.arrayBuffer());
+  // Svix can white-label the headers to the webhook- prefix: read either.
   const headers = {
-    'svix-id': request.headers.get('svix-id'),
-    'svix-timestamp': request.headers.get('svix-timestamp'),
-    'svix-signature': request.headers.get('svix-signature'),
+    'svix-id': request.headers.get('svix-id') ?? request.headers.get('webhook-id'),
+    'svix-timestamp': request.headers.get('svix-timestamp') ?? request.headers.get('webhook-timestamp'),
+    'svix-signature': request.headers.get('svix-signature') ?? request.headers.get('webhook-signature'),
   };
   const tolerance = process.env.PAYFIT_WEBHOOK_TOLERANCE_SECONDS;
   if (!verifyPayfitWebhook(rawBody, headers, secret, tolerance ? Number(tolerance) : null)) {

@@ -15,7 +15,7 @@ metadata:
 
 # MakePlans Webhooks
 
-[MakePlans](https://makeplans.com) sends an HTTP `POST` to your URL when bookings, events, people or messages change. You add webhooks in the admin (**Setup > Webhooks**) or with the API (`POST /web_hooks`), and each one listens for an event name or a wildcard (`*`, `booking.*`).
+[MakePlans](https://makeplans.com) sends an HTTP `POST` to your URL when bookings, events, people or messages change. You add webhooks on the admin's **Webhooks** page or with the API (`POST /web_hooks`), and each one listens for an event name or a wildcard (`*`, `booking.*`).
 
 ## When to Use This Skill
 
@@ -47,7 +47,7 @@ function verifyMakePlansSignature(rawBody, signature, accountSecret) {   // rawB
 }
 ```
 
-- **The key is the Account secret**, on the Webhooks page with the help text "App secret for verifying webhooks". The API key ("API-key (for external integrations)") is a different value and never matches. The Account API doesn't return the secret: copy it from the admin.
+- **The key is the Account secret**, on the Webhooks page with the help text "App secret for verifying webhooks". The API key ("API-key (for external integrations)") is a different value and never matches.
 - **Hex is inferred.** MakePlans publishes no verification code. The example value is 64 lowercase hex characters, which is a hex SHA-256 digest. If your first real delivery doesn't verify, compare it against a base64 digest before you change anything else.
 - **Raw body.** HMAC the bytes as received.
 - **Retries on 401.** MakePlans retries after any 4xx or 5xx, so a misconfigured secret produces up to 20 retries per event. `410 Gone` deactivates the webhook instead.
@@ -102,7 +102,7 @@ Wildcards: `*` for everything, or `booking.*` for a group.
 ## Environment Variables
 
 ```bash
-MAKEPLANS_ACCOUNT_SECRET=your-account-secret   # Setup > Webhooks, not the API key
+MAKEPLANS_ACCOUNT_SECRET=your-account-secret   # Webhooks page, not the API key
 ```
 
 ## Local Development

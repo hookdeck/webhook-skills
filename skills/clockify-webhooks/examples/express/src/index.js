@@ -43,21 +43,21 @@ function verifyClockifySignature(signature, tokens) {
 }
 
 /**
- * The body is the changed object itself: a time entry, project, task, client,
- * user, invoice and so on, depending on the webhook's event. There's no
- * envelope, so take the event from the webhook (one event per webhook) or the
- * clockify-webhook-event-type header when it's present.
+ * Clockify's docs show no request body, so check a real payload in the
+ * webhook's Details before relying on a field. Take the event from the webhook
+ * (one event per webhook) or the clockify-webhook-event-type header when it's
+ * present.
  */
 function handleEvent(eventType, entity) {
   switch (eventType) {
     case 'NEW_TIME_ENTRY':
     case 'TIME_ENTRY_UPDATED':
     case 'TIMER_STOPPED':
-      console.log(`Time entry ${entity.id}: ${eventType}`, entity.timeInterval);
+      console.log(`Time entry event: ${eventType}`);
       break;
     case 'NEW_PROJECT':
     case 'PROJECT_UPDATED':
-      console.log(`Project ${entity.name} (${entity.id}): ${eventType}`);
+      console.log(`Project event: ${eventType}`);
       break;
     default:
       console.log(`Clockify ${eventType || 'event'} for ${entity.id}`);

@@ -6,11 +6,12 @@ Samsara is a connected-operations platform (vehicle telematics, ELD, equipment a
 
 | Source | `eventType` | When |
 |---|---|---|
-| Alerts | `Alert` | An alert whose action is "Send webhook" fires (for example `DeviceLocationInsideGeofence` or `DeviceSpeedAboveSpeedLimit` conditions) |
+| Alerts, 1.0 (Legacy) payload | `Alert` | An alert configured to send to the webhook fires (for example `DeviceLocationInsideGeofence` or `DeviceSpeedAboveSpeedLimit` conditions) |
+| Alerts, 2.0 (Enriched) payload | `AlertIncident` | The same, for an alert set to the [2.0 alert payload](https://developers.samsara.com/docs/alert-webhook-payload) |
 | Test button | `Ping` | You click **Test** on the webhook's configuration page |
 | Event Subscriptions (Webhooks 2.0) | Event type name | A subscribed event occurs, such as `DvirSubmitted`, `SevereSpeedingStarted`, `AlertIncident`, or Beta events like `VehicleUpdated`, `GeofenceEntry` and `RouteStopArrival` |
 
-See [Samsara's webhooks guide](https://developers.samsara.com/docs/webhooks) for the full, current list.
+See [Samsara's webhooks guide](https://developers.samsara.com/docs/webhooks) and the [Create a webhook](https://developers.samsara.com/reference/postwebhooks) `eventTypes` list for the full, current set.
 
 ## Payloads
 
@@ -22,21 +23,21 @@ The [webhooks guide](https://developers.samsara.com/docs/webhooks) describes the
 
 | Field | Meaning |
 |---|---|
-| `eventId` | The event's ID. Use it to skip duplicates |
+| `eventId` | The event's ID. Skip duplicates on it together with `eventType` |
 | `eventMs` | Unix epoch time in milliseconds when the event was sent |
 | `eventType` | `Alert` or `Ping` |
 | `event` | The event that triggered the notification; its shape depends on the alert |
 
 A Ping's `event` contains `"text": "Ping"`.
 
-### Webhooks 2.0: Event Subscriptions
+### Webhooks 2.0: Event Subscriptions and 2.0 alerts
 
 Each event type has its own page, such as [DvirSubmitted](https://developers.samsara.com/docs/dvirsubmitted):
 
 | Field | Meaning |
 |---|---|
-| `eventId` | The event's ID. Use it to skip duplicates |
-| `eventTime` | When the event happened, RFC 3339 (UTC) |
+| `eventId` | The event's ID. Skip duplicates on it together with `eventType` |
+| `eventTime` | The event's time, RFC 3339 |
 | `eventType` | The event type, such as `DvirSubmitted` |
 | `orgId` | The Samsara organization ID |
 | `webhookId` | The webhook that delivered it |
@@ -55,4 +56,4 @@ The examples take `eventTime` when present and otherwise convert `eventMs`, and 
 
 ## Idempotency
 
-Retries can deliver the same event more than once. Store `eventId` and ignore repeats.
+Retries can deliver the same event more than once. Store `eventType` and `eventId` together and ignore repeats: Samsara's 2.0 examples print the same `eventId` on every event type, and it doesn't say whether a retry keeps the same one, so keep writes idempotent too.

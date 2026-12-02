@@ -151,12 +151,16 @@ See [references/setup.md](references/setup.md).
 
 ## Local Development
 
+Meta sends a `GET` verification request when you save the Callback URL, so use
+a Hookdeck source created with the **Facebook Messenger** source type, which answers it,
+rather than a plain tunnel URL. Then forward that source's events to your local server:
+
 ```bash
-# Start tunnel (no account needed)
+# "messenger" is the name of a source you created with the Facebook Messenger source type
 npx hookdeck-cli listen 3000 messenger --path /webhooks/messenger
 ```
 
-Use the tunnel URL as the Callback URL in the App Dashboard.
+Use the source URL as the Callback URL in the App Dashboard.
 
 ## Reference Materials
 

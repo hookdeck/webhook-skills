@@ -3,9 +3,9 @@
 """BitGo webhook receiver for FastAPI.
 
 BitGo signs notifications with X-Signature-SHA256 (64 lowercase hex characters) once
-the enterprise has a webhook secret. BitGo documents verifying it only through its
-verify API; the local check here (hex HMAC-SHA256 of the raw body keyed with the
-secret as text) is inferred.
+the enterprise or organization has a webhook secret. BitGo's Crypto-as-a-Service
+guide: compute an HMAC-SHA256 of the raw request body with your secret and compare it
+to the header. Notifications triggered before the secret existed carry no header.
 """
 
 import hashlib
@@ -46,16 +46,22 @@ def verify_bitgo_signature(
 
 
 def handle_event(event: Dict[str, Any]) -> Dict[str, Any]:
-    """The body names the webhook type and the wallet. BitGo recommends fetching
-    the transfer (or block) from its API before acting on a notification."""
-    kind = event.get("type")
+    """Each webhook carries one type. Most bodies name it in `type`, but txRequest and
+    txRequestTransaction use `webhookType`, and in tradeOrder bodies `type` is the order
+    type, so give trade order webhooks their own path. BitGo recommends fetching the
+    transfer (or block) from its API before acting on a notification."""
+    kind = event.get("webhookType") or event.get("type")
+    wallet = event.get("wallet") or event.get("walletId")
     if kind == "transfer":
-        logger.info("Transfer %s on wallet %s: %s", event.get("transfer"), event.get("wallet"), event.get("state"))
+        # Your code: fetch the transfer, then credit it once per transfer and state.
+        logger.info("Transfer %s on wallet %s: %s", event.get("transfer"), wallet, event.get("state"))
     elif kind == "pendingapproval":
-        logger.info("Pending approval on wallet %s", event.get("wallet"))
+        logger.info("Pending approval %s on wallet %s: %s", event.get("pendingApprovalId"), wallet, event.get("state"))
+    elif kind in ("txRequest", "txRequestTransaction"):
+        logger.info("%s %s: %s -> %s", kind, event.get("txRequestId"), event.get("oldState"), event.get("newState"))
     else:
         logger.info("BitGo %s webhook", kind)
-    return {"received": True, "type": kind, "wallet": event.get("wallet")}
+    return {"received": True, "type": kind, "wallet": wallet}
 
 
 @app.post("/webhooks/bitgo")

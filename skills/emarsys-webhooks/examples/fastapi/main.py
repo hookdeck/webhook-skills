@@ -85,10 +85,10 @@ def handle_payload(payload: dict) -> None:
 
     if isinstance(event_data, dict):
         print(f"Webhook node call with event_data (program {program_id}, at {event_time})")
-        # TODO: act on the triggering event's attributes in payload["event_data"]
+        # Your code: act on the triggering event's attributes in payload["event_data"]
     else:
         print(f"Webhook node contact payload (program {program_id}, at {event_time})")
-        # TODO: act on the contact field values and Additional data at the top level
+        # Your code: act on the contact field values and Additional data at the top level
 
 
 @app.post("/webhooks/emarsys", dependencies=[Depends(require_emarsys_auth)])

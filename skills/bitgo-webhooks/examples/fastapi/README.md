@@ -49,4 +49,4 @@ Add a wallet webhook with the printed URL, then call its `simulate` endpoint wit
 ## Notes
 
 - The handler reads `await request.body()` before parsing. The HMAC covers the exact raw body, so don't parse and re-serialise it first.
-- The hex HMAC-SHA256 check is inferred. Confirm it once against BitGo's `POST /api/v2/webhook/{webhookId}/verify` endpoint.
+- The check follows BitGo's [Crypto-as-a-Service webhook guide](https://developers.bitgo.com/docs/crypto-as-a-service-webhooks): a hex HMAC-SHA256 of the raw body with your webhook secret. BitGo's `POST /api/v2/webhook/{webhookId}/verify` endpoint can cross-check a delivery.

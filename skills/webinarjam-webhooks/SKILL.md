@@ -3,25 +3,25 @@ name: webinarjam-webhooks
 description: >
   Receive and authenticate WebinarJam and EverWebinar Custom Webhook deliveries.
   Use when setting up a webhook endpoint for WebinarJam autoresponder triggers
-  (registered, attended live, missed live, left early, purchased), when asking how
+  (registered, attended live or replay, purchased, missed, left early), when asking how
   to verify a WebinarJam webhook signature (there is none: add a Bearer token or
   custom header and compare the whole value in constant time), or when debugging
   401s on WebinarJam requests.
 license: MIT
 metadata:
   author: hookdeck
-  version: "0.1.0"
+  version: "0.1.1"
   repository: https://github.com/hookdeck/webhook-skills
 ---
 
 # WebinarJam Webhooks
 
-WebinarJam (and its sibling EverWebinar) has a native **Custom Webhook** autoresponder integration. For each automation-rule trigger (registration, attended live, missed live and so on) it sends a **POST** with the registrant's lead details (first name, last name, email, phone), key links (live room, replay, unsubscribe) and any custom body key-value pairs you added.
+WebinarJam (and its sibling EverWebinar) has a native **Custom Webhook** autoresponder integration. For each automation-rule trigger (registration, attended live, missed live and so on) it sends a **POST** with the registrant's lead details (first name, last name, email, phone), key links (live room, replay, unsubscribe) and, since 8.18.1, custom field values.
 
 Two things make WebinarJam webhooks unlike most providers in this repo:
 
 1. **There is no signature.** Requests are unsigned: no HMAC, no signing secret, no timestamp. You authenticate them with a secret **you** configure on the integration (a Bearer token or a custom header) and compare it in constant time.
-2. **There are no documented event names or payload field names.** The trigger is chosen by the automation rule, not named in the request. The examples dispatch on an `event` field that **you** add as a custom body key-value pair; the field names in the examples are an illustrative payload, not WebinarJam's documented schema.
+2. **There are no documented event names, payload field names or content type.** The trigger is chosen by the automation rule, not named in the request. Each rule has its own URL, so the examples route on a `trigger` query parameter **you** put in that URL, and parse the body as form fields or JSON without assuming field names.
 
 ## When to Use This Skill
 
@@ -33,7 +33,7 @@ Two things make WebinarJam webhooks unlike most providers in this repo:
 
 ## Setup note
 
-For the Bearer token option, enter Authorization as the header name and "Bearer <token>" as the value.
+With the Bearer token option, WebinarJam sends the token in the `Authorization` header but doesn't print the exact value, so log one request and store exactly what arrives. With Custom header, you choose both the name and the value.
 
 For the Custom header option, enter the header name and value you chose. See [references/setup.md](references/setup.md).
 
@@ -80,34 +80,20 @@ Missing header or mismatch returns `401`. Read the body raw (`express.raw({ type
 
 > **For complete handlers with tests**, see [examples/express/](examples/express/), [examples/nextjs/](examples/nextjs/), [examples/fastapi/](examples/fastapi/).
 
-## Triggers and the `event` field
+## Triggers and the rule URL
 
-WebinarJam documents the triggers as automation rules (registration, attended live, missed live) and notification conditions (attended vs. did not attend, purchased vs. did not purchase). It documents no event string in the request. These values are a convention for this skill, set by you as a custom body key-value pair on each rule:
+WebinarJam documents the triggers as automation rule conditions, such as If they register, If they attend the live webinar, If they attend the webinar replay, If they purchase your product, If they miss the webinar and If they leave early. It documents no field in the request that names the trigger, and suggests giving each rule its own URL. Each rule's URL can be a path on the base URL or a full URL, and can carry parameters, so the examples read a `trigger` query parameter whose values you choose:
 
-| `event` value | Rule trigger |
-|---------------|--------------|
-| `registered` | Registered |
-| `attended_live` | Attended live |
-| `missed_live` | Missed live |
-| `left_early` | Left early |
-| `purchased` | Purchase |
+| Rule URL | Rule trigger |
+|----------|--------------|
+| `/webhooks/webinarjam?trigger=registered` | If they register |
+| `/webhooks/webinarjam?trigger=attended-live` | If they attend the live webinar |
+| `/webhooks/webinarjam?trigger=attended-replay` | If they attend the webinar replay |
+| `/webhooks/webinarjam?trigger=purchased` | If they purchase your product |
+| `/webhooks/webinarjam?trigger=missed` | If they miss the webinar (sent after the session ends) |
+| `/webhooks/webinarjam?trigger=left-early` | If they leave early (sent after the session ends) |
 
-Alternatively give each rule its own URL path (rules can each use a different webhook URL) and dispatch on the path.
-
-Illustrative payload (field names are **not** documented by WebinarJam; inspect a real delivery and adjust):
-
-```json
-{
-  "event": "registered",
-  "first_name": "Ada",
-  "last_name": "Lovelace",
-  "email": "ada@example.com",
-  "phone": "+15555550100",
-  "live_room_link": "https://example.com/live",
-  "replay_link": "https://example.com/replay",
-  "unsubscribe_link": "https://example.com/unsubscribe"
-}
-```
+For replays, only the register, attend replay and purchase triggers apply. WebinarJam publishes no example body, so log a real request for each rule before you rely on any field.
 
 ## Environment Variables
 
@@ -127,7 +113,7 @@ Use the printed URL as the **Base webhook URL** (or a rule's webhook URL) on the
 
 ## Reference Materials
 
-- [references/overview.md](references/overview.md) - What the Custom Webhook sends, triggers, illustrative payload
+- [references/overview.md](references/overview.md) - What the Custom Webhook sends and its triggers
 - [references/setup.md](references/setup.md) - Connect the Custom Webhook and create automation rules
 - [references/verification.md](references/verification.md) - Authentication options and gotchas
 

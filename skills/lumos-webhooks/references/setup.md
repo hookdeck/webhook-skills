@@ -1,57 +1,49 @@
 # Setting Up Lumos Webhooks
 
-> Use notification webhooks such as provisioning and deprovisioning. Pre-approval and request validation webhooks expect a decision back and aren't supported.
-
 ## Prerequisites
 
-- A Lumos tenant where you can create inline webhooks
-- A publicly reachable **HTTPS** endpoint. Plain HTTP is rejected, and redirects are not
-  followed, so give Lumos the final URL. Use
-  `npx hookdeck-cli listen 3000 lumos --path /webhooks/lumos` locally.
+- The Admin role in Lumos, or a custom role that can manage webhooks
+- A publicly reachable **HTTPS** endpoint. Plain HTTP and private addresses are rejected, and
+  redirects fail the delivery, so give Lumos the final URL. Locally, use
+  `npx hookdeck-cli listen 3000 lumos --path /webhooks/lumos`.
 
-## Choose a Secret
+## Create the Webhook
 
-Pick a long random value and a header name. Lumos stores custom header values encrypted. Examples:
+1. Go to **Settings > Webhooks** (in the **Dev Tools** section of the Settings menu).
+2. Click **Add Webhook** and choose the type: SIEM, Provisioning or Deprovisioning.
+3. Enter a **Name**, an optional **Description**, and the **Endpoint URL**.
+4. Optional: under **Custom Headers**, add a credential your endpoint expects, for example
+   `Authorization: Bearer <random-value>` or `X-Api-Key: <random-value>`.
+5. Click **Save**.
 
-| Header name | Header value |
-|-------------|--------------|
-| `Authorization` | `Bearer <random-value>` |
-| `X-Api-Key` | `<random-value>` |
+## Copy the Signing Secret
 
-Store them as:
+Open the saved webhook and click the copy icon (**Copy Signing Secret**) next to
+**Test Webhook**. Admins, Read Only Admins and custom roles that can view webhooks can copy it.
+Each webhook has its own secret; rotate it by issuing a new one on the webhook settings page,
+and update your receiver at the same time.
 
 ```bash
+LUMOS_WEBHOOK_SIGNING_SECRET=<copied secret>
+# Only if you added a custom header:
 LUMOS_WEBHOOK_HEADER=Authorization
-LUMOS_WEBHOOK_SECRET="Bearer <random-value>"
+LUMOS_WEBHOOK_SECRET="Bearer <random-value>"   # the exact, whole value
 ```
 
-`LUMOS_WEBHOOK_SECRET` must be the **exact, whole** value, including any `Bearer ` prefix. If
-you leave `LUMOS_WEBHOOK_HEADER` unset it defaults to `Authorization`.
+## Put It to Work
 
-## Register Your Endpoint
-
-1. In Lumos, create a **Provisioning** or **Deprovisioning** webhook (see
-   [Lumos's webhook docs](https://developers.lumos.com/docs/webhooks)).
-2. Enter your HTTPS endpoint URL (e.g. `https://example.com/webhooks/lumos`).
-3. Add a custom header with the name and value you chose above.
-4. Attach the webhook to the application permission it should run for.
-
-Don't use Pre-Approval or Request Validation webhooks with this setup: they expect a decision
-back in the response, and Hookdeck can't return one.
-
-The Lumos help center covers the signing secret, which you can retrieve and rotate on the
-webhook settings page. This skill doesn't use it.
+- **SIEM:** open SIEM settings, choose the webhook in the dropdown and click **Save**. Every new
+  Activity Log entry is then sent to it.
+- **Provisioning:** in an AppStore app's **Settings**, find **Provisioning**, click **Add Step**,
+  choose **Run Webhook** and select the webhook. Use an app-level or permission-level webhook as
+  Lumos's Provisioning Webhooks page describes.
+- **Deprovisioning:** add a **Run Webhook** step under the app's **Deprovisioning** section, choose
+  **Webhook** as an access review's default removal method, or choose **Run Webhook** in an
+  inactivity workflow's **Remove** section.
 
 ## Test
 
-```bash
-curl -X POST http://localhost:3000/webhooks/lumos \
-  -H "Content-Type: application/json" \
-  -H "Authorization: $LUMOS_WEBHOOK_SECRET" \
-  -d '{"user":{"email":"ada@example.com"},"permissions":["Agent License"]}'
-```
-
-## Network Notes
-
-Lumos sends from a fixed set of IP addresses, so you can allowlist them in front of your
-endpoint as well as checking the header.
+**Test Webhook** sends a sample body for the webhook's type, with your custom headers. You can
+edit it (it must stay valid JSON). Lumos signs test requests **only after the webhook is saved**,
+so save, reopen and then test your signature check. Lumos shows **Success!** with the result it
+read from your reply, or an error with the reason.

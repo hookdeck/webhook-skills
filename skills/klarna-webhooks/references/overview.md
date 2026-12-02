@@ -37,7 +37,7 @@ Synchronous callbacks, where Klarna expects a response body, are different: they
 
 ## Retries
 
-Timeouts and 4xx/5xx responses are retried with the same body: after 10 seconds, 2 minutes, 15 minutes, 3 hours, 6 hours and finally 12 hours. After that the notification is permanently failed; contact Klarna support to have it sent again. Changing webhook settings during retries only affects new notifications.
+Timeouts and 4xx/5xx responses are retried with the same body: after 10 seconds, 2 minutes, 15 minutes, 3 hours, 6 hours and finally 12 hours. After that the notification is permanently failed. Changing webhook settings during retries only affects new notifications.
 
 ## Event Categories
 

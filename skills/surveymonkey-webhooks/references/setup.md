@@ -48,4 +48,4 @@ Use the printed URL as `subscription_url`. A plain CLI source answers `HEAD` wit
 
 ## Using Hookdeck
 
-Create a source with the **SurveyMonkey** source type and paste `<client ID>&<client secret>` as one value. Hookdeck verifies `Sm-Signature`. Verification is optional on the source, and Hookdeck applies no timestamp window. Hookdeck answers SurveyMonkey's `HEAD` check with `200`. If creating the webhook still fails the check, create it with `?bypass_ping=true`.
+Create a source with the **SurveyMonkey** source type and paste `<client ID>&<client secret>` as one value. Hookdeck verifies `Sm-Signature`. A SurveyMonkey source answers SurveyMonkey's `HEAD` check with `200`, so you can create the webhook with the source URL directly.

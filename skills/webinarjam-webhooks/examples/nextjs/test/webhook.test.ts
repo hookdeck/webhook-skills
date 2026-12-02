@@ -15,24 +15,16 @@ afterEach(() => {
   process.env.WEBINARJAM_WEBHOOK_SECRET = SECRET;
 });
 
-// Illustrative payload: WebinarJam does not document field names.
-const lead = {
-  event: 'registered',
-  first_name: 'Ada',
-  last_name: 'Lovelace',
-  email: 'ada@example.com',
-  phone: '+15555550100',
-  live_room_link: 'https://example.com/live',
-  replay_link: 'https://example.com/replay',
-  unsubscribe_link: 'https://example.com/unsubscribe',
-};
+// Test input only: WebinarJam publishes no example body or field names.
+const testBody = JSON.stringify({ test: true });
 
 function makeRequest(
   headers: Record<string, string> = {},
-  body: string = JSON.stringify(lead),
-  contentType = 'application/json'
+  body: string = testBody,
+  contentType = 'application/json',
+  query = ''
 ): NextRequest {
-  return new NextRequest('http://localhost:3000/webhooks/webinarjam', {
+  return new NextRequest(`http://localhost:3000/webhooks/webinarjam${query}`, {
     method: 'POST',
     headers: { 'Content-Type': contentType, ...headers },
     body,
@@ -63,23 +55,17 @@ describe('WebinarJam webhook route', () => {
     expect((await POST(makeRequest({ Authorization: SECRET + 'x' }))).status).toBe(401);
   });
 
-  it('accepts any content type', async () => {
-    const res = await POST(makeRequest({ Authorization: SECRET }, JSON.stringify(lead), 'text/plain'));
-    expect(res.status).toBe(200);
+  it('accepts any content type, including a body that is not JSON', async () => {
+    expect((await POST(makeRequest({ Authorization: SECRET }, testBody, 'text/plain'))).status).toBe(200);
+    expect((await POST(makeRequest({ Authorization: SECRET }, 'not json'))).status).toBe(200);
+    const form = makeRequest({ Authorization: SECRET }, 'a=1&b=2', 'application/x-www-form-urlencoded');
+    expect((await POST(form)).status).toBe(200);
   });
 
-  it('returns 400 for invalid JSON once authenticated', async () => {
-    expect((await POST(makeRequest({ Authorization: SECRET }, 'not json'))).status).toBe(400);
-  });
-
-  it('returns 400 for a non-object body', async () => {
-    expect((await POST(makeRequest({ Authorization: SECRET }, '[1]'))).status).toBe(400);
-  });
-
-  it.each(['registered', 'attended_live', 'missed_live', 'left_early', 'purchased', 'other'])(
-    'handles the %s trigger',
-    async (event) => {
-      const res = await POST(makeRequest({ Authorization: SECRET }, JSON.stringify({ ...lead, event })));
+  it.each(['registered', 'attended-live', 'attended-replay', 'purchased', 'missed', 'left-early', 'other'])(
+    'routes the %s trigger parameter',
+    async (trigger) => {
+      const res = await POST(makeRequest({ Authorization: SECRET }, testBody, 'application/json', `?trigger=${trigger}`));
       expect(res.status).toBe(200);
     }
   );

@@ -10,10 +10,10 @@ const PORT = process.env.PORT || 3000;
 
 // ---------------------------------------------------------------------------
 // BitGo signs notifications with X-Signature-SHA256 once the enterprise (or
-// organization) has a webhook secret from POST /api/v2/webhook/secret. The value
-// is 64 lowercase hex characters. BitGo documents verifying it only through its
-// API (POST /api/v2/webhook/{webhookId}/verify); this local check, a hex
-// HMAC-SHA256 of the raw body keyed with the secret as text, is inferred.
+// organization) has a webhook secret from POST /api/v2/webhook/secret. BitGo's
+// Crypto-as-a-Service guide: compute an HMAC-SHA256 of the raw request body with
+// your secret and compare it to the header (64 lowercase hex characters).
+// Notifications triggered before the secret existed carry no header.
 // ---------------------------------------------------------------------------
 
 /**
@@ -33,26 +33,30 @@ function verifyBitGoSignature(rawBody, signature, secret) {
 }
 
 /**
- * The body names the webhook type and the wallet or enterprise it belongs to.
- * BitGo recommends fetching the transfer (or block) from its API before you act
- * on a notification, rather than trusting the body alone.
+ * Each webhook carries one type. Most bodies name it in `type`, but txRequest and
+ * txRequestTransaction use `webhookType`, and in tradeOrder bodies `type` is the
+ * order type, so give trade order webhooks their own path. BitGo recommends
+ * fetching the transfer (or block) from its API before you act on a notification.
  */
 function handleEvent(event) {
-  switch (event.type) {
+  const type = event.webhookType || event.type;
+  const wallet = event.wallet || event.walletId;
+  switch (type) {
     case 'transfer':
-      console.log(`Transfer ${event.transfer} on wallet ${event.wallet} (${event.coin}): ${event.state}`);
+      // Your code: fetch the transfer, then credit it once per transfer and state.
+      console.log(`Transfer ${event.transfer} on wallet ${wallet} (${event.coin}): ${event.state}`);
       break;
     case 'pendingapproval':
-      console.log(`Pending approval on wallet ${event.wallet}`);
+      console.log(`Pending approval ${event.pendingApprovalId} on wallet ${wallet}: ${event.state}`);
       break;
     case 'txRequest':
     case 'txRequestTransaction':
-      console.log(`${event.type} update on wallet ${event.wallet}`);
+      console.log(`${type} ${event.txRequestId}: ${event.oldState} -> ${event.newState}`);
       break;
     default:
-      console.log(`Unhandled BitGo webhook type: ${event.type}`);
+      console.log(`Unhandled BitGo webhook type: ${type}`);
   }
-  return { received: true, type: event.type, wallet: event.wallet };
+  return { received: true, type, wallet };
 }
 
 // express.raw() keeps the exact bytes for the HMAC: don't use express.json() here.

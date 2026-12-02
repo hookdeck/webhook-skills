@@ -22,7 +22,7 @@ function handleDelivery(method: string, format: Format, data: unknown): void {
   //   {"userId":"example-1001","firstName":"Ada","lastName":"Lovelace","department":"Engineering"}
   console.log(`SAP SuccessFactors ${method} delivery (${format})`);
   void data;
-  // TODO: process the mapped record(s). GET deliveries and empty requests carry no body.
+  // Your code: process the mapped record(s). Empty requests, and possibly GETs, carry no body.
 }
 
 async function handle(request: NextRequest) {

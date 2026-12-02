@@ -27,6 +27,8 @@ From [Merge webhooks sent to you](https://docs.merge.dev/merge-unified/reading-d
 | Async POST completed | `AsyncPost.completed` | `task_id`, `status`, `model`, `result` |
 | Async Bulk POST completed | `AsyncBulkPost.completed` | `batch_id`, counts and per-item `results` |
 
+`{common_model}` is the webhook model name, which isn't always the Common Model name. Merge's own agent skill lists them per category ([event types per category](https://github.com/merge-api/merge-unified-skills/blob/a88643cb6983171438adf769a1a6cd0d59c96dd2/skills/onboarding/references/webhooks.md#event-types-per-category)), and some carry a prefix: CRM `CRMAccount`, `CRMContact`, `CRMUser`; every File Storage and Knowledge Base model (`FileStorageFile`, `KnowledgeBaseArticle`); Ticketing `TicketingContact` and others; Accounting `AccountingTransaction` and others. Merge's skill also says `LinkedAccount.synced` is the deprecated predecessor of `LinkedAccount.sync_completed`, and that `LinkedAccount.status_changed` appears in the dashboard but never fires.
+
 Subscribing to Linked Account issues subscribes you to all four issue events, so treat unexpected `hook.event` values as no-ops. Merge recommends Common Model sync and changed-data webhooks when you have a lot of data to keep in sync.
 
 ## Delivery and Retries

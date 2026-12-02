@@ -57,16 +57,40 @@ function verifyEmploymentHeroWebhook(rawBody, signature, timestamp, secret) {
 }
 
 /**
- * Employment Hero lists its event names (Employee Created, Leave Request
- * Approved, ...) but doesn't publish a payload sample, so this example assumes
- * no field. Log the top-level keys of the first real delivery, then dispatch on
- * the field that names the event. A hash of the raw body makes a dedupe key that
- * doesn't depend on the payload's fields (Employment Hero retries up to 3 times).
+ * Employment Hero names the event in the top-level `event` field (snake_case, such as
+ * `leave_request_approved`) and puts the resource in `data`. The payload has no event or
+ * delivery ID, and `data.id` repeats across one resource's events, so a hash of the raw
+ * body makes the dedupe key (Employment Hero retries up to 3 times).
  */
 function handleEvent(payload, rawBody) {
-  const fields = payload && typeof payload === 'object' ? Object.keys(payload) : [];
+  const event = payload && typeof payload === 'object' ? payload.event : undefined;
+  const data = (payload && typeof payload === 'object' && payload.data) || {};
   const dedupeKey = crypto.createHash('sha256').update(rawBody).digest('hex');
-  console.log(`Employment Hero webhook ${dedupeKey.slice(0, 16)} with fields: ${fields.join(', ')}`);
+
+  switch (event) {
+    case 'employee_created':
+    case 'employee_onboarded':
+    case 'employee_updated':
+      console.log(`Employee ${data.id}: ${event} (${dedupeKey.slice(0, 16)})`);
+      // Your code: sync the employee record.
+      break;
+    case 'employee_offboarding':
+      console.log(`Employee ${data.id} is offboarding`);
+      // Your code: start deprovisioning.
+      break;
+    case 'leave_request_approved':
+    case 'leave_request_declined':
+      console.log(`Leave request ${data.id}: ${event}`);
+      // Your code: update calendars or rosters.
+      break;
+    case 'timesheet_entry_created':
+    case 'timesheet_entry_updated':
+      console.log(`Timesheet entry ${data.id}: ${event}`);
+      // Your code: sync hours.
+      break;
+    default:
+      console.log(`Unhandled Employment Hero event: ${event}`);
+  }
   return { received: true };
 }
 

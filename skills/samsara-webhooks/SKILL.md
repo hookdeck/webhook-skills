@@ -14,7 +14,7 @@ metadata:
 
 # Samsara Webhooks
 
-Samsara sends webhooks for alerts (an alert's action is "Send webhook"), for Event Subscriptions (Webhooks 2.0 event types such as `DvirSubmitted`), and for the **Test** button on the webhook's page. Each request carries `X-Samsara-Timestamp` and `X-Samsara-Signature: v1=<hex>`, an HMAC-SHA256 keyed with the webhook's **base64-decoded** secret key.
+Samsara sends webhooks for alerts you configure to send to a webhook (with the 1.0 Legacy or 2.0 Enriched payload), for Event Subscriptions (Webhooks 2.0 event types such as `DvirSubmitted`), and for the **Test** button on the webhook's page. Each request carries `X-Samsara-Timestamp` and `X-Samsara-Signature: v1=<hex>`, an HMAC-SHA256 keyed with the webhook's **base64-decoded** secret key.
 
 ## When to Use This Skill
 
@@ -51,7 +51,7 @@ The examples check the base64 strictly: a mistyped secret fails with `500` inste
 
 Python: `hmac.new(base64.b64decode(secret), b"v1:" + ts.encode() + b":" + raw_body, hashlib.sha256).hexdigest()`, compared with `hmac.compare_digest`. See [references/verification.md](references/verification.md).
 
-**Hookdeck:** the Samsara source type (`SAMSARA`) verifies `X-Samsara-Signature` with the secret key, pasted exactly as Samsara shows it (base64; Hookdeck decodes it). Verification is optional on the source, and Hookdeck applies no timestamp window.
+**Hookdeck:** the Samsara source type (`SAMSARA`) verifies the signature with the secret key, pasted exactly as Samsara shows it.
 
 ## Payload
 
@@ -61,21 +61,23 @@ Samsara sends two payload shapes. Both have `eventId` and `eventType`; handle ei
 
 ```json
 {
-  "eventId": "8c4e2d1a-7b3f-4c9e-a2d5-0f6b8e1c3a97",
-  "eventMs": 1731924900123,
+  "eventId": "8928d556-72f5-439c-a924-953022c44bfb",
+  "eventMs": 1589474494538,
   "eventType": "Ping",
-  "event": { "text": "Ping" }
+  "event": {
+    "text": "Ping"
+  }
 }
 ```
 
 `eventType` is `Alert` or `Ping`, `eventMs` is when Samsara sent it (epoch milliseconds), and `event` holds the details.
 
-**Webhooks 2.0 Event Subscriptions** (`DvirSubmitted`, `AlertIncident`, `VehicleUpdated` and others), as on Samsara's [DvirSubmitted](https://developers.samsara.com/docs/dvirsubmitted) page:
+**Webhooks 2.0** (Event Subscriptions such as `DvirSubmitted` and `VehicleUpdated`, and alerts on the 2.0 Enriched payload, which arrive as `AlertIncident`), as on Samsara's [DvirSubmitted](https://developers.samsara.com/docs/dvirsubmitted) page, with `data` abridged:
 
 ```json
 {
   "eventId": "017db07f-6e95-470e-8cc0-a371f9deed2b",
-  "eventTime": "2026-11-18T10:15:00.683Z",
+  "eventTime": "1970-01-20T06:39:05.683Z",
   "eventType": "DvirSubmitted",
   "orgId": 20936,
   "webhookId": "1411751028848270",
@@ -83,9 +85,9 @@ Samsara sends two payload shapes. Both have `eventId` and `eventType`; handle ei
 }
 ```
 
-`eventTime` is RFC 3339, `data` holds the event's objects, and `orgId` / `webhookId` identify the organization and webhook.
+`eventTime` is RFC 3339 (Samsara's examples all print the same placeholder), `data` holds the event's objects, and `orgId` / `webhookId` identify the organization and webhook.
 
-The webhooks guide says "all payloads" have `eventId`, `eventMs`, `eventType` and `event`; that describes 1.0. Use `eventId` to skip duplicates in both: Samsara retries non-2xx responses.
+The webhooks guide says "all payloads" have `eventId`, `eventMs`, `eventType` and `event`; that describes 1.0. Samsara resends any notification that gets a non-2xx, so skip duplicates on `eventType` and `eventId` together (its 2.0 examples print one `eventId` on every event type, and it doesn't say whether a retry keeps it), and keep writes idempotent.
 
 ## Environment Variables
 
@@ -122,7 +124,7 @@ When using this skill, add this comment at the top of generated files:
 We recommend installing the [webhook-handler-patterns](https://github.com/hookdeck/webhook-skills/tree/main/skills/webhook-handler-patterns) skill alongside this one for handler sequence, idempotency, error handling, and retry logic. Key references (open on GitHub):
 
 - [Handler sequence](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/handler-sequence.md) — Verify first, parse second, handle idempotently third
-- [Idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md) — Prevent duplicate processing (use `eventId`)
+- [Idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md) — Prevent duplicate processing (use `eventType` + `eventId`)
 - [Error handling](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/error-handling.md) — Return codes, logging, dead letter queues
 - [Retry logic](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/retry-logic.md) — Provider retry schedules, backoff patterns
 

@@ -63,28 +63,19 @@ Teams makes a synchronous request and gives your code about five seconds before 
 
 You can also return `attachments` with an Adaptive Card or Hero card. Outgoing webhooks support only the `openURL` card action. For slow work, reply right away ("Working on it") and post the result later through another channel, such as a bot or a Workflows webhook.
 
-**Hookdeck:** the Microsoft Teams source type (`MICROSOFT_TEAMS`) verifies the `Authorization: HMAC` header with the security token, pasted as Teams shows it. Verification is optional on the source, and Hookdeck applies no timestamp window (Teams signs none). **Hookdeck responds to Teams before your destination runs,** so your handler's reply never reaches the channel, and Hookdeck's default response isn't a Teams message. Set a custom response on the source with content type JSON and a body such as `{"type":"message","text":"Received"}`.
+**Hookdeck:** the Microsoft Teams source type (`MICROSOFT_TEAMS`) verifies the `Authorization: HMAC` header with the security token, pasted as Teams shows it. **Hookdeck responds to Teams before your destination runs,** so your handler's reply never reaches the channel, and Hookdeck's default response isn't a Teams message. Set a custom response on the source with content type JSON and a body such as `{"type":"message","text":"Received"}`. Every @mention then gets that same reply, so keep commands whose reply depends on the message on a callback URL that answers Teams directly.
 
 ## Payload
 
-Teams sends a Bot Framework `message` activity. Microsoft's page doesn't print a full sample; this one is **illustrative** and shows the fields handlers usually read:
+Teams sends a Bot Framework `message` activity ("a standard Azure bot service messaging schema"). Microsoft's outgoing webhook page prints no inbound example, so log one real request before relying on any field. The Activity object in the [Bot Connector API reference](https://learn.microsoft.com/en-us/azure/bot-service/rest-api/bot-framework-rest-connector-api-reference) defines the fields, including:
 
-```json
-{
-  "type": "message",
-  "id": "1731924900123",
-  "timestamp": "2026-11-18T10:15:00.123Z",
-  "channelId": "msteams",
-  "serviceUrl": "https://smba.trafficmanager.net/emea/",
-  "from": { "id": "29:1Xh...", "name": "Megan Bowen", "aadObjectId": "6d4b..." },
-  "conversation": { "isGroup": true, "conversationType": "channel", "id": "19:...@thread.tacv2;messageid=1731924900123", "tenantId": "72f9..." },
-  "text": "<at>Helper</at> status",
-  "textFormat": "plain",
-  "channelData": { "teamsTeamId": "19:...@thread.tacv2", "teamsChannelId": "19:...@thread.tacv2", "tenant": { "id": "72f9..." } }
-}
-```
-
-`text` includes the mention as `<at>Name</at>`; strip it to get the command. Microsoft's Node sample reads `text` and `from.name`.
+| Field | Use |
+|-------|-----|
+| `type` | `message` for an @mention |
+| `text` | The message the user posted. Microsoft's Node sample looks for commands in it with `includes()` |
+| `from.name` | Who posted it (Microsoft's samples read it) |
+| `id`, `timestamp` | The activity's ID and when it was sent |
+| `conversation`, `channelData` | Where it was posted |
 
 ## Environment Variables
 
@@ -99,7 +90,7 @@ MICROSOFT_TEAMS_SECURITY_TOKEN=base64-token-from-teams   # shown when you create
 npx hookdeck-cli listen 3000 microsoft-teams --path /webhooks/microsoft-teams
 ```
 
-Use the printed HTTPS URL as the callback URL, then @mention the webhook in a public channel. The CLI lets you inspect each request and confirm verification, but the reply Teams shows comes from Hookdeck's response, not your handler. To see your own replies in Teams, expose your server directly over HTTPS. See [references/setup.md](references/setup.md).
+Use the printed HTTPS URL as the callback URL, then @mention the webhook in a public channel. The CLI lets you inspect each request, but Teams gets Hookdeck's response, not your handler's reply, and a CLI-created source has no custom response. To see your own replies in Teams, expose your server directly over HTTPS. See [references/setup.md](references/setup.md).
 
 ## Reference Materials
 

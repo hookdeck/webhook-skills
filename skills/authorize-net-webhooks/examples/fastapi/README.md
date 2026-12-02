@@ -44,7 +44,7 @@ The tests cover a valid signature, a base64 digest (rejected), a missing `sha512
 npx hookdeck-cli listen 8000 authorize-net --path /webhooks/authorize-net
 ```
 
-Add the printed URL as a webhook in the Merchant Interface, then send a test with the webhook's ping endpoint.
+Add the printed URL as an inactive webhook in the Merchant Interface, send a test with the webhook's ping endpoint (it only works on inactive webhooks), then set the webhook to active.
 
 ## Notes
 

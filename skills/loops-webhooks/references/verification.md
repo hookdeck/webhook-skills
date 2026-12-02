@@ -94,6 +94,10 @@ webhook-signature = "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="
 
 For an end-to-end check against Loops itself, send the test request from Settings -> Webhooks.
 
+## Loops' SDKs
+
+Loops' webhooks page documents verify helpers in its [JavaScript](https://loops.so/docs/sdks/javascript), [Ruby](https://loops.so/docs/sdks/ruby) and [PHP](https://loops.so/docs/sdks/php) SDKs: `verifyWebhook` (JavaScript, `loops` 8.0.0 and later), `LoopsSdk::Webhooks.verify` (Ruby) and `Loops\Webhooks::verify` (PHP). Each takes the headers, the raw body and the signing secret, and raises a verification error with a code of `MISSING_SECRET`, `MISSING_HEADERS`, `INVALID_TIMESTAMP`, `INVALID_SIGNATURE` or `INVALID_BODY`. The JavaScript helper's `toleranceSeconds` option defaults to 300.
+
 ## Can I Use the Standard Webhooks Library?
 
 The `standardwebhooks` packages (npm, PyPI) implement the same scheme. They always enforce a 5-minute timestamp window, which rejects any delivery replayed later through a queue or relay. Loops doesn't mention them; the examples verify manually so the window stays optional.

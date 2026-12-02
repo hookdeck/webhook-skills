@@ -98,7 +98,7 @@ So:
 | `subscription-category.opt-in` | A contact opts in to a subscription category | `categoryChecked: true`, `categoryName` |
 | `crm.connected` | A user connects a CRM | `crmDisplayName`, `detail` |
 
-Also: `automated-program.stopped`, `contact-lead-score.upper-threshold-surpassed`, `crm.disconnected`, `email-message.scheduled`, `subscription-category.added|deleted|updated|opt-out`. See [references/overview.md](references/overview.md) for all 19, plus the Slack and Teams variants.
+Also: `automated-program.stopped`, `automated-program-step.executed` (sent by an Outgoing Webhooks step in an Automated Program), `contact-lead-score.upper-threshold-surpassed`, `crm.disconnected`, `email-message.scheduled`, `subscription-category.added|deleted|updated|opt-out`. See [references/overview.md](references/overview.md) for all 20, plus the Slack and Teams variants.
 
 ## Delivery Notes
 

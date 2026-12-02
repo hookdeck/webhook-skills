@@ -2,60 +2,85 @@
 
 ## What Are Lumos Webhooks?
 
-Lumos (identity governance) supports four types of inline webhooks. Each calls an external URL so
-you can automate an access change in a system Lumos can't manage directly. Webhooks are sent
-over HTTPS (plain HTTP is rejected when you configure the webhook), redirects are not followed,
-and outbound traffic leaves from a fixed set of IP addresses listed in Lumos's "Lumos IP
-addresses" help page, so you can also allowlist them.
-
-> Use notification webhooks such as provisioning and deprovisioning. Pre-approval and request validation webhooks expect a decision back and aren't supported.
+Lumos (identity governance) calls an HTTPS endpoint you register, with an HTTP POST and a JSON
+body. Plain HTTP endpoints and endpoints that resolve to private addresses are rejected,
+redirects fail the delivery, and all outbound traffic comes from two fixed IP addresses listed
+in Lumos's [IP addresses](https://docs.lumos.com/for-admins/platform-administration/lumos-ip-addresses) article.
 
 ## Webhook Types
 
-| Type | Supported here | Triggered When | Common Use Cases |
-|------|----------------|----------------|------------------|
-| Provisioning | Yes | Access is approved for an application, resource or permission | Grant a Zendesk agent license |
-| Deprovisioning | Yes | Access is removed | Offboarding, time-boxed access |
-| Pre-Approval | No | Lumos evaluates a request for pre-approval | Pre-approve AWS access for on-call engineers |
-| Request Validation | No | An employee requests access | Block requests until training is complete |
+| Type | Covered here | Sent when | Reply Lumos needs |
+|------|--------------|-----------|-------------------|
+| SIEM | Yes | Every new Activity Log entry | Any 2xx |
+| Provisioning | Yes | A Run Webhook step runs for an approved request | `204`, or `{"response": "PROVISIONED_USER"}` (`NO_PROVISIONING_ACTION` on failure) |
+| Deprovisioning | Yes | Time-based access expires, an access review rejects an account, or an inactivity workflow removes one | `204`, or `{"response": "SUCCESS", "msg": "..."}` (`FAILURE` on failure) |
+| Pre-Approval | No | A pre-approval rule that uses it is evaluated | A decision (`response: true`) |
+| Request Validation | No | Someone requests access | Accept or reject, with a message |
 
-Pre-Approval and Request Validation hooks expect a decision in the response, which Hookdeck
-can't return. Lumos doesn't use event-name strings; the webhook type is chosen when you
-configure the hook.
+A Provisioning or Deprovisioning reply Lumos can't parse is marked **Failed**, even if your work
+finished. Lumos waits 15 seconds by default (Lumos Support can extend it for the whole
+organization) and doesn't retry.
 
 ## Payload Structure
 
-Lumos doesn't publish field names. Per Lumos's webhook security article, a deprovisioning
-payload contains:
+### SIEM webhook
 
-- the user: email address, given name and family name
-- the account on the target application: the application's own identifier, plus email and username where they exist
-- the application: name and instance identifier
-- the permissions or entitlements being removed, by name
-- a comment describing the reason
-- custom fields, only if your team configures them for that application
-
-The examples use this **illustrative** payload (field names are not from Lumos):
+One object, `event`, with `event_type` naming what happened. From Lumos's
+[SIEM Webhooks](https://docs.lumos.com/integrations/webhooks-itsm-and-manual-tasks/siem-webhooks) page (actor details replaced):
 
 ```json
 {
-  "user": { "email": "ada@example.com", "given_name": "Ada", "family_name": "Lovelace" },
-  "account": { "id": "acct_123", "email": "ada@example.com", "username": "ada" },
-  "application": { "name": "Zendesk", "instance_id": "inst_456" },
-  "permissions": ["Agent License"],
-  "comment": "Offboarding"
+  "event": {
+    "actor": {
+      "actor_data": { "email": "user1@example.com", "family_name": "User", "given_name": "Example" },
+      "actor_type": "ActivityActorType.LUMOS_USER"
+    },
+    "event_began_at": "2024-02-16T14:06:19.705603",
+    "event_hash": "f9d5af2986701a4a9866b3bc4d5008eaae6602cf519664b28b4cc10ceef1763f99a915bf09468e114f2c893467d63806d62a5f5d7735ed381265654836101d8",
+    "event_metadata": { "access_length": null, "error_message": null, "success_message": null },
+    "event_type": "ADMIN_UPDATED_APP_ADMINS",
+    "event_type_user_friendly": "Updated App Admins",
+    "outcome": "SUCCEEDED",
+    "targets": [
+      {
+        "target_data": { "app_id": "trains.com", "instance_id": "region/american-southwest", "user_friendly_label": "Train Ticket" },
+        "target_type": "ActivityTargetType.APP_INSTANCE"
+      }
+    ]
+  }
 }
 ```
 
-Inspect a real delivery (for example in the Hookdeck CLI) before relying on field names.
+(`event_metadata` and `targets` are shortened here.) The 244 event types are on
+[How Lumos Logs to Your SIEM](https://docs.lumos.com/integrations/webhooks-itsm-and-manual-tasks/how-lumos-logs-to-your-siem). Lumos's API reference says no two
+activity-log entries share an `event_hash`, so deduplicate on it.
 
-## Authentication
+### Provisioning and Deprovisioning webhooks
 
-Requests are authenticated with a custom header you add to the webhook. Lumos also sends an
-HMAC-SHA256 signature in `X-Lumos-Webhook-Signature`, which this skill does not verify; see
-[verification.md](verification.md).
+No event name; each webhook is created as one type. From Lumos's
+[Provisioning Webhooks](https://docs.lumos.com/integrations/webhooks-itsm-and-manual-tasks/provisioning-webhooks) page (user details replaced):
+
+```json
+{
+  "application": { "app_id": "demo_app", "instance_id": "0ob3ggjlhx892dc4abcde", "user_friendly_label": "Demo App" },
+  "permissions": [
+    { "label": "Permission One Label", "value": "Permission One", "type": "PERMISSION", "source": "MANUAL" }
+  ],
+  "target_user": { "email": "user1@example.com", "given_name": "Example", "family_name": "User" },
+  "access_length": 43189,
+  "request_comment": "Give me access!",
+  "request_task_url": "http://lumosidentity.com/tasks?requestId=12898293343",
+  "custom_fields": { "username": "user1" }
+}
+```
+
+Deprovisioning bodies have the same fields plus `user`, and no `access_length` or
+`request_task_url`. `custom_fields` holds the app's custom intake fields, or `None` when it has
+none. Lumos says payload fields can't be customised.
 
 ## Full Reference
 
-See [Lumos's webhook documentation](https://developers.lumos.com/docs/webhooks) and
-[Webhook Security for Offboarding Payloads](https://lumos.help.usepylon.com/articles/9414083876-webhook-security-for-offboarding-payloads).
+- [Webhooks](https://docs.lumos.com/integrations/webhooks-itsm-and-manual-tasks/webhooks)
+- [Creating Webhooks](https://docs.lumos.com/integrations/webhooks-itsm-and-manual-tasks/creating-webhooks) (expected replies)
+- [Webhook FAQs](https://docs.lumos.com/integrations/webhooks-itsm-and-manual-tasks/webhook-faqs) (timeout, retries, custom headers)
+- [Verifying Webhook Signatures](https://docs.lumos.com/integrations/webhooks-itsm-and-manual-tasks/verifying-webhook-signatures)

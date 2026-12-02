@@ -53,7 +53,7 @@ def verify_makeplans_signature(raw_body: bytes, signature: str, account_secret: 
 
 | Symptom | Cause |
 |---|---|
-| Every request fails | You used the API key. Use the Account secret from **Setup > Webhooks** |
+| Every request fails | You used the API key. Use the Account secret from the **Webhooks** page |
 | Every request fails, right secret | The body was parsed and re-serialised. HMAC the raw bytes |
 | Signature never matches the regex | The `sha256=` prefix is missing or was stripped twice |
 | The same event arrives many times | Your endpoint returned 4xx or 5xx (including `401`), and MakePlans retried. Fix the cause, or return `410` to deactivate the webhook |

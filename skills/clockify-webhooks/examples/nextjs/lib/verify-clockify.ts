@@ -7,7 +7,7 @@ import crypto from 'crypto';
 // Each webhook has its own token, so CLOCKIFY_WEBHOOK_SIGNING_SECRET takes a
 // comma-separated list when several webhooks point at this endpoint.
 
-/** The changed object itself (time entry, project, task, ...). No envelope. */
+/** The parsed body. Clockify's docs show none, so check a real payload before relying on a field. */
 export interface ClockifyEntity {
   id?: string;
   name?: string;

@@ -84,7 +84,7 @@ def handle_messaging_event(event: dict, channel: str) -> None:
         else:
             content = "text" if msg.get("text") else ",".join(a.get("type", "") for a in msg.get("attachments") or [])
             print(f"Message {msg.get('mid')} from {psid} ({content})")
-        # TODO: Reply via the Send API. Respond 200 first: Meta expects it within 5s.
+        # Your code: Reply via the Send API. Respond 200 first: Meta expects it within 5s.
     elif kind == "message_echoes":
         msg = event["message"]
         print(f"Echo of {msg.get('mid')} sent by app {msg.get('app_id')} to {(event.get('recipient') or {}).get('id')}")
@@ -101,7 +101,7 @@ def handle_messaging_event(event: dict, channel: str) -> None:
         print(f"Reaction {r.get('action')} {r.get('reaction') or ''} on {r.get('mid')}")
     elif kind == "messaging_optins":
         print(f"Opt-in {(event['optin'] or {}).get('type') or 'plugin'} from {psid}")
-        # TODO: Store optin.notification_messages_token for Marketing Messages.
+        # Your code: Store optin.notification_messages_token for Marketing Messages.
     elif kind == "messaging_referrals":
         r = event["referral"] or {}
         print(f"Referral ref={r.get('ref')} source={r.get('source')} from {psid}")

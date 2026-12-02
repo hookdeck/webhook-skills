@@ -93,7 +93,7 @@ def verify_paylocity_webhook(
 
 
 def handle_event(payload: Any, raw_body: bytes = b"") -> Dict[str, Any]:
-    """Paylocity payloads are CloudEvents-style: id, type, time and data. The
+    """Paylocity payloads are CloudEvents-style: id, type, mutation, time, correlationId and data. The
     data fields depend on the event type (see Paylocity's Webhook Event Types page)."""
     data = payload if isinstance(payload, dict) else {}
     event_id = data.get("id")
@@ -121,10 +121,10 @@ async def paylocity_webhook(request: Request):
     secret = os.environ.get("PAYLOCITY_HMAC_SECRET")
     if not secret:
         logger.error("PAYLOCITY_HMAC_SECRET is not set: rejecting request")
-        return JSONResponse({"error": "Webhook secret not configured"}, status_code=500)
+        return JSONResponse({"error": "Webhook secret not configured"}, status_code=503)
     if decode_base64_secret(secret) is None:
         logger.error("PAYLOCITY_HMAC_SECRET is not valid base64: check the value you configured")
-        return JSONResponse({"error": "Webhook secret is not valid base64"}, status_code=500)
+        return JSONResponse({"error": "Webhook secret is not valid base64"}, status_code=503)
 
     # Read the raw bytes: the HMAC covers the exact body.
     raw_body = await request.body()

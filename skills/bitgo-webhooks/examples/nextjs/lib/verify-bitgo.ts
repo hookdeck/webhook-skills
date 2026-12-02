@@ -3,10 +3,10 @@
 import crypto from 'crypto';
 
 // BitGo signs notifications with X-Signature-SHA256 once the enterprise (or
-// organization) has a webhook secret from POST /api/v2/webhook/secret. The value
-// is 64 lowercase hex characters. BitGo documents verifying it only through its
-// API (POST /api/v2/webhook/{webhookId}/verify); this local check, a hex
-// HMAC-SHA256 of the raw body keyed with the secret as text, is inferred.
+// organization) has a webhook secret from POST /api/v2/webhook/secret. BitGo's
+// Crypto-as-a-Service guide: compute an HMAC-SHA256 of the raw request body with
+// your secret and compare it to the header (64 lowercase hex characters).
+// Notifications triggered before the secret existed carry no header.
 
 /** Verify X-Signature-SHA256 against the exact bytes BitGo sent. */
 export function verifyBitGoSignature(
@@ -23,8 +23,11 @@ export function verifyBitGoSignature(
 }
 
 export interface BitGoEvent {
-  type: string;
+  type?: string;
+  /** txRequest and txRequestTransaction name the type here instead of `type`. */
+  webhookType?: string;
   wallet?: string;
+  walletId?: string;
   coin?: string;
   transfer?: string;
   hash?: string;
@@ -33,8 +36,14 @@ export interface BitGoEvent {
   [key: string]: unknown;
 }
 
-/** Fetch the transfer from BitGo's API before acting on it. */
+/**
+ * Each webhook carries one type. In tradeOrder bodies `type` is the order type, so
+ * give trade order webhooks their own path. Fetch the transfer from BitGo's API
+ * before acting on it.
+ */
 export function handleBitGoEvent(event: BitGoEvent) {
-  console.log(`BitGo ${event.type} webhook for wallet ${event.wallet}`);
-  return { received: true, type: event.type, wallet: event.wallet };
+  const type = event.webhookType ?? event.type;
+  const wallet = event.wallet ?? event.walletId;
+  console.log(`BitGo ${type} webhook for wallet ${wallet}`);
+  return { received: true, type, wallet };
 }

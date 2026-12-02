@@ -49,7 +49,7 @@ function verifyCloseWebhook(rawBody, sigHash, timestamp, signatureKey) {    // r
 
 Python: `hmac.new(bytes.fromhex(key), ts.encode() + raw_body, hashlib.sha256).hexdigest()`, compared with `hmac.compare_digest`. See [references/verification.md](references/verification.md).
 
-**Hookdeck:** the Close source type (`CLOSE`) verifies `close-sig-hash` with the `signature_key`, pasted exactly as Close returns it (hex; Hookdeck decodes it). Verification is optional on the source, and Hookdeck applies no timestamp window.
+**Hookdeck:** the Close source type (`CLOSE`) verifies `close-sig-hash` with the `signature_key`, pasted exactly as Close returns it (hex; Hookdeck decodes it).
 
 ## Payload
 

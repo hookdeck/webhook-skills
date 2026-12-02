@@ -14,7 +14,7 @@ There is one webhook URL per account, set under Settings > Webhooks. Two API ver
 | Webhook ID | `webhook_id` (or `id` in the webhooks page sample), `wbk_...` | none |
 | Timestamp | `timestamp`, Unix milliseconds | none |
 
-Flutterwave's engineering blog (July 2025) says there are no plans to deprecate v3. Accounts on v3 see Public, Private and Encryption keys in the dashboard and can switch to v4 API keys there.
+Flutterwave publishes no v3 retirement date. Accounts on v3 see Public, Private and Encryption keys in the dashboard and can switch to v4 API keys there.
 
 ## v4 Payload
 

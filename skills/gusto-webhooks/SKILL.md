@@ -59,7 +59,7 @@ function verifyGustoSignature(rawBody, signature, token) {   // rawBody: exact b
 
 Python uses `hmac.new(token.encode(), raw_body, hashlib.sha256)`, `bytes.fromhex` and `hmac.compare_digest`. See [references/verification.md](references/verification.md).
 
-**Hookdeck:** the Gusto source type (`GUSTO`) verifies `X-Gusto-Signature` (hex) with the `verification_token`. The token request reaches Hookdeck first: copy the token from that request in Hookdeck, call `PUT .../verify`, then paste the token as the source's secret. Turn verification on only after that, or the token request may be rejected. Verification is optional on the source, and Hookdeck applies no timestamp window.
+**Hookdeck:** the Gusto source type (`GUSTO`) verifies `X-Gusto-Signature` with the `verification_token`. Create the source without a secret and use its URL for the subscription. The token request then appears in Hookdeck: copy the token from it, call `PUT .../verify`, then add the token as the source's secret.
 
 ## Payload
 

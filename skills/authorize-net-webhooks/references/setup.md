@@ -28,7 +28,7 @@ Use `apitest.authorize.net` for the sandbox and `api.authorize.net` for producti
 
 ## 3. Send a Test
 
-`POST /rest/v1/webhooks/{webhookId}/pings` with an empty body sends a sample notification for that webhook's events. Or run a sandbox transaction.
+`POST /rest/v1/webhooks/{webhookId}/pings` with an empty body sends a notification that emulates the webhook's event. It only works while the webhook is inactive, so create the webhook with `"status": "inactive"`, ping it, then set it to `active`. Or run a sandbox transaction.
 
 ### Local testing with the Hookdeck CLI
 
@@ -40,4 +40,4 @@ Use the printed URL as the webhook URL.
 
 ## Using Hookdeck
 
-Create a source with the **Authorize.net** source type and paste your Signature Key exactly as shown. Hookdeck verifies `X-ANET-Signature`. Verification is optional on the source, and Hookdeck applies no timestamp window.
+Create a source with the **Authorize.net** source type and paste your Signature Key exactly as shown. Hookdeck verifies `X-ANET-Signature`.

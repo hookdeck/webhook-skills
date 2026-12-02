@@ -51,5 +51,5 @@ Use the printed HTTPS URL as the webhook URL in Samsara, then click **Test** on 
 - The handler reads `await request.body()` before parsing. The HMAC covers the exact raw body, so don't parse and re-serialise it first.
 - The secret key is base64. The handler decodes it before using it as the HMAC key; the key string itself never matches.
 - Samsara documents no timestamp tolerance, so the handler doesn't apply one. The timestamp is still covered by the signature.
-- Samsara retries non-2xx responses (5 attempts in total, with exponential backoff) and doesn't follow redirects. Return `2xx` quickly and skip duplicates by `eventId`.
+- Samsara retries non-2xx responses (5 attempts in total, with exponential backoff) and doesn't follow redirects. Return `2xx` quickly and skip duplicates by `eventType` and `eventId` together.
 - Samsara sends two payload shapes: Webhooks 1.0 (alerts and `Ping`: `eventMs`, `event`) and Webhooks 2.0 Event Subscriptions (`eventTime`, `orgId`, `webhookId`, `data`). The handler reads either.

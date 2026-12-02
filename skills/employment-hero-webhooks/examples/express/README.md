@@ -49,6 +49,6 @@ Use the printed HTTPS URL as the webhook URL in the Developer Portal, then make 
 
 - The route uses `express.raw({ type: '*/*' })`. The HMAC covers the exact raw body, so `express.json()` on this route breaks it.
 - The secret key is base64. The handler decodes it before using it as the HMAC key, as Employment Hero's Ruby sample does with `Base64.decode64`.
-- Employment Hero [lists its events](https://developer.employmenthero.com/api-references/webhook/webhook-events.md) (Employee Created, Leave Request Approved and others) but doesn't publish a payload sample or the HTTP method. The route accepts `POST` and assumes no payload field: log the first real delivery and add your dispatch.
+- The body's top-level `event` field names the event in snake_case (`employee_created`, `leave_request_approved`), and `data` holds the resource, as Employment Hero's [Webhook reference](https://developer.employmenthero.com/api-references/webhook) shows. The handler switches on `event`. The HTTP method isn't documented, so the route accepts `POST`.
 - Employment Hero treats HTTP `200` as success and retries a failed delivery up to 3 times. Return `200` quickly.
 - No timestamp tolerance is documented, so the handler doesn't apply one. The timestamp is still covered by the signature.

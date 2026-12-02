@@ -26,7 +26,7 @@ Compare the base64 *strings* as equal-length UTF-8 buffers. Don't base64-decode 
 
 ## Where Does the Timestamp Window Go?
 
-Nooks recommends rejecting requests whose `t` is more than 5 minutes old. The examples don't do this by default. **Hookdeck retries and replays resend the original request, including the original `t`**, so a 5-minute window rejects a legitimate late redelivery (for example after your receiver was down, or when you replay an event from the dashboard). Nooks's own retries run for up to 30 minutes, so a 5-minute window can reject those too.
+Nooks's guide requires rejecting requests whose `t` is more than 5 minutes old. The examples don't do this by default. **Hookdeck retries and replays resend the original request, including the original `t`**, so a 5-minute window rejects a legitimate late redelivery (for example after your receiver was down, or when you replay an event from the dashboard). Nooks's own retries run for up to 30 minutes, and its docs don't say whether a retry gets a fresh `t`.
 
 The check is opt-in: set `NOOKS_TIMESTAMP_TOLERANCE_SECONDS` to a positive whole number of seconds. In each example it lives in one place:
 

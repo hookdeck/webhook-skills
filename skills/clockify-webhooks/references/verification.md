@@ -14,7 +14,7 @@ From the API docs: "Creating a webhook generates a new token which can be used t
 
 ## Why It Isn't an HMAC
 
-The value is the same for every delivery, whatever the body. A hex or base64 HMAC of the body will never match. Some third-party guides describe it as an HMAC, but published receivers compare the header to the stored token, and the header value itself is the JWT shown as `authToken`.
+The value is the same for every delivery, whatever the body. A hex or base64 HMAC of the body will never match. Some third-party guides describe it as an HMAC, but Clockify's own docs describe a token that is always present in the header, unchanged for every event of that webhook.
 
 ## Node.js
 

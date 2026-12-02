@@ -48,8 +48,9 @@ def verify_bill_signature(
 
 def handle_event(event: Dict[str, Any]) -> Dict[str, Any]:
     """Body: {metadata: {eventId, subscriptionId, organizationId, eventType, version},
-    payload: {...}}. Dedupe on metadata.eventId: notifications can repeat and
-    arrive out of order."""
+    <record>: {...}}, with the record under a key named for it (bill, invoice,
+    vendor, payment, ...); a test notification has payload instead. Dedupe on
+    metadata.eventId: notifications can repeat and arrive out of order."""
     metadata = event.get("metadata") or {}
     event_type = metadata.get("eventType")
     if event_type == "test":

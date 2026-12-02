@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- A Mindbody developer account with **live access approved**. Until then the Webhooks API answers `403 developerAccountNotActive` (code `14030002`). The free sandbox site (`-99`) alone isn't enough.
+- A Mindbody developer account with **live access approved**. Until then the Webhooks API answers `403 developerAccountNotActive` (code `14030002`).
 - An activated link between your developer account and at least one Mindbody business
 - An API key from the API Credentials page of the developer portal (the Public API key works)
 - A public HTTPS endpoint (TLS 1.2+) that answers `HEAD` with a 2xx

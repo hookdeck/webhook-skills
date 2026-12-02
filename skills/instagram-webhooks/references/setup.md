@@ -69,15 +69,13 @@ with Unified Login.
 
 ## Hookdeck Setup
 
-Paste your Meta app's App Secret (App settings > Basic). If your app uses Instagram API with
-Instagram Login and verification fails, use the Instagram app secret from the Instagram
-product's API setup page instead.
+Create an **Instagram** source and paste your Meta app's App Secret (App settings > Basic).
+Use the Hookdeck source URL as the Callback URL and enter your Verify Token in the Meta
+dashboard as usual. Hookdeck answers the `hub.challenge` handshake itself, so the destination
+doesn't need to handle the GET.
 
-Hookdeck answers the `hub.challenge` handshake itself without checking the Verify Token, so
-any value you enter in the Meta dashboard works. The destination doesn't need to handle the
-GET. Use the Hookdeck source URL as the Callback URL.
-
-For local development:
+For local development, name that source `instagram`, sign the CLI into the same project and
+forward it:
 
 ```bash
 npx hookdeck-cli listen 3000 instagram --path /webhooks/instagram

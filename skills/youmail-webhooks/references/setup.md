@@ -62,9 +62,12 @@ Use the printed URL as the webhook `url`. For FastAPI, use port `8000`.
 
 ## Sending a Manual Test
 
+YouMail's reference prints no example bodies and describes no test send. Save the body of a real
+delivery (for example from the Hookdeck CLI) as `captured-tn-report.json` and replay it:
+
 ```bash
 curl -X POST http://localhost:3000/webhooks/youmail \
   -H "Content-Type: application/json" \
   -H "Authorization: $YOUMAIL_AUTHORIZATION" \
-  -d '{"tnReportUuid":"f0e1d2","phoneNumber":"+15555550100","status":"MITIGATED"}'
+  -d @captured-tn-report.json
 ```
