@@ -4692,7 +4692,7 @@
     },
     {
       "name": "emarsys-webhooks",
-      "description": "Receive and authenticate SAP Emarsys webhooks. Use when setting up an endpoint for the Emarsys Automation Center Webhook node, checking HTTP Basic authentication, debugging 401s, or handling preset-defined contact and event_data payloads with deduplication_id.",
+      "description": "Receive and authenticate SAP Emarsys webhooks. Use when setting up an endpoint for the Emarsys Automation Webhook node, checking HTTP Basic authentication, debugging 401s, or handling preset-defined contact and event_data payloads with deduplication_id.",
       "source": "./skills/emarsys-webhooks",
       "strict": false,
       "skills": [
@@ -7841,7 +7841,7 @@
     },
     {
       "name": "kontent-ai-webhooks",
-      "description": "Receive and verify Kontent.ai webhooks. Use when creating webhooks in Environment settings, verifying the X-Kontent-ai-Signature header (base64 HMAC-SHA256 of the raw body keyed with the webhook Secret), debugging signature mismatches (line endings, the legacy X-KC-Signature header), or handling content item, asset, content type, language and taxonomy notifications.",
+      "description": "Receive and verify Kontent.ai webhooks. Use when creating webhooks in Environment settings, verifying the X-Kontent-ai-Signature header (base64 HMAC-SHA256 of the raw body keyed with the webhook Secret), debugging signature mismatches (a decoded Secret, rewritten line endings), or handling content item, asset, content type, language and taxonomy notifications.",
       "source": "./skills/kontent-ai-webhooks",
       "strict": false,
       "skills": [
@@ -8480,7 +8480,7 @@
     },
     {
       "name": "lumos-webhooks",
-      "description": "Receive and authenticate Lumos webhooks. Use when setting up a Lumos provisioning or deprovisioning webhook endpoint, checking the custom header Lumos sends, debugging 401s, or deciding what to do about the X-Lumos-Webhook-Signature header.",
+      "description": "Receive and verify Lumos webhooks. Use when setting up a Lumos SIEM, provisioning or deprovisioning webhook endpoint, verifying the X-Lumos-Webhook-Signature HMAC, checking a custom header, replying in the format Lumos expects, or debugging 401s and tasks Lumos marks as failed.",
       "source": "./skills/lumos-webhooks",
       "strict": false,
       "skills": [
@@ -16493,7 +16493,7 @@
     },
     {
       "name": "ukg-ready-webhooks",
-      "description": "Receive and authenticate UKG Ready (formerly Kronos Workforce Ready) webhook subscriptions. Use when setting up a UKG Ready webhook endpoint, checking the Bearer Token Authorization header, debugging 401s, or handling account changes such as ACCOUNT_CREATED and ACCOUNT_UPDATED. For UKG Ready only, not UKG Pro.",
+      "description": "Receive and authenticate UKG Ready (formerly Kronos Workforce Ready) webhook subscriptions. Use when setting up a UKG Ready webhook endpoint, checking the Bearer Token Authorization header, debugging 401s, or routing events on EventType, such as ACCOUNT_CREATED and EMPLOYEE_SCHEDULE_UPDATE. For UKG Ready only, not UKG Pro.",
       "source": "./skills/ukg-ready-webhooks",
       "strict": false,
       "skills": [
@@ -17259,7 +17259,7 @@
     },
     {
       "name": "webinarjam-webhooks",
-      "description": "Receive and authenticate WebinarJam and EverWebinar Custom Webhook deliveries. Use when setting up a webhook endpoint for WebinarJam autoresponder triggers (registered, attended live, missed live, left early, purchased), when asking how to verify a WebinarJam webhook signature (there is none: add a Bearer token or custom header and compare the whole value in constant time), or when debugging 401s on WebinarJam requests.",
+      "description": "Receive and authenticate WebinarJam and EverWebinar Custom Webhook deliveries. Use when setting up a webhook endpoint for WebinarJam autoresponder triggers (registered, attended live or replay, purchased, missed, left early), when asking how to verify a WebinarJam webhook signature (there is none: add a Bearer token or custom header and compare the whole value in constant time), or when debugging 401s on WebinarJam requests.",
       "source": "./skills/webinarjam-webhooks",
       "strict": false,
       "skills": [
