@@ -10,7 +10,7 @@ Access Worldpay event webhooks: the Event-Signature header
     signature     hex HMAC of the raw request body, keyed with that shared secret
 
 No timestamp, no nonce, no URL or headers in the signed content, so there is no
-replay window to check: dedupe on eventId instead.
+replay window to check: dedupe on eventId, classification and type instead.
 
 During key renewal Worldpay sends TWO comma-separated signatures, in no fixed
 order ("always use the keyId"). Accept the request if ANY entry verifies with
@@ -132,8 +132,10 @@ KNOWN_EVENTS = {
     for event_type in types
 }
 
-# Demo-only dedupe store. Use a database unique constraint on eventId in production.
-seen_event_ids: set[str] = set()
+# Demo-only dedupe store. Use a database unique constraint in production.
+# Key on eventId with classification and type: Worldpay's own examples print
+# one eventId on several different events.
+seen_event_ids: set[tuple] = set()
 
 PAYMENT_NOT_COMPLETED = {"refused", "error", "expired", "cancelled", "cancelledByCustomer", "requestExpired"}
 
@@ -226,9 +228,10 @@ async def worldpay_webhook(request: Request, background_tasks: BackgroundTasks):
 
     event_id = event["eventId"]
     # Worldpay retries until it gets a 200 (for up to a week): duplicates are normal.
-    if event_id in seen_event_ids:
+    dedupe_key = (event_id, details.get("classification"), details.get("type"))
+    if dedupe_key in seen_event_ids:
         return {"received": True, "eventId": event_id, "duplicate": True}
-    seen_event_ids.add(event_id)
+    seen_event_ids.add(dedupe_key)
 
     classification = details.get("classification")
     event_type = details.get("type")

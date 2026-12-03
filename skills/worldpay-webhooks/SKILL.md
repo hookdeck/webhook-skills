@@ -17,7 +17,7 @@ metadata:
 
 # Worldpay Webhooks
 
-Worldpay (worldpay.com, developer docs at [docs.worldpay.com](https://docs.worldpay.com/access/products/events)) is a card acquirer and payment processor, formerly part of FIS and earlier known as Vantiv and Litle. Global Payments acquired it in January 2026. This skill's code handles **Access Worldpay event webhooks**: JSON events signed with the `Event-Signature` header.
+Worldpay (worldpay.com, developer docs at [docs.worldpay.com](https://docs.worldpay.com/access/products/events)) is a card acquirer and payment processor, now part of Global Payments. This skill's code handles **Access Worldpay event webhooks**: JSON events signed with the `Event-Signature` header.
 
 **Also covered (briefly):** WPG (Worldpay Payments Gateway / Corporate Gateway) XML order notifications, which are unsigned and need a literal `[OK]` reply. **Not covered:** Worldline (a different company with its own scheme) and the Worldpay for Platforms merchant-boarding notifications.
 
@@ -63,7 +63,7 @@ function verifyWorldpay(rawBody, header, secrets) {
 - **Key renewal sends two entries in no fixed order.** Look each secret up by its own keyId and accept the request if **any** entry verifies. Skip unknown keyIds and unsupported hash functions.
 - **Return `400`, not `401`,** for a missing header, a mismatch or a malformed header. That is Worldpay's documented contract. Return `500` and log if no secret is configured: fail closed, never skip the check.
 - **Signing is opt-in.** Ask your Implementation Manager to enable `Event-Signature` and send the shared secret. The examples reject unsigned requests.
-- **No timestamp, no replay window.** Dedupe on `eventId` instead.
+- **No timestamp, no replay window.** Dedupe on `eventId`, `classification` and `type` instead.
 - Python: `hmac.new(secret.encode(), raw_body, hashlib.sha256).hexdigest()` + `hmac.compare_digest`. See [references/verification.md](references/verification.md).
 
 > **For complete handlers with tests**, see [examples/express/](examples/express/), [examples/nextjs/](examples/nextjs/), [examples/fastapi/](examples/fastapi/).
@@ -86,7 +86,7 @@ function verifyWorldpay(rawBody, header, secrets) {
 }
 ```
 
-- `eventId` is the **dedupe key**. Retries reuse it.
+- **Dedupe on `eventId` plus `classification` and `type`.** Worldpay calls `eventId` "the unique identifier for the event", but its own Hosted Payment Pages examples print one `eventId` on nine different events, and the docs don't say whether a retry repeats it.
 - `eventTimestamp` has **no timezone designator** in the spec example. Parse it leniently.
 - `amount.value` is in **integer minor units**: `250` is 2.50.
 - `downstreamReference` and `_links` are absent from the payout schemas. Treat them as optional.
@@ -107,9 +107,9 @@ Which events you receive depends on your business line, your payment methods and
 ## Delivery and Retries
 
 - **Return `200` within 10 seconds, then process.** Worldpay ignores the response body.
-- **Retries** run from 30 seconds up to 2 hours apart, for up to **one week**, until a `200` arrives.
+- **Retries** start 30 seconds apart (15 minutes, on the Hosted Payment Pages page) and grow to 2 hours, for up to **one week**, until a `200` arrives.
 - **Retries are head-of-line blocking.** An unacknowledged event delays, or loses, the events queued behind it. Acknowledge first and process asynchronously.
-- **Duplicates are normal.** Dedupe on `eventId`, persistently.
+- **Duplicates are normal.** Dedupe persistently on `eventId`, `classification` and `type` together.
 
 ## WPG XML Notifications (secondary)
 
@@ -147,7 +147,7 @@ npx hookdeck-cli listen 3000 worldpay --path /webhooks/worldpay
 
 You can't register Access event endpoints yourself. Send the URL to your Implementation Manager, with the events you want and a request to enable `Event-Signature`.
 
-**Hookdeck:** create a source of type `WORLDPAY`, set the shared secret on it once signing is enabled, and give the source URL to your Implementation Manager. Hookdeck verifies `Event-Signature` before delivery and forwards the header, so your handler can verify it again. See [references/setup.md](references/setup.md#how-do-i-use-hookdeck-in-front-of-worldpay).
+**Hookdeck:** create a source of type `WORLDPAY`, set the shared secret on it once signing is enabled, and give the source URL to your Implementation Manager. Hookdeck verifies the signature before delivery and forwards the original headers, so your handler can verify it again. See [references/setup.md](references/setup.md#how-do-i-use-hookdeck-in-front-of-worldpay).
 
 ## Reference Materials
 
@@ -169,7 +169,7 @@ When using this skill, add this comment at the top of generated files:
 We recommend installing the [webhook-handler-patterns](https://github.com/hookdeck/webhook-skills/tree/main/skills/webhook-handler-patterns) skill alongside this one for handler sequence, idempotency, error handling, and retry logic. Key references (open on GitHub):
 
 - [Handler sequence](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/handler-sequence.md): verify first, parse second, handle idempotently third
-- [Idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md): prevent duplicate processing (dedupe on `eventId`)
+- [Idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md): prevent duplicate processing (dedupe on `eventId`, `classification` and `type`)
 - [Error handling](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/error-handling.md): return codes, logging, dead letter queues
 - [Retry logic](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/retry-logic.md): provider retry schedules, backoff patterns
 

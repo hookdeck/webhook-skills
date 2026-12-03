@@ -12,6 +12,7 @@ import {
   loadSecrets,
   processEvent,
   seenEventIds,
+  dedupeKey,
   verifyWorldpaySignature,
   type WorldpayEvent,
 } from '../../../lib/worldpay';
@@ -51,10 +52,10 @@ export async function POST(request: Request) {
   }
 
   // Worldpay retries until it gets a 200 (for up to a week): duplicates are normal.
-  if (seenEventIds.has(event.eventId)) {
+  if (seenEventIds.has(dedupeKey(event))) {
     return NextResponse.json({ received: true, eventId: event.eventId, duplicate: true });
   }
-  seenEventIds.add(event.eventId);
+  seenEventIds.add(dedupeKey(event));
 
   const { classification, type } = details;
   if (!KNOWN_EVENTS.has(eventKey(classification, type))) {

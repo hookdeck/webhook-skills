@@ -1,6 +1,6 @@
 # Worldpay Webhooks - FastAPI Example
 
-Minimal FastAPI example of receiving Access Worldpay event webhooks: verify the `Event-Signature` header (hex HMAC-SHA256 of the raw body, `{keyId}/{hashFunction}/{signature}`, possibly several comma-separated entries), route on `(eventDetails.classification, eventDetails.type)`, dedupe on `eventId`, and return `200` before processing.
+Minimal FastAPI example of receiving Access Worldpay event webhooks: verify the `Event-Signature` header (hex HMAC-SHA256 of the raw body, `{keyId}/{hashFunction}/{signature}`, possibly several comma-separated entries), route on `(eventDetails.classification, eventDetails.type)`, dedupe on `eventId` with `classification` and `type`, and return `200` before processing.
 
 ## Prerequisites
 
@@ -49,7 +49,7 @@ The tests sign payloads with hex HMAC-SHA256 and cover:
 - a missing secret: `500`, fail closed
 - invalid JSON and non-event bodies: `400`
 - all 26 documented `(classification, type)` pairs
-- dedupe on `eventId`
+- dedupe on `eventId` with `classification` and `type` (Worldpay's own examples reuse one `eventId` across different events)
 - unknown pairs: `200`, not processed
 - `payment:refused` and `payout:refused` taking different routes
 
@@ -68,5 +68,5 @@ Worldpay doesn't let you register endpoints yourself for Access events. Send the
 - **400 on failure.** Worldpay's contract is `400` for a missing or mismatched signature. Worldpay keeps retrying anything that isn't a `200`.
 - **Signing is opt-in.** Until Worldpay enables `Event-Signature` for your account, every delivery here gets a `400`. Use the client certificate check and the IP allowlist at your proxy in the meantime ([setup](../../references/setup.md)). Don't add an "accept unsigned" switch in production.
 - **Respond first.** Worldpay waits 10 seconds for the `200`. An unacknowledged event delays the events queued behind it. The route returns `200` and runs the processing as a `BackgroundTasks` task. In production, hand the event to a queue.
-- **Dedupe.** There is no timestamp and no replay window. The in-memory `set` is for the demo; use a unique constraint on `eventId` in your database.
+- **Dedupe.** There is no timestamp and no replay window. The in-memory `set` is for the demo; use a unique constraint on `eventId`, `classification` and `type` in your database.
 - **WPG XML is a different family.** WPG order notifications are unsigned `text/xml`, and the endpoint has to answer `200` with the literal body `[OK]`. Don't send them to this route.

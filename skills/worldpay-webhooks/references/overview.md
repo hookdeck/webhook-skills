@@ -2,7 +2,7 @@
 
 ## What Are Worldpay Webhooks?
 
-Worldpay (worldpay.com, developer docs at docs.worldpay.com) is a card acquirer and payment processor. It was spun out of FIS in 2024 and acquired by Global Payments in January 2026. Older names for the same company are "Worldpay from FIS", Vantiv and Litle. Worldline is a different company with its own webhook scheme.
+Worldpay (worldpay.com, developer docs at docs.worldpay.com) is a card acquirer and payment processor. Worldpay's own site describes it as "Worldpay, now Global Payments". Worldline is a different company with its own webhook scheme.
 
 Hookdeck's `WORLDPAY` source type covers two webhook families:
 
@@ -22,7 +22,7 @@ The Worldpay for Platforms merchant-boarding event notifications (capital, equip
 
 - **Configuration goes through your Implementation Manager.** "Contact your Worldpay Implementation Manager to add your webhook URL and enable or disable the events based on your requirement." There is no self-service endpoint registration for Access events.
 - **Acknowledge with `200`.** "If a `200` event confirmation response is not received within 10 seconds, we retry the event until the confirmation is received."
-- **Retry schedule.** "Retry intervals increase based on the number of attempts, the time intervals increase starting 30 seconds to 2 hours per event." Retries stop after a `200` or "after one week of attempting to send the event."
+- **Retry schedule.** "Retry intervals increase based on the number of attempts, the time intervals increase starting 30 seconds to 2 hours per event." The Hosted Payment Pages page prints the same sentence with "starting 15 minutes". Retries stop after a `200` or "after one week of attempting to send the event."
 - **Retries are head-of-line blocking.** The docs warn: "Not acknowledging can cause delays (or loss) of subsequent events in the queue." A slow or failing handler holds up later events as well as the current one. Return `200` first and process asynchronously.
 - **There is no event-type header.** Route on the body.
 
@@ -48,7 +48,7 @@ From the Access Worldpay events OpenAPI 3.1 spec (`/access/_bundle/products/even
 
 | Field | Notes |
 |---|---|
-| `eventId` | "The unique identifier for the event." Retries reuse it, so it is your **dedupe key**. |
+| `eventId` | "The unique identifier for the event." Worldpay's Hosted Payment Pages examples print the same `eventId` on nine different events, and the docs don't say whether a retry repeats it, so **dedupe on `eventId`, `classification` and `type` together**. |
 | `eventTimestamp` | "Date of event." The spec example `2018-06-13T14:18:13.407` has **no timezone designator**. Don't assume RFC 3339 or UTC; parse it leniently. |
 | `eventDetails.classification` | "The event category, this can either be payout, payment or chargeback." |
 | `eventDetails.type` | "Event status. For example, `cancelled` or `sentForAuthorization`." |

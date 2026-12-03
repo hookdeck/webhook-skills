@@ -18,7 +18,7 @@ const PORT = process.env.PORT || 3000;
 //   signature    hex HMAC of the raw request body, keyed with that shared secret
 //
 // No timestamp, no nonce, no URL or headers in the signed content, so there is
-// no replay window to check: dedupe on eventId instead.
+// no replay window to check: dedupe on eventId, classification and type instead.
 //
 // During key renewal Worldpay sends TWO comma-separated signatures, in no fixed
 // order ("always use the keyId"). Accept the request if ANY entry verifies with
@@ -126,8 +126,12 @@ const KNOWN_EVENTS = new Set(
   ),
 );
 
-// Demo-only dedupe store. Use a database unique constraint on eventId in production.
+// Demo-only dedupe store. Use a database unique constraint in production.
+// Key on eventId with classification and type: Worldpay's own examples print
+// one eventId on several different events.
 const seenEventIds = new Set();
+const dedupeKey = (event) =>
+  `${event.eventId}:${event.eventDetails.classification}:${event.eventDetails.type}`;
 
 /**
  * Runs AFTER the 200 has been sent. Worldpay waits 10 seconds for the 200, and
@@ -242,10 +246,10 @@ app.post(WEBHOOK_PATH, express.raw({ type: '*/*', limit: '1mb' }), (req, res) =>
   }
 
   // Worldpay retries until it gets a 200 (for up to a week): duplicates are normal.
-  if (seenEventIds.has(event.eventId)) {
+  if (seenEventIds.has(dedupeKey(event))) {
     return res.status(200).json({ received: true, eventId: event.eventId, duplicate: true });
   }
-  seenEventIds.add(event.eventId);
+  seenEventIds.add(dedupeKey(event));
 
   const { classification, type } = details;
   if (!KNOWN_EVENTS.has(eventKey(classification, type))) {

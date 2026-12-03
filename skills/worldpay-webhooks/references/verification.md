@@ -97,7 +97,7 @@ No. Signing is **opt-in**. Until your Implementation Manager enables the `Event-
 - **Hex, not base64.** A SHA-256 hex digest is 64 characters. Compare lower-case on both sides, because the docs never promise a case.
 - **Send the whole entry format.** A bare digest without `{keyId}/SHA256/` doesn't verify.
 - **Use the dedicated shared secret.** The API username and password for the Access Worldpay REST APIs won't verify anything.
-- **No timestamp, no replay window.** Don't invent a tolerance check. Replay protection comes from **deduplicating on `eventId`**, which retries reuse.
+- **No timestamp, no replay window.** Don't invent a tolerance check. Replay protection comes from **deduplicating on `eventId`, `classification` and `type`** together, because Worldpay's own examples reuse one `eventId` across different events.
 - **Constant-time comparison.** Use `crypto.timingSafeEqual` after a length check (it throws on a length mismatch) or `hmac.compare_digest`.
 - **WPG XML notifications are never signed.** Don't run this verifier on `<paymentService>` notifications. Their trust comes from the TLS client certificate and reverse DNS, and they need `200` with the literal body `[OK]`.
 - **CSRF middleware** will reject deliveries. Exempt the route.
