@@ -7,7 +7,9 @@ First, check if `skills/{{PROVIDER_KEBAB}}-webhooks/TODO.md` exists. If it does,
 - Known limitations or areas needing improvement
 - Items that were deferred as acceptable for initial release
 
-Verify that issues listed in TODO.md have been addressed, or explain why they remain.
+For every item listed in `TODO.md`, inspect the current skill files (`SKILL.md`, `references/`, `examples/`) to verify whether it is actually resolved or still present:
+- **Do NOT** include an item from `TODO.md` in your output `issues` array if it has already been resolved in the current files.
+- **Only** include items in `issues` that are still unresolved in the current files.
 
 ## Review Instructions
 
