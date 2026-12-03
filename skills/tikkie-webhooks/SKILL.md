@@ -28,8 +28,8 @@ developer portal app) and an `X-App-Token` header (a UUID app token from the
 Tikkie Business Portal).
 
 This skill does **not** cover ABN AMRO's separate **Business Account
-Notification API** (bank-account transaction webhooks) or the retired
-**Tikkie v1** API. Their schemes differ, so don't mix them.
+Notification API** (bank-account transaction webhooks). Its scheme differs, so
+don't mix the two.
 
 ## When to Use This Skill
 

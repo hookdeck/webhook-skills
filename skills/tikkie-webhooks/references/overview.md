@@ -16,7 +16,7 @@ own permission on the app token, and its own `POST`/`DELETE` endpoint. See
 [setup.md](setup.md).
 
 This is not ABN AMRO's Business Account Notification API (bank-account
-transaction webhooks), and it's not the retired Tikkie v1 API.
+transaction webhooks).
 
 ## Notification types
 
