@@ -10,7 +10,7 @@
 //   signature    hex HMAC of the raw request body, keyed with that shared secret
 //
 // No timestamp in the signed content or the header, so there is no replay
-// window: dedupe on eventId. During key renewal Worldpay sends TWO signatures in
+// window: dedupe on eventId, classification and type. During key renewal Worldpay sends TWO signatures in
 // no fixed order ("always use the keyId"); accept if ANY entry verifies with the
 // secret held for its keyId.
 import crypto from 'crypto';
@@ -124,8 +124,12 @@ export const KNOWN_EVENTS = new Set<string>(
   ),
 );
 
-// Demo-only dedupe store. Use a database unique constraint on eventId in production.
+// Demo-only dedupe store. Use a database unique constraint in production.
+// Key on eventId with classification and type: Worldpay's own examples print
+// one eventId on several different events.
 export const seenEventIds = new Set<string>();
+export const dedupeKey = (event: WorldpayEvent): string =>
+  `${event.eventId}:${event.eventDetails.classification}:${event.eventDetails.type}`;
 
 /**
  * Runs AFTER the 200 has been sent. Worldpay waits 10 seconds for the 200, and

@@ -2,7 +2,7 @@
 
 ## What Are Worldline Webhooks?
 
-Worldline webhooks are HTTPS POSTs that Worldline sends when an object on your merchant account changes: a payment, refund, payout, token, dispute, capture or (Direct) payment link. **Worldline Connect** (formerly Ingenico Connect / GlobalCollect) and **Worldline Direct** (formerly Ingenico Direct / Ogone Direct) use the same envelope and the same `X-GCS-Signature` signing. Their event lists, endpoint activation and retry schedules differ, and this page keeps them separate.
+Worldline webhooks are HTTPS POSTs that Worldline sends when an object on your merchant account changes: a payment, refund, payout, token, dispute, capture or (Direct) payment link. **Worldline Connect** (Global Collect in parts of its docs) and **Worldline Direct** use the same envelope and the same `X-GCS-Signature` signing. Their event lists, endpoint activation and retry schedules differ, and this page keeps them separate.
 
 ## What Does a Worldline Webhook Payload Look Like?
 
@@ -143,7 +143,7 @@ From the Direct webhooks page. Direct has no `token`, `dispute` or `capture` eve
 
 ### On both platforms
 
-Respond 2xx at once. Dedupe on the top-level `id` in persistent storage; there is no timestamp, so this is your replay protection. Derive state from the resource's own `status` or a REST re-read, not from arrival order.
+Respond 2xx at once. Dedupe on the top-level `id` in persistent storage; there is no timestamp, so this is your replay protection. Direct's page describes duplicates as having "identical values for both properties payment.id and type" and doesn't say whether `id` repeats, so on Direct also make the status update idempotent. Derive state from the resource's own `status` or a REST re-read, not from arrival order.
 
 ## Full Event Reference
 

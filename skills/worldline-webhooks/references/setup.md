@@ -104,8 +104,8 @@ Register the printed HTTPS URL as your endpoint, then send a test event (Connect
 
 What Hookdeck does and doesn't do here:
 
-- Hookdeck verifies `X-GCS-Signature` (HMAC-SHA256, base64) against **one** stored secret. It doesn't use `X-GCS-KeyId` to pick the secret. Keep the Hookdeck source secret on the key Worldline is currently signing with (the oldest on Connect). When you delete that key in the Configuration Center, update the source secret at the same time. On Direct, regenerating revokes the old pair immediately, so update the source straight away. Your own handler can still look the secret up by `X-GCS-KeyId`, as the examples do.
-- Hookdeck answers the Connect verification GET itself for `WORLDLINE` sources: it echoes `X-GCS-Webhooks-Endpoint-Verification` as `text/plain`, so the endpoint activates without your handler seeing the GET. Your handler's GET route is only needed when Worldline calls it directly. A generic (non-`WORLDLINE`) source can opt in by adding `?x-hookdeck-provider=worldline` to its URL.
+- Hookdeck verifies the signature with the **one** webhooks secret you give the source. Keep it on the key Worldline is currently signing with (the oldest on Connect). When you delete that key in the Configuration Center, update the source secret at the same time. On Direct, regenerating revokes the old pair immediately, so update the source straight away. Your own handler can still look the secret up by `X-GCS-KeyId`, as the examples do.
+- Hookdeck answers the Connect verification GET itself for `WORLDLINE` sources: it echoes `X-GCS-Webhooks-Endpoint-Verification` as `text/plain`, so the endpoint activates without your handler seeing the GET. Your handler's GET route is only needed when Worldline calls it directly.
 
 ## Frameworks with CSRF Protection
 

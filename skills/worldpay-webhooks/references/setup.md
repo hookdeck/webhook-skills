@@ -97,8 +97,8 @@ Some third-party guides say the client certificate is "issued by Sectigo CA, CN:
 
 1. In Hookdeck, create a source of type **`WORLDPAY`**. Once Worldpay enables `Event-Signature` for your account, set the shared secret on the source.
 2. Give your Implementation Manager the Hookdeck source URL as the webhook URL.
-3. Point a connection at your handler. Hookdeck verifies `Event-Signature` and rejects bad signatures before delivery, so your handler mostly sees verified traffic. The original `Event-Signature` header is forwarded, so you can still verify it in your handler as defence in depth.
-4. **WPG XML:** Hookdeck's ingestion edge answers WPG `<paymentService>` notifications on a `WORLDPAY` source with `200` and the body `[OK]`, so you don't have to. A custom response configured on the source, or `x-hookdeck-response`, takes precedence over that. Hookdeck can't authenticate WPG notifications, because their trust comes from the TLS client certificate and reverse DNS, which a proxy in the middle can't check.
+3. Point a connection at your handler. Hookdeck verifies the signature before delivery and records a request that fails as failed verification, with no event. The original headers are forwarded, so you can still verify the signature in your handler as defence in depth.
+4. **WPG XML:** Hookdeck's ingestion edge answers WPG `<paymentService>` notifications on a `WORLDPAY` source with `200` and the body `[OK]`, so you don't have to.
 
 For local testing:
 

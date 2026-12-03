@@ -1,8 +1,8 @@
 ---
 name: worldline-webhooks
 description: >
-  Receive and verify Worldline webhooks from Worldline Connect (ex-Ingenico Connect /
-  GlobalCollect) and Worldline Direct (ex-Ingenico/Ogone Direct). Use when verifying the
+  Receive and verify Worldline webhooks from Worldline Connect (Global Collect) and
+  Worldline Direct. Use when verifying the
   X-GCS-Signature header (base64 HMAC-SHA256 of the raw body) with the secret looked up
   by X-GCS-KeyId, answering the Connect X-GCS-Webhooks-Endpoint-Verification GET handshake,
   debugging signature mismatches or a "deactivated" endpoint, rotating webhooks keys,
@@ -20,10 +20,10 @@ metadata:
 
 Worldline SA (worldline.com) runs two card-acquiring e-commerce platforms that share **one webhook scheme**: the same signing, the same headers, the same JSON envelope.
 
-- **Worldline Connect** (also called GlobalCollect; formerly Ingenico Connect): [docs.connect.worldline-solutions.com](https://docs.connect.worldline-solutions.com/documentation/webhooks/)
-- **Worldline Direct** (formerly Ingenico Direct / Ogone Direct): [docs.direct.worldline-solutions.com](https://docs.direct.worldline-solutions.com/en/integration/api-developer-guide/webhooks)
+- **Worldline Connect** (its docs also say Global Collect): [docs.connect.worldline-solutions.com](https://docs.connect.worldline-solutions.com/documentation/webhooks/)
+- **Worldline Direct**: [docs.direct.worldline-solutions.com](https://docs.direct.worldline-solutions.com/en/integration/api-developer-guide/webhooks)
 
-The two platforms differ on **event lists, endpoint activation and retry schedules**. Every platform-specific fact below says which platform it belongs to. Ingenico is the old brand name. Many Connect SDK repos still live under `github.com/Worldline-Global-Collect/`, and older code uses `com.ingenico.connect` package names. The Ingenico terminal-hardware company (ingenico.com) is a separate business and has nothing to do with this.
+The two platforms differ on **event lists, endpoint activation and retry schedules**. Every platform-specific fact below says which platform it belongs to. The Connect SDK repos live under `github.com/Worldline-Global-Collect/`, and older Connect SDK code uses `com.ingenico.connect` and `Ingenico\Connect` package names.
 
 **Not covered here:** Worldpay (a separate company with its own scheme), Worldline Sips (form-POST "automatic response" with a `Seal` field), Saferpay, Bambora / Worldline Nordics, Worldline ePayments for Switzerland, and Worldline's banking/ACS products. Their notification mechanisms are different.
 
@@ -116,7 +116,7 @@ Connect says it will add events, so **return 2xx for unknown types**.
 - **Respond 2xx immediately and do the work afterwards.** Connect times out after **10 s**. Any non-2xx counts as a failure, including **3xx redirects**. After five consecutive failures, Connect pauses the endpoint for 5 minutes.
 - **Connect retries** (relative to the first attempt): immediately, 5 min, 1 h, 2 h, 4 h, 6 h, 8 h, 16 h, 24 h, 48 h, then undeliverable. There is no manual resend; use the REST API to check status. The first attempt can take up to 24 h.
 - **Direct retries** (relative to the last attempt): 10 min, 1 h, 2 h, 8 h, 24 h. Direct adds a `retry-count` header (0 on the first attempt). It is unsigned, so use it for logging only.
-- **Duplicates and out-of-order delivery are normal on both platforms.** Dedupe on `id`, persistently. Reconcile against the resource's `status`, or re-read it through the REST API. Never trust arrival order.
+- **Duplicates and out-of-order delivery are normal on both platforms.** Dedupe on `id`, persistently. Direct's page describes a duplicate as having the same `payment.id` and `type` and doesn't say whether `id` repeats, so on Direct make the status update idempotent as well. Reconcile against the resource's `status`, or re-read it through the REST API. Never trust arrival order.
 - **Direct:** a capture or refund can carry a **different `payment.id`** from its authorisation. The Direct page's online/offline definitions contradict each other, and it says the id changes "following an incremental logic" that does not hold "in some specific scenarios", so it advises against building business operations around the id. Correlate on `paymentOutput.references.merchantReference` as well.
 
 ## Environment Variables
@@ -154,7 +154,7 @@ Connect has no IP allowlist to publish. The Connect FAQ says: "Please do not use
 npx hookdeck-cli listen 3000 worldline --path /webhooks/worldline
 ```
 
-**Hookdeck:** create a source of type `WORLDLINE` with your webhooks secret key, and point the Worldline endpoint at the source URL. Hookdeck verifies `X-GCS-Signature` against the one secret it stores. Lookup by `X-GCS-KeyId` stays in your handler; keep the source secret on the key Worldline is currently signing with (the oldest on Connect) and update it when you rotate. Hookdeck answers the Connect verification GET for `WORLDLINE` sources, so the endpoint activates when you register the Hookdeck URL. See [references/setup.md](references/setup.md#using-hookdeck-in-front).
+**Hookdeck:** create a source of type `WORLDLINE` with your webhooks secret key, and point the Worldline endpoint at the source URL. Hookdeck verifies the signature with the one secret you give the source, so keep it on the key Worldline is currently signing with (the oldest on Connect) and update it as soon as you rotate. Your own handler can still look the secret up by `X-GCS-KeyId`. Hookdeck answers the Connect verification GET for `WORLDLINE` sources, so the endpoint activates when you register the Hookdeck URL. See [references/setup.md](references/setup.md#using-hookdeck-in-front).
 
 ## Reference Materials
 
