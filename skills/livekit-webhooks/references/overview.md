@@ -111,13 +111,13 @@ The body is a protojson-serialised `WebhookEvent` (livekit/protocol
 | `egressInfo` | EgressInfo | On `egress_*` |
 | `ingressInfo` | IngressInfo | On `ingress_*` |
 | `job` | Job | On `agent_job_*` (protocol only, see above) |
-| `numDropped` | int32 | Marked deprecated in the proto but still set by the sender: events dropped since the last delivery because the send queue overflowed |
+| `numDropped` | int32 | Marked `deprecated` in the proto. The open-source server's notifier (`ResourceURLNotifier`) never sets it, so don't use it to detect lost events |
 | `roomEndReason` | enum | Present in the protocol definition for `room_finished`; not described in the docs table |
 
 ### Protojson rules that change how you read the payload
 
-- **Zero/default fields are omitted.** `muted: false`, `numParticipants: 0`, an empty
-  `metadata`, and `numDropped: 0` do not appear at all. Read every field defensively
+- **Zero/default fields are omitted.** `muted: false`, `numParticipants: 0` and an empty
+  `metadata` do not appear at all. Read every field defensively
   (`event.room?.metadata ?? ''`, `track.get("muted", False)`). This includes **enum zero
   values**: an absent `track.type` means `AUDIO`, `track.source` `UNKNOWN`,
   `participant.state` `JOINING`, `egressInfo.status` `EGRESS_STARTING`.
@@ -154,13 +154,18 @@ multiple times. Each message undergoes several delivery attempts before being ab
 If multiple events are queued for delivery, LiveKit properly sequences them, only
 delivering newer events after older ones have been delivered or abandoned."
 
-- At-least-once while it lasts; sequenced per sender queue. No attempt count, backoff or
-  timeout is published.
-- The sender's queue is bounded; when it overflows, events are **dropped** and the count is
-  reported in the next delivery's `numDropped`. Treat a non-zero value as a monitoring
-  alert.
-- Dedupe on `id`. Return 2xx quickly and process asynchronously. Return 2xx for unknown
-  event names: a 4xx counts as a failure and burns retries.
+- The docs publish no attempt count, backoff or timeout. LiveKit's open-source sender
+  ([`webhook/resource_url_notifier.go`](https://github.com/livekit/protocol/blob/main/webhook/resource_url_notifier.go),
+  used by `livekit-server`) shows the self-hosted defaults: a 10-second HTTP timeout,
+  go-retryablehttp's 4 retries with 1 to 30 seconds of backoff on connection errors, `429`
+  and `5xx` (not `501`), and no retry on other `4xx` responses. LiveKit Cloud doesn't
+  publish its values.
+- That sender keeps one queue per resource (egress ID, ingress ID or room name), so a slow
+  answer holds up later events for the same room. An event that has waited 30 seconds in
+  its queue, or arrives when the queue holds 200, is **dropped** without a delivery
+  (`max_age` and `max_depth` in the server config).
+- A retry resends the same body and token, so the `id` repeats. Dedupe on `id`. Return
+  2xx quickly and process asynchronously, and return 2xx for unknown event names.
 - Because delivery is not guaranteed, reconcile room/participant state from the
   RoomService API (`ListRooms`, `ListParticipants`) rather than deriving it from webhooks
   alone.

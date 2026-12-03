@@ -15,7 +15,7 @@ It is **not** an HMAC digest in an `X-...-Signature` header, and not Standard We
 | JWT algorithm | **HS256**, key = the project **API secret** as raw UTF-8 bytes |
 | `iss` | Must equal the **API key** |
 | `exp` | Must be **present** and unexpired. Tokens are minted with a 5-minute lifetime; `nbf` is issue time |
-| Clock tolerance | 10 seconds (the Node SDK default; Hookdeck uses the same) |
+| Clock tolerance | 10 seconds by default in the Node SDK; one minute in the Go verifier |
 | `sha256` claim | **base64**(SHA-256(raw body bytes)), standard base64 **with padding**, not base64url, not hex |
 | Content-Type | `application/webhook+json` |
 
@@ -152,13 +152,15 @@ Work through these in order; they are the real failure modes.
    wrong claim name. The claim is literally `sha256`.
 4. **Token rejected as expired on replay or reprocessing.** Tokens live 5 minutes. Verify
    when the request arrives; store the verified result, not the raw request for later
-   verification. (Hookdeck's LiveKit source handles this by checking `exp` against its
-   receipt time.)
+   verification. Behind Hookdeck, verify Hookdeck's signature on retries and replays
+   rather than LiveKit's token.
 5. **`iss` mismatch** (jose: `unexpected "iss" claim value`; PyJWT: `Invalid issuer`). The webhook's Signing API key is not
    the key whose secret the receiver holds. Common when a project has several API keys;
    look up the secret by the token's `iss`.
 6. **Fields missing from the payload.** Not a verification failure: protojson omits
    zero/default values (including enum zero values like `AUDIO` and `JOINING`). Read
    fields defensively.
-7. **`numDropped` > 0.** The sender's queue overflowed and events were lost before this
-   delivery. Reconcile state via the RoomService API (`ListRooms`, `ListParticipants`).
+7. **Events missing after a slow spell.** Not a verification failure: the open-source
+   sender drops an event that waited 30 seconds in its per-room queue, and abandons one
+   after its retries. Reconcile state via the RoomService API (`ListRooms`,
+   `ListParticipants`). `numDropped` is deprecated and isn't set, so it won't tell you.

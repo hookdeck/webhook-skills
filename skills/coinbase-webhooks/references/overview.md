@@ -229,8 +229,8 @@ Don't assume a money field is an object or a string.
 - **Retries:** "exponential backoff with up to 60 retries per event".
 - **Freshness:** under 500ms end-to-end from chain tip for onchain data events, per the
   overview page. The multi-address page gives about 2s average for `wallet.activity.multi`.
-- **Ordering:** the docs don't state an ordering guarantee either way. Design for
-  out-of-order arrival.
+- **Ordering:** the Customers webhooks page says webhooks "are delivered at least once and can
+  arrive out of order". Design for out-of-order arrival and fetch current state when it matters.
 - **Auto-disable:** a subscription can be disabled after sustained delivery failures. Fix the
   endpoint and re-enable it with the Update Subscription API. A scheduled check that critical
   subscriptions still have `isEnabled: true` is recommended.

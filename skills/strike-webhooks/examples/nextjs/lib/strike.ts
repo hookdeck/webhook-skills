@@ -61,8 +61,11 @@ export const EVENT_RESOURCES: Record<string, string> = {
   'receive-request.receive-completed': '/v1/receive-requests',
 };
 
-// Demo-only dedupe store. Use a database unique constraint on event.id in production.
+// Demo-only dedupe store. Use a database unique constraint on this key in production.
+// Strike's own examples print one `id` on different events, so key on more than `id`.
 export const seenEventIds = new Set<string>();
+export const dedupeKey = (event: StrikeWebhookEvent): string =>
+  `${event.id}:${event.eventType}:${event.data?.entityId ?? ''}`;
 
 /**
  * Runs AFTER the response (via after()). Strike cancels a delivery after

@@ -6,6 +6,7 @@ import {
   configuredSecrets,
   processEvent,
   seenEventIds,
+  dedupeKey,
   verifyStrikeSignature,
   type StrikeWebhookEvent,
 } from '../../../lib/strike';
@@ -41,10 +42,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ received: true, id: event.id, ignored: 'unsupported webhookVersion' });
   }
 
-  if (seenEventIds.has(event.id)) {
+  if (seenEventIds.has(dedupeKey(event))) {
     return NextResponse.json({ received: true, id: event.id, duplicate: true });
   }
-  seenEventIds.add(event.id);
+  seenEventIds.add(dedupeKey(event));
 
   if (!EVENT_RESOURCES[event.eventType]) {
     // Strike can add event types within v1 without notice: acknowledge, don't 4xx.

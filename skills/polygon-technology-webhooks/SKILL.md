@@ -72,7 +72,7 @@ Python: `hmac.new(key.encode(), f"{t}.".encode() + raw_body, hashlib.sha256).hex
 Every body has six fields: `id` (`evt_…`), `idempotencyKey`, `type`, `createdAt`, `schema` (`"v1"`), `data`. Route on `type`, then read `data.resource` (the `GET` shape, empty lists left out). `*.statusChanged` adds `data.previousStatus`; `*.updated` adds `data.changedFields`. Absent fields are left out, never `null`.
 
 1. **Respond before you process.** `timeoutMs` defaults to 5000 (max 10000). A slow 2xx counts as failed and is retried.
-2. **Dedupe on `id` and `idempotencyKey`.** Delivery is at-least-once; the same change is occasionally emitted twice with different `id`s.
+2. **Dedupe on `id` and `idempotencyKey`.** Delivery is at-least-once; the same change is occasionally emitted twice with different `id`s. The API reference says `idempotencyKey` can be absent, so check it only when present.
 3. **Order by `createdAt` per resource.** Deliveries are parallel and unordered. Apply only if `createdAt` is newer than the last applied; the strings compare correctly as text.
 4. **Tolerate the unknown.** Unknown `type`: return 2xx and ignore. Unknown `subStatus`: use the part before the dot. `schema` not `"v1"`: pre-v1 event, ignore or handle separately.
 
@@ -114,7 +114,7 @@ npx hookdeck-cli listen 3000 polygon-technology --path /webhooks/polygon-technol
 
 Register the printed HTTPS URL with `POST /webhooks`, then call `POST /webhooks/{webhookId}/test` for a signed test delivery. See [references/setup.md](references/setup.md).
 
-**Hookdeck:** the Polygon Technology source type verifies `Webhook-Signature` (HMAC-SHA256, hex, timestamp-prefixed) with the `signingKey` pasted as-is.
+**Hookdeck:** a Polygon Technology source verifies the signature with the `signingKey` pasted as-is. Update the source's key as soon as you rotate, because rotation has no overlap.
 
 ## Reference Materials
 

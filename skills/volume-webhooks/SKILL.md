@@ -83,6 +83,16 @@ final statuses:
 The same payment can produce `COMPLETED` and later `SETTLED`, so dedupe on
 `paymentId` + `paymentStatus`.
 
+### Refund and payout webhooks
+
+Volume also sends refund and payout status webhooks, each to its own URL
+(Merchant Portal: **Settings > Webhooks and Callbacks**). They're `PUT`
+requests signed exactly like payment webhooks, so the same verifier works.
+They carry no `paymentStatus`: read `refundStatus` or `payoutStatus`
+(`IN_PROGRESS`, `PROCESSED`, `CANCELLED`, `FAILED`, `HELD`, `RETURNED`),
+with `refundId` or `payoutId` and an `eventTimeUtc` timestamp. Volume sends one
+for any status change, so a refund or payout can move through several statuses.
+
 ## Handler Rules
 
 1. **Verify the raw bytes first, then `JSON.parse`.** Volume's docs warn that

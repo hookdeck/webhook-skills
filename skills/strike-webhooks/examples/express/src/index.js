@@ -54,8 +54,10 @@ const EVENT_RESOURCES = {
   'receive-request.receive-completed': '/v1/receive-requests',
 };
 
-// Demo-only dedupe store. Use a database unique constraint on event.id in production.
+// Demo-only dedupe store. Use a database unique constraint on this key in production.
+// Strike's own examples print one `id` on different events, so key on more than `id`.
 const seenEventIds = new Set();
+const dedupeKey = (event) => `${event.id}:${event.eventType}:${event.data?.entityId ?? ''}`;
 
 /**
  * Runs AFTER the 200 has been sent. Strike cancels a delivery after 5 seconds,
@@ -129,10 +131,10 @@ app.post('/webhooks/strike', express.raw({ type: '*/*', limit: '1mb' }), (req, r
     return res.status(200).json({ received: true, id: event.id, ignored: 'unsupported webhookVersion' });
   }
 
-  if (seenEventIds.has(event.id)) {
+  if (seenEventIds.has(dedupeKey(event))) {
     return res.status(200).json({ received: true, id: event.id, duplicate: true });
   }
-  seenEventIds.add(event.id);
+  seenEventIds.add(dedupeKey(event));
 
   if (!EVENT_RESOURCES[event.eventType]) {
     // Strike can add event types within v1 without notice: acknowledge, don't 4xx.

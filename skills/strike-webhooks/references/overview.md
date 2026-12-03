@@ -34,7 +34,7 @@ The body is a `WebhookEvent` (Strike's documented example):
 
 | Field | Type | Notes |
 |---|---|---|
-| `id` | string (uuid) | The event ID. **Use it as your idempotency key.** |
+| `id` | string (uuid) | The event ID. Strike's examples reuse one `id` on `payment.created`, `payment.updated` and `currency-exchange-quote.updated`, and on `invoice.updated` for different invoices, so dedupe on `id` + `eventType` + `data.entityId`, not `id` alone. |
 | `eventType` | string | See the table below. Free-form `string` in the OpenAPI (no enum), so unknown values are possible. |
 | `webhookVersion` | string | `v1` or `v2` per the OpenAPI, fixed by the subscription. |
 | `data.entityId` | string (uuid) | The resource the event is about. Fetch it. |
@@ -110,7 +110,7 @@ Deliveries can repeat and Strike doesn't promise ordering. Treat the fetched res
 - **Failure** is a timeout or any non-`2xx` response.
 - **Retries:** "An exponential backoff retry policy set to 3 is used... The 1st retry attempt for the webhook will occur 3 seconds after the original webhook was deemed a failure. A 2nd attempt will follow suit 9 seconds after the 1st retry failure, a 3rd attempt 27 seconds after 2nd retry failure, and so on... The Strike API will retry up to 12 attempts, with the 12th attempt being sent approximately 9 days after the original webhook failure."
 - **Opting out of retries:** "Your application can opt out of the retry mechanism by responding to the webhook request with a `410` "Gone" or `501` "Not Implemented" HTTP response code." Useful on purpose; dangerous by accident. A framework or proxy that answers `501` for an unimplemented route or method cancels every retry for that delivery.
-- **Duplicates:** "the Strike API may deliver a webhook more than once, so your application must be able to accommodate redundant webhooks for the same event occurrence." Dedupe on the top-level `id`.
+- **Duplicates:** "the Strike API may deliver a webhook more than once, so your application must be able to accommodate redundant webhooks for the same event occurrence." Dedupe on `id`, `eventType` and `data.entityId` together (Strike's printed examples reuse `id` across events), and make the side effect idempotent on the fetched entity's state.
 - **Endpoints:** one URL can receive many event types, or you can create "up to 50 individual endpoints for specific events".
 
 ## Recovering Missed Events: `GET /v1/events`
@@ -133,7 +133,7 @@ async function replayStrikeEvents({ since, until, eventTypes, handle }) {
     });
     if (!res.ok) throw new Error(`GET /v1/events failed: ${res.status}`);
     const { items, count, isCountUnknown } = await res.json();
-    for (const event of items) await handle(event); // same dedupe on event.id as the webhook path
+    for (const event of items) await handle(event); // same dedupe key as the webhook path
     skip += items.length;
     if (items.length < top) break; // short or empty page: no more results
     if (!isCountUnknown && skip >= count) break; // count is only meaningful when known

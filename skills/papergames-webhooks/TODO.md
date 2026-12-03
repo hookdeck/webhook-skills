@@ -9,7 +9,7 @@ Contributions to address these items are welcome.
 
 ### Major
 
-- [ ] **skills/papergames-webhooks/references/setup.md**: Setup says to 'Sign in to the developer tools at developers.papergames.io' and lists the developer account as being at developers.papergames.io (lines 7 and 13). developers.papergames.io is the docs site. The official Getting Started page puts the developer tools (API keys, webhook management) at papergames.io: https://papergames.io/en/developers/apikeys, with webhooks under /en/developers/webhooks. The Express, Next.js and FastAPI READMEs repeat the same claim (lines 12 and 58/60).
+- [x] **skills/papergames-webhooks/references/setup.md**: Setup says to 'Sign in to the developer tools at developers.papergames.io' and lists the developer account as being at developers.papergames.io (lines 7 and 13). developers.papergames.io is the docs site. The official Getting Started page puts the developer tools (API keys, webhook management) at papergames.io: https://papergames.io/en/developers/apikeys, with webhooks under /en/developers/webhooks. The Express, Next.js and FastAPI READMEs repeat the same claim (lines 12 and 58/60).
   - Suggested fix: In setup.md, point Prerequisites and step 1 to the developer tools at https://papergames.io/en/developers/apikeys (register with email or social login), and say webhook management is at https://papergames.io/en/developers/webhooks. Keep developers.papergames.io as the documentation link only. Make the same change in examples/{express,nextjs,fastapi}/README.md.
 
 ### Minor

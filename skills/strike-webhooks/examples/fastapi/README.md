@@ -40,7 +40,7 @@ Server runs on http://localhost:8000. Webhook endpoint: `POST /webhooks/strike` 
 pytest test_webhook.py -v
 ```
 
-The tests sign payloads with HMAC-SHA256 and check: a valid signature (and the background fetch-back path), all 14 documented event types, an unknown event type (200), dedupe on `id`, a `v2` payload, a `*.created` event without `data.changes`, the previous secret during rotation, the API key used as the key (401), a tampered body, missing and wrong-length headers (401), a missing secret (401), invalid JSON (400), and the API path for each event family.
+The tests sign payloads with HMAC-SHA256 and check: a valid signature (and the background fetch-back path), all 14 documented event types, an unknown event type (200), dedupe on `id`, `eventType` and `data.entityId`, a `v2` payload, a `*.created` event without `data.changes`, the previous secret during rotation, the API key used as the key (401), a tampered body, missing and wrong-length headers (401), a missing secret (401), invalid JSON (400), and the API path for each event family.
 
 ## Receive real webhooks locally
 
@@ -55,4 +55,4 @@ Use the printed URL as `webhookUrl` when you create the subscription (`POST /v1/
 - The handler reads `await request.body()` and verifies those bytes before parsing. Don't verify a re-serialised `json.dumps(...)` of the parsed body.
 - Strike cancels a delivery that takes longer than 5 seconds. `BackgroundTasks` runs the fetch-back after the response is sent. For heavy work, hand off to a queue.
 - `410` or `501` tells Strike to stop retrying. Don't return either by accident.
-- The in-memory dedupe set is for the demo. Use a unique constraint on the event `id` in your database.
+- The in-memory dedupe set is for the demo. Use a unique constraint in your database on `id`, `eventType` and `data.entityId` together: Strike's own examples print one `id` on different events.

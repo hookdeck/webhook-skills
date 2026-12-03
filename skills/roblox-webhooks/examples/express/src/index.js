@@ -149,11 +149,12 @@ async function processJob(job) {
 }
 
 /**
- * Route on EventType. Only RightToErasureRequest, SampleNotification and
- * AnalyticsAlert have published wire values. Roblox doesn't publish the
- * EventType strings for the Subscription, Commerce, Transaction Refunded or
- * Early Harm Detection triggers, so they land in `default`: log the EventType
- * from a real delivery, then add a case for it.
+ * Route on EventType. RightToErasureRequest, SampleNotification and
+ * AnalyticsAlert have cases here. CommerceProductOrderPaid and
+ * CommerceProductOrderRefunded are published names with no example body yet,
+ * and Roblox doesn't publish the EventType strings for the Subscription,
+ * Transaction Refunded or Early Harm Detection triggers. They all land in
+ * `default`: log the EventType from a real delivery, then add a case for it.
  */
 function handleNotification(notification) {
   const payload = notification.EventPayload || {};
@@ -190,11 +191,11 @@ function handleNotification(notification) {
     }
 
     default:
-      // Includes the Subscription, Commerce, Transaction Refunded and Early Harm
-      // Detection triggers, whose wire names Roblox doesn't publish. Return 2xx
-      // so Roblox doesn't retry and eventually disable the URL. For Commerce
-      // Product Order Paid, also dedupe on the commerce order ID (Roblox warns
-      // that duplicates are possible).
+      // Includes the commerce events (no example body yet) and the Subscription,
+      // Transaction Refunded and Early Harm Detection triggers (wire names
+      // unpublished). Return 2xx so Roblox doesn't retry and eventually disable
+      // the URL. For Commerce Product Order Paid, also dedupe on the commerce
+      // order ID (Roblox warns that duplicates are possible).
       console.log(
         `Unhandled EventType "${notification.EventType}" (EventPayload keys: ${Object.keys(payload).join(', ')})`
       );

@@ -74,9 +74,9 @@ def verify(raw_body: bytes, header: str, secret: str, tolerance: int = 0) -> boo
     return any(hmac.compare_digest(expected, s.encode()) for s in sigs)
 ```
 
-> **Timestamp window is opt-in:** Dial signs each of its own retry attempts with a fresh
-> `t`, but Hookdeck retries and replays resend the **original** `t`, so a fixed window
-> rejects late redeliveries. The examples skip the check unless
+> **Timestamp window is opt-in:** Hookdeck retries and replays resend the **original**
+> `t`, so a fixed window rejects late redeliveries, and Dial's docs don't say whether its
+> own retries are signed again with a new `t`. The examples skip the check unless
 > `DIAL_WEBHOOK_TOLERANCE_SECONDS` is a positive number (e.g. `300` for Dial's suggested
 > 5 minutes). Either way, dedupe on `X-Dial-Event-ID`. See
 > [references/verification.md](references/verification.md).

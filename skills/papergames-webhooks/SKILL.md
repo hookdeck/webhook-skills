@@ -32,7 +32,7 @@ metadata:
 |--------|-------|
 | `svix-id` | Unique message ID; the same on every retry, so it's your idempotency key |
 | `svix-timestamp` | Unix seconds |
-| `svix-signature` | Space-delimited `v1,<base64>` entries (more than one during secret rotation) |
+| `svix-signature` | Space-delimited `v1,<base64>` entries (usually one, but there can be several) |
 
 Signed content is `{svix-id}.{svix-timestamp}.{raw body}`, HMAC-SHA256, standard base64. The key is the base64-**decoded** part of the secret after `whsec_`:
 
@@ -54,7 +54,7 @@ function verifyPapergames(rawBody, headers, secret = process.env.PAPERGAMES_WEBH
 }
 ```
 
-Also check `svix-timestamp` is a positive integer within your tolerance. Papergames publishes no number; the examples default to 5 minutes (the Svix libraries' default) and let you widen or disable it with `PAPERGAMES_WEBHOOK_TOLERANCE_SECONDS`, because a strict window can reject late retries or replays (see [references/verification.md](references/verification.md)). The official [`svix`](https://www.npmjs.com/package/svix) library (npm and PyPI) is a supported alternative, with a fixed 5-minute window. Read the raw body: `express.raw()`, `await request.text()` in Next.js, `await request.body()` in FastAPI.
+Also check `svix-timestamp` is a positive integer within your tolerance. Papergames publishes no number; the examples default to 5 minutes (the Svix libraries' default) and let you widen or disable it with `PAPERGAMES_WEBHOOK_TOLERANCE_SECONDS`, because a strict window rejects a delivery you store and verify later, such as a replay (see [references/verification.md](references/verification.md)). The official [`svix`](https://www.npmjs.com/package/svix) library (npm and PyPI) is a supported alternative, with a fixed 5-minute window. Read the raw body: `express.raw()`, `await request.text()` in Next.js, `await request.body()` in FastAPI.
 
 > **For complete handlers with tests**, see [examples/express/](examples/express/), [examples/nextjs/](examples/nextjs/), [examples/fastapi/](examples/fastapi/).
 
@@ -101,7 +101,7 @@ Return `2xx` quickly and process asynchronously. Failed attempts are retried imm
 ## Environment Variables
 
 ```bash
-PAPERGAMES_WEBHOOK_SECRET=whsec_xxxxx          # full value, shown once after creating the endpoint
+PAPERGAMES_WEBHOOK_SECRET=whsec_xxxxx          # full value, shown after you create the endpoint
 PAPERGAMES_WEBHOOK_TOLERANCE_SECONDS=300       # optional; 0 disables the timestamp check
 ```
 

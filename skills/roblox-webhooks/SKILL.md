@@ -4,8 +4,9 @@ description: >
   Receive and verify Roblox webhook notifications (Open Cloud webhooks configured per
   experience in the Creator Dashboard). Use when verifying the roblox-signature header
   (t=<timestamp>,v1=<base64 HMAC-SHA256 of "<t>.<raw body>">), handling
-  RightToErasureRequest (GDPR/CCPA right to erasure) and SampleNotification events,
-  subscription, commerce order, transaction refund and experiment notifications,
+  RightToErasureRequest (GDPR/CCPA right to erasure), SampleNotification,
+  AnalyticsAlert and CommerceProductOrderPaid/Refunded events, subscription,
+  transaction refund and experiment notifications,
   meeting the 5-second response budget, or debugging Roblox signature mismatches.
 license: MIT
 metadata:
@@ -91,20 +92,23 @@ Every notification uses the same envelope. The field names are **PascalCase**:
 
 ## Events
 
-Only three `EventType` wire values are published anywhere in Roblox's docs:
+Five `EventType` wire values are published in Roblox's docs:
 
 | `EventType` | Trigger | `EventPayload` |
 |---|---|---|
 | `RightToErasureRequest` | Right to Erasure / Deletion Request | `UserId`, `GameIds` (start place IDs) |
 | `SampleNotification` | **Test Response** button in the Creator Dashboard | `UserId` |
 | `AnalyticsAlert` | An [analytics alert](https://create.roblox.com/docs/production/analytics/alerts) fires or recovers | `TargetType`, `TargetId`, `AlertMessage` (a JSON string) |
+| `CommerceProductOrderPaid` | Commerce Product Order Paid | A `CommerceProductOrder`: `path`, `createTime`, `updateTime`, `state`, `merchantOrderId`, `merchant`, `user` |
+| `CommerceProductOrderRefunded` | Commerce Product Order Refunded (refunded or cancelled) | The same `CommerceProductOrder` |
+
+The two commerce names come from one sentence on Roblox's [commerce products](https://create.roblox.com/docs/production/monetization/commerce-products) page, which also gives the `EventPayload` schema; no example body shows them yet. For Commerce Product Order Paid, Roblox warns that duplicates are possible and says to deduplicate on the commerce order ID.
 
 The other triggers are documented by their dashboard label only. **Roblox doesn't publish their `EventType` strings.** Log `EventType` from a real delivery and add a case for it. Don't guess.
 
 | Group | Triggers (dashboard labels) |
 |---|---|
 | Subscription | Subscription Resubscribed, Renewed, Refunded, Purchased, Cancelled |
-| Commerce | Commerce Product Order Refunded, Commerce Product Order Paid (duplicates possible: also dedupe on the commerce order ID) |
 | Refunds | Transaction Refunded (developer products, passes, private servers, paid access; not subscriptions) |
 | Experiments | Early Harm Detection |
 
@@ -154,7 +158,7 @@ Paste the HTTPS URL into the webhook, set a secret, and click **Test Response**.
 5. **Deliveries stop.** 5 failed attempts exhausted the retries. Re-save the webhook with a working URL.
 6. **Intermittent drops under load.** The 5-second budget was exceeded. Acknowledge first and process asynchronously.
 7. **Duplicate processing.** Dedupe on `NotificationId`, plus the commerce order ID for Commerce Product Order Paid.
-8. **Unknown `EventType` in logs.** That's expected, because most wire values aren't published. Log it and return 2xx.
+8. **Unknown `EventType` in logs.** That's expected, because the subscription, Transaction Refunded and Early Harm Detection wire values aren't published. Log it and return 2xx.
 
 **Hookdeck:** Hookdeck lists Roblox as a source type (`ROBLOX`).
 

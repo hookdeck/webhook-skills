@@ -71,8 +71,8 @@ Official one-liners: Node `new WebhookReceiver(apiKey, apiSecret).receive(body, 
 (`livekit-api`). Fail closed (401) if `LIVEKIT_API_KEY`/`LIVEKIT_API_SECRET` are unset.
 
 > **Raw body + content type:** Express needs `express.raw({ type: 'application/webhook+json' })`;
-> `express.json()`/default `express.raw()` match only `application/json`, leave the body empty,
-> and every delivery 401s. Next.js: `await request.text()`. FastAPI: `await request.body()`.
+> `express.json()` matches only `application/json` and the default `express.raw()` only
+> `application/octet-stream`, so the body arrives empty and every delivery 401s. Next.js: `await request.text()`. FastAPI: `await request.body()`.
 
 > **For complete handlers with tests**, see [examples/express/](examples/express/), [examples/nextjs/](examples/nextjs/), [examples/fastapi/](examples/fastapi/).
 
@@ -96,10 +96,10 @@ definition (`livekit_webhook.proto`, `webhook/consts.go`) but not in the docs ta
 Cloud test-event picker. Handle unknown names with a 200, never a throwing default.
 
 Body is protojson: `{ event, id, createdAt, room?, participant?, track?, egressInfo?,
-ingressInfo?, numDropped? }`. **Zero/default fields are omitted**, int64s
+ingressInfo?, roomEndReason? }`. **Zero/default fields are omitted**, int64s
 (`createdAt`, `joinedAt`…) arrive as JSON **strings**, enums as names (`"VIDEO"`). Dedupe on
-`id`. A non-zero `numDropped` means events were lost. See
-[references/overview.md](references/overview.md).
+`id`. LiveKit can abandon an event after its retries, so reconcile room state from the
+RoomService API after an outage. See [references/overview.md](references/overview.md).
 
 ## Environment Variables
 

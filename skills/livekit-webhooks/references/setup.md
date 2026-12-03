@@ -75,8 +75,9 @@ parsers skip it and the signature is checked before parsing. Read the raw body:
 | Next.js App Router | `await request.text()` |
 | FastAPI | `await request.body()` |
 
-`express.json()` and the default `express.raw()` match only `application/json`. With them,
-the body arrives empty and every delivery fails verification.
+`express.json()` matches only `application/json` and the default `express.raw()` only
+`application/octet-stream`. With either, the body arrives empty and every delivery fails
+verification.
 
 ## Local Development
 
@@ -100,8 +101,7 @@ Hookdeck has a `LIVEKIT` source type that verifies LiveKit's signature at the ed
    whose key is the webhook's Signing API key.
 3. Point the LiveKit webhook URL (Cloud or `webhook.urls`) at the Hookdeck source URL.
 
-Hookdeck checks the token's `exp`/`nbf` against the time it **received** the request, so
-its stored requests can still be re-verified after LiveKit's 5-minute token lifetime. A
-receiver behind Hookdeck that re-verifies LiveKit's JWT itself must do so promptly, or
-rely on Hookdeck's verification instead. See the
+Hookdeck verifies LiveKit's token when the request arrives. LiveKit's tokens last 5
+minutes, so a receiver behind Hookdeck shouldn't re-verify LiveKit's JWT on a retried or
+replayed delivery; verify Hookdeck's own signature instead. See the
 [hookdeck-event-gateway skill](https://github.com/hookdeck/webhook-skills/tree/main/skills/hookdeck-event-gateway).

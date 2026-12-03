@@ -51,7 +51,6 @@ interface LiveKitWebhookEvent {
   event?: string;
   id?: string;
   createdAt?: string | number;
-  numDropped?: number;
   room?: { sid?: string; name?: string; numParticipants?: number; metadata?: string };
   participant?: { sid?: string; identity?: string; name?: string; state?: string };
   track?: { sid?: string; type?: string; source?: string; muted?: boolean };
@@ -100,12 +99,6 @@ export async function POST(request: NextRequest) {
   const createdAt = event.createdAt === undefined ? undefined : Number(event.createdAt);
   console.log(`Received LiveKit webhook: ${name} (${id}) createdAt=${createdAt}`);
 
-  // Non-zero numDropped = LiveKit's send queue overflowed and events were LOST.
-  // Reconcile state via the RoomService API (ListRooms / ListParticipants).
-  if (Number(event.numDropped ?? 0) > 0) {
-    console.warn(`LiveKit dropped ${event.numDropped} webhook event(s) before this one; reconcile state`);
-  }
-
   switch (name) {
     case 'room_started':
       console.log(`Room started: ${room?.name} (${room?.sid})`);
@@ -144,7 +137,7 @@ export async function POST(request: NextRequest) {
       console.log(`${name}: agent job ${event.job?.id}`);
       break;
     default:
-      // Acknowledge unknown events: a 4xx would only burn LiveKit's retries
+      // Acknowledge unknown events with a 200 so they aren't recorded as failures
       console.log('Unhandled LiveKit event:', name);
   }
 

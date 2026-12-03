@@ -166,15 +166,15 @@ export async function POST(request: NextRequest) {
   switch (notification.notificationType) {
     case 'PAYMENT':
       console.log(`Payment ${notification.paymentToken} on request ${notification.paymentRequestToken}`, record ?? '');
-      // TODO: mark the order paid using record.amountInCents
+      // Your code: mark the order paid using record.amountInCents
       break;
     case 'REFUND':
       console.log(`Refund ${notification.refundToken} for payment ${notification.paymentToken}`, record ?? '');
-      // TODO: record the refund (record.status is PENDING | PAID)
+      // Your code: record the refund (record.status is PENDING | PAID)
       break;
     case 'BUNDLE':
       console.log(`Transaction bundle ${notification.bundleId} available`, record ?? '');
-      // TODO: download / reconcile the bundled payout
+      // Your code: download / reconcile the bundled payout
       break;
   }
 

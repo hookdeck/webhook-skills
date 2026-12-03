@@ -18,10 +18,11 @@ for compact JSON) were confirmed and fixed in `SKILL.md` and
       `JSON.stringify(parsed)` forms are byte-identical in practice. The
       examples sign the raw body, which is correct either way, but only a real
       signed Test Response settles what Roblox's sender intends.
-- [ ] The wire `EventType` strings for the Subscription, Commerce, Transaction
-      Refunded and Early Harm Detection triggers are not published by Roblox.
-      Only `RightToErasureRequest`, `SampleNotification` and `AnalyticsAlert`
-      are documented. Add cases as real deliveries reveal the names.
+- [ ] The wire `EventType` strings for the Subscription, Transaction Refunded
+      and Early Harm Detection triggers are not published by Roblox. Add cases
+      as real deliveries reveal the names. `CommerceProductOrderPaid` and
+      `CommerceProductOrderRefunded` are named on the commerce products page,
+      with no example body; add cases once a delivery confirms their shape.
 - [ ] <https://create.roblox.com/docs/cloud/reference/Subscription> returned
       HTTP 502 to curl when checked on 2026-11-20. Roblox's own webhooks page
       links to it, so it is probably a rendering issue — worth re-checking in a

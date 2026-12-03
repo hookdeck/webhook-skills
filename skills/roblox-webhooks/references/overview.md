@@ -14,13 +14,17 @@ What they're **not**:
 
 ## Which EventType Values Are Documented?
 
-Roblox lists its triggers by their **dashboard label**. The value that arrives in `EventType` is a separate thing, and Roblox has published it for only three:
+Roblox lists its triggers by their **dashboard label**. The value that arrives in `EventType` is a separate thing, and Roblox has published it for five:
 
 | `EventType` | Source in Roblox's docs | `EventPayload` fields |
 |---|---|---|
 | `RightToErasureRequest` | [Webhook notifications: payload schema](https://create.roblox.com/docs/cloud/webhooks/webhook-notifications#payload-schema) | `UserId` (number), `GameIds` (array of numbers: start place IDs) |
 | `SampleNotification` | [Webhook notifications: test webhooks](https://create.roblox.com/docs/cloud/webhooks/webhook-notifications#test-webhooks) | `UserId` (number): the user who clicked **Test Response** |
 | `AnalyticsAlert` | [Analytics alerts: webhook delivery](https://create.roblox.com/docs/production/analytics/alerts#webhook-delivery) | `TargetType` (e.g. `"Universe"`), `TargetId` (a **string**), `AlertMessage` (a JSON **string** with `summary`, `metric`, `universe_id`, `evaluation_time_utc`, `alert_history`) |
+| `CommerceProductOrderPaid` | [Commerce products: webhooks](https://create.roblox.com/docs/production/monetization/commerce-products) | A `CommerceProductOrder`: `path` (`universes/{universe_id}/commerce-products/{commerce_product_id}/orders/{commerce_product_order_id}`), `createTime`, `updateTime`, `state` (`STATE_PAID`), `merchantOrderId`, `merchant`, `user` |
+| `CommerceProductOrderRefunded` | [Commerce products: webhooks](https://create.roblox.com/docs/production/monetization/commerce-products) | The same `CommerceProductOrder`, with `state` `STATE_REFUNDED` (the trigger also covers cancelled orders) |
+
+The commerce names appear in one sentence of prose ("Use `CommerceProductOrderPaid` and `CommerceProductOrderRefunded` events to track the status of the product order"), with the `EventPayload` given as a JSON Schema rather than an example body. For Commerce Product Order Paid, "duplicate webhook events are possible, so you should deduplicate events using the unique commerce order ID". A paid and a refunded event can share an order, so key on the order and the `EventType` together.
 
 `AnalyticsAlert` is configured from **Configurations** → **Alerts** (choose the webhook as the alert's delivery channel), not from the webhook's trigger list. `AlertMessage.summary` contains "fired" when the alert triggers and "recovered" when the metric returns to normal.
 
@@ -35,8 +39,6 @@ These triggers are documented, but **their `EventType` strings are not published
 | Subscription | Subscription Refunded | The subscription and subscriber |
 | Subscription | Subscription Purchased | The subscription and subscriber |
 | Subscription | Subscription Cancelled | The subscription and subscriber, plus the reason given for the cancellation |
-| Commerce | Commerce Product Order Refunded | The user got a refund for a commerce product order, or the order was cancelled |
-| Commerce | Commerce Product Order Paid | The user paid for a commerce product order. "Duplicate webhook events are possible, so you should deduplicate events using the unique commerce order ID." |
 | Refunds | Transaction Refunded | See below |
 | Experiments | Early Harm Detection | The experiment, the harming metric and its lift (critical harm in the first 24 hours) |
 
@@ -88,8 +90,9 @@ switch (notification.EventType) {
   case 'SampleNotification':    /* log */ break;
   case 'AnalyticsAlert':        /* JSON.parse(EventPayload.AlertMessage) */ break;
   default:
-    // Subscription, Commerce, Transaction Refunded, Early Harm Detection:
-    // wire names unpublished. Log EventType and return 2xx.
+    // CommerceProductOrderPaid / CommerceProductOrderRefunded (published),
+    // and Subscription, Transaction Refunded, Early Harm Detection (wire
+    // names unpublished): log EventType and return 2xx until you handle them.
 }
 ```
 

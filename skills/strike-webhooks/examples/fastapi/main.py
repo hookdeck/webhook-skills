@@ -76,8 +76,14 @@ EVENT_RESOURCES: Dict[str, str] = {
     "receive-request.receive-completed": "/v1/receive-requests",
 }
 
-# Demo-only dedupe store. Use a database unique constraint on event id in production.
+# Demo-only dedupe store. Use a database unique constraint on this key in production.
+# Strike's own examples print one `id` on different events, so key on more than `id`.
 seen_event_ids: Set[str] = set()
+
+
+def dedupe_key(event: Dict[str, Any]) -> str:
+    data = event.get("data") if isinstance(event.get("data"), dict) else {}
+    return f"{event.get('id')}:{event.get('eventType')}:{data.get('entityId') or ''}"
 
 
 def fetch_strike_entity(path: str, api_key: str) -> Any:
@@ -158,9 +164,10 @@ async def strike_webhook(request: Request, background_tasks: BackgroundTasks):
         logger.error("Unsupported webhookVersion %s on event %s", event.get("webhookVersion"), event_id)
         return {"received": True, "id": event_id, "ignored": "unsupported webhookVersion"}
 
-    if event_id in seen_event_ids:
+    key = dedupe_key(event)
+    if key in seen_event_ids:
         return {"received": True, "id": event_id, "duplicate": True}
-    seen_event_ids.add(event_id)
+    seen_event_ids.add(key)
 
     if event_type not in EVENT_RESOURCES:
         # Strike can add event types within v1 without notice: acknowledge, don't 4xx.
