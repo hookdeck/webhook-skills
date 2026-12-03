@@ -13028,7 +13028,7 @@
     },
     {
       "name": "roblox-webhooks",
-      "description": "Receive and verify Roblox webhook notifications (Open Cloud webhooks configured per experience in the Creator Dashboard). Use when verifying the roblox-signature header (t=<timestamp>,v1=<base64 HMAC-SHA256 of \"<t>.<raw body>\">), handling RightToErasureRequest (GDPR/CCPA right to erasure) and SampleNotification events, subscription, commerce order, transaction refund and experiment notifications, meeting the 5-second response budget, or debugging Roblox signature mismatches.",
+      "description": "Receive and verify Roblox webhook notifications (Open Cloud webhooks configured per experience in the Creator Dashboard). Use when verifying the roblox-signature header (t=<timestamp>,v1=<base64 HMAC-SHA256 of \"<t>.<raw body>\">), handling RightToErasureRequest (GDPR/CCPA right to erasure), SampleNotification, AnalyticsAlert and CommerceProductOrderPaid/Refunded events, subscription, transaction refund and experiment notifications, meeting the 5-second response budget, or debugging Roblox signature mismatches.",
       "source": "./skills/roblox-webhooks",
       "strict": false,
       "skills": [
