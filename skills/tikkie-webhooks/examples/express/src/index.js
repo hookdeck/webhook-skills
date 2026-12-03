@@ -195,18 +195,18 @@ app.post('/webhooks/tikkie', express.json(), async (req, res) => {
         `Payment ${notification.paymentToken} on request ${notification.paymentRequestToken}`,
         record ? `amountInCents=${record.amountInCents} from ${record.counterPartyName}` : ''
       );
-      // TODO: mark the order paid using record.amountInCents
+      // Your code: mark the order paid using record.amountInCents
       break;
     case 'REFUND':
       console.log(
         `Refund ${notification.refundToken} for payment ${notification.paymentToken}`,
         record ? `status=${record.status} amountInCents=${record.amountInCents}` : ''
       );
-      // TODO: record the refund (record.status is PENDING | PAID)
+      // Your code: record the refund (record.status is PENDING | PAID)
       break;
     case 'BUNDLE':
       console.log(`Transaction bundle ${notification.bundleId} available`);
-      // TODO: download / reconcile the bundled payout
+      // Your code: download / reconcile the bundled payout
       break;
   }
 

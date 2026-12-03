@@ -106,9 +106,9 @@ reference implementation also rejects old webhooks, with a 5-minute default ("Th
 - check that `t` is a positive integer string before doing arithmetic with it
 - reject when `|now - t| > MAX_AGE_SECONDS` (300)
 
-**Trade-off:** CDP retries with exponential backoff for up to 60 retries per event, so a strict
-window will reject legitimate late retries. Pair the window with idempotency on `X-Event-Id`
-rather than tightening it. `t` is a timestamp, not a nonce.
+**Trade-off:** CDP retries with exponential backoff for up to 60 retries per event, and the docs
+don't say whether a retry is re-signed with a new `t`. Pair the window with idempotency on
+`X-Event-Id` rather than tightening it. `t` is a timestamp, not a nonce.
 
 ## What If the Secret Isn't Configured?
 

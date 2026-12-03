@@ -12,8 +12,9 @@ are visible. The one-line alternative is the official receiver:
 from `livekit-server-sdk`.
 
 > **Content-Type gotcha:** LiveKit sends `Content-Type: application/webhook+json`.
-> `express.json()` and the default `express.raw()` only match `application/json`, leave
-> the body empty, and every delivery fails verification. This example binds
+> `express.json()` only matches `application/json` and the default `express.raw()` only
+> `application/octet-stream`, so either leaves the body empty and every delivery fails
+> verification. This example binds
 > `express.raw({ type: 'application/webhook+json' })` to the webhook route.
 
 ## Prerequisites

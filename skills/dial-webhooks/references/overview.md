@@ -19,7 +19,7 @@ needs no open connection, and failed deliveries are retried.
 | `message.received` | An inbound message arrives: SMS/MMS, iMessage/RCS on an iMessage number, or WhatsApp on a WhatsApp-connected line. Group messages arrive here too, with `groupId` set | Agent replies, OTP capture |
 | `message.status_changed` | An outbound message's delivery or read state advances | Delivery confirmation, failure alerts, read receipts |
 | `call.status_changed` | A call enters a new lifecycle state: `Queued`, `Ringing`, `In-Progress`, `Terminated` | Live call tracking |
-| `call.ended` | A call reaches its terminal status (`completed`, `busy`, `no-answer`, `failed`, `canceled`) | Persist the outcome |
+| `call.ended` | A call reaches its terminal status (`completed`, `busy`, `no-answer`, `failed`, `canceled`, `blocked`) | Persist the outcome |
 | `call.transcribed` | The call transcript is ready (a thin event, only `callId`) | Fetch the call record for the transcript |
 | `number.status_changed` | One of a number's capabilities (`sms`, `imessage`, `call`, `whatsapp`) settles | Wait for a new number to become usable |
 | `webhook.ping` | You fire a ping from the dashboard or `POST /api/v1/webhooks/{id}/ping` | Test the endpoint |
@@ -45,9 +45,17 @@ Every delivery body is the same envelope, with event-specific fields in `data`:
     "to": "+14155559876",
     "channel": "sms",
     "body": "Your verification code is 123456",
-    "media": [],
+    "media": [
+      {
+        "id": "a3f9c2d41e8b4f0a9c6d2e7b5a1f8c30",
+        "url": "https://getdial.ai/public-media/a3f9c2d41e8b4f0a9c6d2e7b5a1f8c30.jpg",
+        "contentType": "image/jpeg",
+        "originalUrl": null
+      }
+    ],
     "replyToId": null,
     "reaction": null,
+    "pollVote": null,
     "source": "external"
   }
 }
@@ -65,7 +73,7 @@ Useful `data` fields:
 
 - `message.received`: `from`, `to` (`null` on group messages), `groupId`, `channel`
   (`sms`, `imessage`, `rcs`, `whatsapp`), `body`, `media[]`, `replyToId`, `reaction`,
-  `source` (`external` for real traffic, `internal` for test injections).
+  `pollVote`, `source` (`external` for real traffic, `internal` for test injections).
 - `message.status_changed`: `changed` (`delivery` or `read`), `deliveryState`
   (`pending`, `delivered`, `undelivered`, `failed`, `unconfirmed`), `readState`
   (`unread`, `read`, `unsupported`), `deliveryError`.

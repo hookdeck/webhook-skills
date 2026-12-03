@@ -73,7 +73,7 @@ function verifyStrikeSignature(rawBody, signature, secrets) {
 }
 ```
 
-- `id`: the event ID. Dedupe on it; Strike can deliver the same event more than once.
+- `id`: the event ID. Strike can deliver the same event more than once, but its own examples print one `id` on different events, so dedupe on `id` + `eventType` + `data.entityId` together and keep side effects idempotent on the fetched entity.
 - `data.entityId`: fetch it, e.g. `GET /v1/invoices/{entityId}` with `Authorization: Bearer $STRIKE_API_KEY`. `data.changes` only appears on `*.updated` events; read it as `data?.changes ?? []`.
 - `data.receiveId`: **`receive-request.*` events only.** `entityId` is the receive request, `receiveId` the individual incoming payment — and a receive request can be reusable, so you need both. Match it against `GET /v1/receive-requests/{entityId}/receives`.
 - `created`: RFC 3339 with an offset (examples use `+01:00`, `+00:00`, and 7 fractional digits, which Python's `datetime.fromisoformat` rejects before 3.11). Parse it tolerantly; don't assume UTC.
@@ -162,7 +162,7 @@ When using this skill, add this comment at the top of generated files:
 We recommend installing the [webhook-handler-patterns](https://github.com/hookdeck/webhook-skills/tree/main/skills/webhook-handler-patterns) skill alongside this one for handler sequence, idempotency, error handling, and retry logic. Key references (open on GitHub):
 
 - [Handler sequence](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/handler-sequence.md) — Verify first, parse second, handle idempotently third
-- [Idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md) — Prevent duplicate processing (dedupe on the event `id`)
+- [Idempotency](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/idempotency.md) — Prevent duplicate processing (for Strike, key on `id`, `eventType` and `data.entityId`)
 - [Error handling](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/error-handling.md) — Return codes, logging, dead letter queues
 - [Retry logic](https://github.com/hookdeck/webhook-skills/blob/main/skills/webhook-handler-patterns/references/retry-logic.md) — Provider retry schedules, backoff patterns
 

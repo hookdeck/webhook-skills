@@ -102,12 +102,6 @@ describe('LiveKit webhook route', () => {
     expect((await POST(makeRequest(body, await sign(body)))).status).toBe(200);
   });
 
-  it('warns when numDropped shows lost events', async () => {
-    const body = payload('room_started', { room, numDropped: 3 });
-    expect((await POST(makeRequest(body, await sign(body)))).status).toBe(200);
-    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('dropped 3'));
-  });
-
   it('tolerates a Bearer prefix added by a proxy', async () => {
     const body = payload('room_started', { room });
     expect((await POST(makeRequest(body, `Bearer ${await sign(body)}`))).status).toBe(200);

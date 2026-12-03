@@ -52,9 +52,9 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-// LiveKit posts Content-Type: application/webhook+json. express.json() and the default
-// express.raw() only match application/json and would leave the body empty, so every
-// delivery would fail the hash check. Bind the raw parser to LiveKit's custom type.
+// LiveKit posts Content-Type: application/webhook+json. express.json() only matches
+// application/json and the default express.raw() only application/octet-stream, so either
+// would leave the body empty and fail the hash check. Bind the raw parser to LiveKit's type.
 app.post('/webhooks/livekit', express.raw({ type: 'application/webhook+json' }), async (req, res) => {
   const apiKey = process.env.LIVEKIT_API_KEY;
   const apiSecret = process.env.LIVEKIT_API_SECRET;
@@ -95,12 +95,6 @@ app.post('/webhooks/livekit', express.raw({ type: 'application/webhook+json' }),
   const { event: name, id, room, participant, track, egressInfo, ingressInfo } = event;
   console.log(`Received LiveKit webhook: ${name} (${id}) createdAt=${toSeconds(event.createdAt)}`);
 
-  // Non-zero numDropped = LiveKit's send queue overflowed and events were LOST.
-  // Reconcile state via the RoomService API (ListRooms / ListParticipants).
-  if (Number(event.numDropped ?? 0) > 0) {
-    console.warn(`LiveKit dropped ${event.numDropped} webhook event(s) before this one; reconcile state`);
-  }
-
   switch (name) {
     case 'room_started':
       console.log(`Room started: ${room?.name} (${room?.sid})`);
@@ -139,7 +133,7 @@ app.post('/webhooks/livekit', express.raw({ type: 'application/webhook+json' }),
       console.log(`${name}: agent job ${event.job?.id}`);
       break;
     default:
-      // Acknowledge unknown events: a 4xx would only burn LiveKit's retries
+      // Acknowledge unknown events with a 200 so they aren't recorded as failures
       console.log('Unhandled LiveKit event:', name);
   }
 

@@ -117,12 +117,6 @@ async def livekit_webhook(request: Request):
     ingress = event.get("ingressInfo") or {}
     logger.info("Received LiveKit webhook: %s (%s) createdAt=%s", name, event.get("id"), to_int(event.get("createdAt")))
 
-    # Non-zero numDropped = LiveKit's send queue overflowed and events were LOST.
-    # Reconcile state via the RoomService API (ListRooms / ListParticipants).
-    dropped = to_int(event.get("numDropped")) or 0
-    if dropped > 0:
-        logger.warning("LiveKit dropped %s webhook event(s) before this one; reconcile state", dropped)
-
     if name == "room_started":
         logger.info("Room started: %s (%s)", room.get("name"), room.get("sid"))
     elif name == "room_finished":
@@ -151,7 +145,7 @@ async def livekit_webhook(request: Request):
         # In LiveKit's protocol definition but not its webhooks docs table; payload carries `job`
         logger.info("%s: agent job %s", name, (event.get("job") or {}).get("id"))
     else:
-        # Acknowledge unknown events: a 4xx would only burn LiveKit's retries
+        # Acknowledge unknown events with a 200 so they aren't recorded as failures
         logger.info("Unhandled LiveKit event: %s", name)
 
     return {"received": True}

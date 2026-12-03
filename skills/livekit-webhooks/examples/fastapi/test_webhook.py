@@ -1,7 +1,6 @@
 import base64
 import hashlib
 import json
-import logging
 import os
 import time
 
@@ -101,13 +100,6 @@ def test_unknown_event_is_acknowledged():
 def test_numeric_created_at_is_accepted():
     body = json.dumps({"event": "room_started", "id": "EV_1", "createdAt": now(), "room": ROOM}).encode()
     assert post(body, sign(body)).status_code == 200
-
-
-def test_num_dropped_logs_warning(caplog):
-    body = payload("room_started", room=ROOM, numDropped=3)
-    with caplog.at_level(logging.WARNING):
-        assert post(body, sign(body)).status_code == 200
-    assert "dropped 3" in caplog.text
 
 
 def test_bearer_prefix_tolerated():

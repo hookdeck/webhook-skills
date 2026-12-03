@@ -171,13 +171,13 @@ async def tikkie_webhook(notification: Dict[str, Any] = Depends(tikkie_notificat
     # refundToken (REFUND) or bundleId (BUNDLE).
     if ntype == "PAYMENT":
         print(f"Payment {notification['paymentToken']} on request {notification['paymentRequestToken']}", record or "")
-        # TODO: mark the order paid using record["amountInCents"]
+        # Your code: mark the order paid using record["amountInCents"]
     elif ntype == "REFUND":
         print(f"Refund {notification['refundToken']} for payment {notification['paymentToken']}", record or "")
-        # TODO: record the refund (record["status"] is PENDING | PAID)
+        # Your code: record the refund (record["status"] is PENDING | PAID)
     elif ntype == "BUNDLE":
         print(f"Transaction bundle {notification['bundleId']} available", record or "")
-        # TODO: download / reconcile the bundled payout
+        # Your code: download / reconcile the bundled payout
 
     return {"received": True}
 

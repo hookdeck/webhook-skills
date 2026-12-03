@@ -46,7 +46,7 @@ in any order. Both digests are **hex HMAC-SHA256**, keyed with the subscription
 const parts = Object.fromEntries(sigHeader.split(',').map((p) => {
   const i = p.indexOf('='); return [p.slice(0, i).trim(), p.slice(i + 1).trim()];
 }));
-const MAX_AGE_SECONDS = 5 * 60; // configurable; CDP retries late, so pair with idempotency
+const MAX_AGE_SECONDS = 5 * 60; // CDP's sample default; pair it with idempotency
 if (!/^\d+$/.test(parts.t ?? '') || Number(parts.t) <= 0) return false;
 if (Math.abs(Date.now() / 1000 - Number(parts.t)) > MAX_AGE_SECONDS) return false;
 let prefix, provided;
@@ -101,7 +101,8 @@ See [references/overview.md](references/overview.md) for payloads and gotchas.
   for onchain activity, or `eventID` for transfers.
   Exception: `wallet.activity.multi` events above its 2 events/second per-project rate
   limit may not be delivered.
-- The docs don't state an ordering guarantee. Design for events arriving out of order.
+- CDP webhooks can arrive out of order (stated on the Customers webhooks page), and
+  transfers can skip `quoted`/`processing`. Act on final events and fetch current state.
 - Return 2xx fast and process asynchronously. Subscriptions can be auto-disabled after
   sustained failures.
 

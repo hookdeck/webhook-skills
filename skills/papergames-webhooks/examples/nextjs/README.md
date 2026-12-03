@@ -24,7 +24,7 @@ supported alternative.
    ```
 
 3. Add your Papergames webhook secret to `.env` as `PAPERGAMES_WEBHOOK_SECRET`
-   (the full `whsec_...` value shown once after you create the endpoint).
+   (the full `whsec_...` value shown after you create the endpoint).
 
 ## Run
 
@@ -57,7 +57,7 @@ npx hookdeck-cli listen 3000 papergames --path /webhooks/papergames
 
 1. In the Papergames developer tools (https://papergames.io/en/developers/webhooks), open **webhook management** for your API key,
    click **Create endpoint**, paste the tunnel URL, and subscribe to `game.started` and `game.finished`.
-2. Copy the webhook secret shown after creation into `.env` as `PAPERGAMES_WEBHOOK_SECRET` (it is shown once).
+2. Copy the webhook secret shown after creation into `.env` as `PAPERGAMES_WEBHOOK_SECRET`.
 3. Create a game session (`POST /api/v2/game-session/player-vs-player`) and play a game through its `playUrl`.
 
 ## Event Handling

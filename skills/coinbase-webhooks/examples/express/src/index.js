@@ -10,9 +10,8 @@ const app = express();
 // The CDP SDK has no webhook-verification helper, so we verify manually.
 
 // Reject deliveries whose `t` is older (or further in the future) than this.
-// CDP's reference implementation defaults to 5 minutes. CDP retries up to 60 times
-// with exponential backoff, so a stricter window rejects legitimate late retries:
-// rely on idempotency instead of tightening it.
+// CDP's reference implementation defaults to 5 minutes. The docs don't say whether a
+// retry is re-signed with a new `t`, so rely on idempotency instead of tightening it.
 const MAX_AGE_SECONDS = 5 * 60;
 
 const HEX_SHA256 = /^[0-9a-f]{64}$/i;

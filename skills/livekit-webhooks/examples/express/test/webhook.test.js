@@ -104,13 +104,6 @@ describe('LiveKit webhook handler', () => {
     expect(res.status).toBe(200);
   });
 
-  it('warns when numDropped shows lost events', async () => {
-    const body = payload('room_started', { room, numDropped: 3 });
-    const res = await post(body, { Authorization: await sign(body) });
-    expect(res.status).toBe(200);
-    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('dropped 3'));
-  });
-
   it('tolerates a Bearer prefix added by a proxy', async () => {
     const body = payload('room_started', { room });
     const res = await post(body, { Authorization: `Bearer ${await sign(body)}` });

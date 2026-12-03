@@ -61,10 +61,10 @@ verifier working if a future header carries more than one.
 
 ## Timestamp Window and Retries
 
-Dial computes a fresh `t` (and signature) on **each** of its own retry attempts, so a
-5-minute window never rejects a legitimate direct delivery. Hookdeck retries and
-replays forward the original header unchanged, so behind Hookdeck a 5-minute window
-rejects anything retried or replayed later than that.
+Dial's docs suggest a 5-minute window but don't say whether each of its own retry
+attempts is signed again with a new `t`. Hookdeck retries and replays forward the
+original header unchanged, so behind Hookdeck a 5-minute window rejects anything
+retried or replayed later than that.
 
 The examples therefore skip the timestamp check by default. Set
 `DIAL_WEBHOOK_TOLERANCE_SECONDS` to a positive whole number (e.g. `300`) to turn it on

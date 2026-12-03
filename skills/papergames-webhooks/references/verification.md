@@ -27,7 +27,7 @@ The documented header example:
 v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE= v1,bm9ldHUjKzFob2VudXRob2VodWUzMjRvdWVvdW9ldQo= v2,MzJsNDk4MzI0K2VvdSMjMTEjQEBAQDEyMzMzMzEyMwo=
 ```
 
-Split on spaces, drop the `v1,` prefix, and accept if **any** `v1` entry matches. There's usually one entry; you'll see more during a secret rotation. The `v2` entry in that example is illustrative only. Papergames documents no `v2` scheme, so ignore any version tag other than `v1`. Compare in constant time.
+Split on spaces, drop the `v1,` prefix, and accept if **any** `v1` entry matches. Papergames says the list is most commonly one entry but can hold any number, and doesn't say when it holds more. The `v2` entry in that example is illustrative only. Papergames documents no `v2` scheme, so ignore any version tag other than `v1`. Compare in constant time.
 
 ## Implementation
 
@@ -107,7 +107,7 @@ The docs say to compare `svix-timestamp` with your clock and "make sure it's wit
 
 The examples read `PAPERGAMES_WEBHOOK_TOLERANCE_SECONDS`: default `300` (the Svix libraries' 5-minute default), `0` to disable. They check both directions, so a timestamp too far in the future is rejected too.
 
-Weigh this against the retry schedule (immediately, 5 s, 5 min, 30 min, 2 h, 5 h, 10 h, 10 h). Papergames doesn't say whether a retry carries a fresh `svix-timestamp` or the original one. If it's the original, or if anything between Svix and your handler stores and redelivers the request (Hookdeck retries or replays, your own queue), a strict 5-minute window silently drops the 30-minute, 2-hour, 5-hour and 10-hour retries. If you see late deliveries rejected with "Timestamp outside tolerance", widen the window (for example to `86400`) or set it to `0`, and deduplicate on `svix-id` so a replayed message is processed once.
+The security page says `svix-timestamp` is "the timestamp of the attempt", so each retry in the schedule (immediately, 5 s, 5 min, 30 min, 2 h, 5 h, 10 h, 10 h) carries its own send time. The window matters when something between Svix and your handler stores the request and delivers it later (Hookdeck retries or replays, your own queue): a strict 5-minute window then rejects those late copies. If you see late deliveries rejected with "Timestamp outside tolerance", widen the window (for example to `86400`) or set it to `0`, and deduplicate on `svix-id` so a replayed message is processed once.
 
 ## Common Gotchas
 
