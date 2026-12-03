@@ -82,4 +82,4 @@ only says `url` must be a valid URL (errors `URL_MISSING`, `URL_INVALID`,
 | Configuring only one subscriptionId when both subscriptions share a URL | Comma-separate both ids |
 | Returning 4xx for an unknown `notificationType` | Log it and return 2xx |
 | Calling the sandbox API for production notifications (or the reverse) | The re-fetch 404s. Match `TIKKIE_API_BASE_URL` to the environment |
-| Confusing this with the Business Account Notification API or Tikkie v1 | Those are different products with different schemes |
+| Confusing this with the Business Account Notification API | That's a different product with a different scheme |
