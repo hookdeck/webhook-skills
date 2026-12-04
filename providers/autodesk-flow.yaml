@@ -1,0 +1,46 @@
+name: autodesk-flow
+displayName: "Autodesk Flow Production Tracking"
+docs:
+  webhooks: https://help.autodesk.com/view/SGDEV/ENU/?guid=SGD_we_webook_guides_html
+  verification: https://help.autodesk.com/view/SGDEV/ENU/?guid=SGD_we_webook_guides_html
+  events: https://help.autodesk.com/view/SGDEV/ENU/?guid=SGD_we_webook_guides_html
+notes: >
+  Autodesk Flow Production Tracking, the VFX / animation / games production-management platform
+  formerly called ShotGrid and before that Shotgun. Hookdeck source type AUTODESK_FLOW, labelled
+  'Autodesk Flow Production Tracking'. NOT Flow Capture (Moxion), Flow Studio (Wonder Dynamics),
+  Flow Graph, Autodesk Platform Services / Forge webhooks, ACC / BIM 360 or Fusion. The wire format
+  still says Shotgun/ShotGrid (Shotgun_ event types, X-SG-* headers, *.shotgunstudio.com sites);
+  that is current, the rename was branding only. The help.autodesk.com page is a JS shell; the same
+  content is served as static HTML at https://developers.shotgridsoftware.com/3d448f5e/?title=Webhooks
+  (being discontinued). SIGNATURE: X-SG-SIGNATURE (arrives lowercase) = "sha1=" + lowercase hex
+  HMAC-SHA1(Secret Token as UTF-8, raw request body bytes). Header format documented as
+  <algorithm>=<signature>; algorithm is always sha1. Nothing else is signed (no timestamp, id, URL).
+  Compare the prefix too (or strip it); a bare-hex compare against the header always fails. SHA-1,
+  not SHA-256. Signing is OPTIONAL: with no Secret Token the header is absent and there is no other
+  authenticity signal, so a missing header or unset secret must be 401 (fail closed). Timing-safe
+  compare. Docs' Python sample is Python 2 (hmac.new with str) and uses ==; its digest is
+  illustrative, not a test vector. No published IP allowlist (delivery is from AWS us-east-1, a
+  latency hint only). No handshake. Env var: AUTODESK_FLOW_WEBHOOK_SECRET. PAYLOAD: two shapes.
+  Default {"data": {delivery}, "timestamp"}; batched (opt-in "Deliver in Batched Format", up to 50)
+  {"data": {"deliveries": [...]}, "timestamp"}, deliveries key always present when enabled. Normalise
+  data.deliveries ?? [data]; never decide from x-sg-event-batch-* headers. Delivery fields: id
+  (dotted string), event_log_entry_id, event_type, operation ("update" is the only documented value),
+  user, entity, project (optional), meta (old_value/new_value polymorphic and removed with a warning
+  key added when the payload would exceed 1 MB), created_at ("YYYY-MM-DD HH:MM:SS.ffffff", no
+  timezone), session_uuid, delivery_id (absent from the batched examples). EVENTS: entity lifecycle
+  is a pattern Shotgun_<EntityType>_<New|Change|Retirement|Revival>, entity types site-specific;
+  plus a fixed list of 40 custom events (checked first; Shotgun_Preferences_Change,
+  Shotgun_PageSetting_Change, Shotgun_Reading_Change also match the pattern). RESPONSE: < 400 within
+  6 s (batched: max(6 s, 1 s per event)); site-wide throttling at 1 minute of response time per
+  minute; 100 failures in 24 h marks the webhook Failed. No published retry schedule; dedupe on
+  x-sg-delivery-id / data.delivery_id (batched: element id). Hookdeck shows this setup note, repeated
+  verbatim in SKILL.md and references/setup.md: "Set a Secret Token on the webhook in Flow Production
+  Tracking (formerly ShotGrid) and paste it here. Without one, deliveries are unsigned and fail
+  verification."
+testScenario:
+  events:
+    - "Shotgun_Shot_Change"
+    - "Shotgun_Version_New"
+    - "Shotgun_Task_Change"
+catalog:
+  summary: "Verify Autodesk Flow Production Tracking (ShotGrid) webhooks (`X-SG-SIGNATURE`: `sha1=` hex HMAC-SHA1 of the raw body), handle batched and single deliveries and Shotgun_<Entity>_<New|Change|Retirement|Revival> events like Shotgun_Shot_Change and Shotgun_Version_New"
