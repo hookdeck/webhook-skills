@@ -14,7 +14,7 @@ Autodesk: "ShotGrid supports Webhooks for two broad event groups: 1. Entity type
 
 ### Entity lifecycle events (a pattern)
 
-`Shotgun_<EntityType>_<New|Change|Retirement|Revival>`. The entity half covers every entity type available through the API on **your** site, including custom entities (`CustomEntity01`...) and custom non-project entities, so there is no fixed list. Get the full set for a site from its schema via the REST or Python API, and match on the suffix in code.
+`Shotgun_<EntityType>_<New|Change|Retirement|Revival>`. This four-suffix form comes from Autodesk's [shotgunEvents wiki](https://github.com/shotgunsoftware/shotgunEvents/wiki/Technical_Overview#event-types); the webhooks guide itself only names the Created/Updated/Deleted/Revived lifecycle and shows `Shotgun_Shot_Change` / `Shotgun_Asset_Change` in its example payloads. The entity half covers every entity type available through the API on **your** site, including custom entities (`CustomEntity01`...) and custom non-project entities, so there is no fixed list. Get the full set for a site from its schema via the REST or Python API, and match on the suffix in code.
 
 | Event | Triggered when | Common use |
 |-------|----------------|-----------|
