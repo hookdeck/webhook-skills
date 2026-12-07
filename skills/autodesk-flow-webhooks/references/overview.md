@@ -6,7 +6,7 @@ Flow Production Tracking (formerly ShotGrid, before that Shotgun) is Autodesk's 
 
 This is not Autodesk Platform Services (Forge) webhooks, Flow Capture, Flow Studio or Autodesk Construction Cloud. The wire format still uses the old names (`Shotgun_` event types, `X-SG-*` headers, `*.shotgunstudio.com` sites). That is current; the rename was branding only.
 
-Canonical docs: [Webhooks guide](https://help.autodesk.com/view/SGDEV/ENU/?guid=SGD_we_webook_guides_html) (the page is a JavaScript app; the same content is still served as static HTML at [developers.shotgridsoftware.com](https://developers.shotgridsoftware.com/3d448f5e/?title=Webhooks), which says it will be discontinued).
+Canonical docs: [Webhooks guide](https://help.autodesk.com/view/SGDEV/ENU/?guid=SGD_we_webook_guides_html). That viewer URL is a JavaScript app, so it can't be read as text; the same page is served as static HTML at [help.autodesk.com/cloudhelp/ENU/SGD-Webhooks/files/SGD_we_webook_guides_html.html](https://help.autodesk.com/cloudhelp/ENU/SGD-Webhooks/files/SGD_we_webook_guides_html.html), and [Webhooks Batch Deliveries](https://help.autodesk.com/cloudhelp/ENU/SGD-Webhooks/files/SGD_we_webook_batch_deliveries_html.html) alongside it. Prefer those: the old `developers.shotgridsoftware.com` mirror is a pre-2023 snapshot that is missing the egress IPs and the Test Connection payload, and it carries a notice that it will be discontinued.
 
 ## What Events Can I Subscribe To?
 
@@ -81,6 +81,41 @@ Shotgun_Webhook_Updated
 - Check this list **before** the lifecycle pattern. `Shotgun_PageSetting_Change`, `Shotgun_Preferences_Change` and `Shotgun_Reading_Change` also match `Shotgun_<X>_Change`.
 - `Shotgun_Webhook_Created/Updated/Deleted` can feed a loop if your handler edits webhooks.
 - Some other event-log types (`Shotgun_Attachment_View`, `Shotgun_Big_Query`, `Toolkit_*`) exist in the event log but are not listed as webhook-subscribable.
+
+### `Test_Connection` (not subscribable, but you will receive it)
+
+The webhook's **Test Connection** button sends a synthetic delivery that is in neither group above. It is the first thing most people trigger, so handle it before you route anything else:
+
+```json
+{
+  "data": {
+    "deliveries": [
+      {
+        "id": "947.476.0",
+        "event_log_entry_id": 335223354,
+        "event_type": "Test_Connection",
+        "operation": "test_connection",
+        "user": { "type": "HumanUser", "id": 88 },
+        "entity": { "type": null, "id": 0 },
+        "project": { "type": "Project", "id": 0 },
+        "meta": {
+          "type": "test_connection",
+          "entity_type": "null",
+          "entity_id": "null",
+          "hook_id": "085512eb-0c62-4e98-bd36-386bb6579e2d"
+        },
+        "created_at": "2024-03-11 16:22:46.098513",
+        "attribute_name": null,
+        "session_uuid": null,
+        "delivery_id": "6d0a3bcd-22d9-4321-940f-43bb92fdf6cf"
+      }
+    ]
+  },
+  "timestamp": "2024-03-11T16:22:46Z"
+}
+```
+
+It is still signed, so verify it like any other delivery. Then stop: Autodesk's advice is "handle such test events gracefully (return status 200) and skip any processing on your end." Two shapes to watch: `entity.type` is `null` and `entity.id` is `0` (no real record), and `meta.entity_type` / `meta.entity_id` are the **string** `"null"`, not JSON null. The documented sample arrives batched (`data.deliveries`) because that webhook had batching on; it follows the webhook's own setting like everything else, so normalise rather than special-casing the shape.
 
 ## What Does the Payload Look Like?
 
@@ -174,7 +209,7 @@ def parse_created_at(s: str) -> datetime:
 
 - **1 MB cap.** "Any event triggered in ShotGrid that would result in a payload size larger than 1 megabyte will have its `new_value` and `old_value` keys removed, and a `warning` key added". Check for `warning`, never read `new_value` unconditionally, and re-fetch the EventLogEntry by `event_log_entry_id` if you need the values.
 - **Thumbnails arrive twice.** A thumbnail upload produces two `Shotgun_<Entity>_Change` events on the `image` field: the first with `meta.is_transient: true` (URL not ready yet), then one with `is_transient: false`. Act on the second. (Source: Autodesk's shotgunEvents wiki, Technical Overview.)
-- **No replay or backfill API.** Reconcile missed deliveries from EventLogEntries through the REST or Python API.
+- **Replay is manual, and only for failed deliveries.** Select them on the webhook's page and choose **Redeliver Selected**; the REST API can list and redeliver them too. There is no backfill of deliveries that were never attempted (e.g. events from before the webhook existed, or while it was disabled) — reconcile those from EventLogEntries through the REST or Python API.
 - **No retry schedule is published.** Deliveries can repeat. Deduplicate on `delivery_id` / `x-sg-delivery-id`, or for batched elements on `id` / `event_log_entry_id`.
 
 ## Full Event Reference

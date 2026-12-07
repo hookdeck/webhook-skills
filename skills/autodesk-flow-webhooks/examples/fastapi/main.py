@@ -150,6 +150,16 @@ def handle_delivery(delivery: dict, key: str) -> None:
             delivery.get("event_log_entry_id"),
         )
 
+    # The "Test Connection" button sends this. Autodesk's advice: return 200 and
+    # skip processing. entity.type is None, entity.id is 0, and meta.entity_type /
+    # meta.entity_id are the *string* "null" — nothing here points at a real record.
+    if event_type == "Test_Connection":
+        logger.info(
+            "Test Connection from webhook %s; skipping processing",
+            meta.get("hook_id", "n/a"),
+        )
+        return
+
     if event_type in CUSTOM_EVENTS:
         if event_type in ("Shotgun_User_FailedLogin", "ClientUser_FailedLogin"):
             user = delivery.get("user") if isinstance(delivery.get("user"), dict) else {}

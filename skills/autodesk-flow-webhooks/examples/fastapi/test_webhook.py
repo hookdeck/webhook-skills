@@ -183,6 +183,40 @@ class TestWebhookEndpoint:
     def test_custom_event_list_is_complete(self):
         assert len(CUSTOM_EVENTS) == 40
 
+    def test_skips_processing_for_test_connection(self, caplog):
+        # The Test Connection button's payload, from Autodesk's docs (documented batched)
+        test_connection = {
+            "id": "947.476.0",
+            "event_log_entry_id": 335223354,
+            "event_type": "Test_Connection",
+            "operation": "test_connection",
+            "user": {"type": "HumanUser", "id": 88},
+            "entity": {"type": None, "id": 0},
+            "project": {"type": "Project", "id": 0},
+            "meta": {
+                "type": "test_connection",
+                "entity_type": "null",
+                "entity_id": "null",
+                "hook_id": "085512eb-0c62-4e98-bd36-386bb6579e2d",
+            },
+            "created_at": "2024-03-11 16:22:46.098513",
+            "attribute_name": None,
+            "session_uuid": None,
+            "delivery_id": "6d0a3bcd-22d9-4321-940f-43bb92fdf6cf",
+        }
+        body = json.dumps(
+            {"data": {"deliveries": [test_connection]}, "timestamp": "2024-03-11T16:22:46Z"}
+        ).encode()
+        caplog.set_level(logging.INFO, logger="autodesk_flow_webhooks")
+        assert post_signed(body).status_code == 200
+        assert (
+            "Test Connection from webhook 085512eb-0c62-4e98-bd36-386bb6579e2d; "
+            "skipping processing" in caplog.text
+        )
+        # Not mistaken for a custom or lifecycle event, and not left unhandled
+        for wrong in ("Custom event", "Unhandled event", "created", "changed"):
+            assert wrong not in caplog.text
+
     def test_routes_lifecycle_by_suffix_and_custom_first(self, caplog):
         caplog.set_level(logging.INFO, logger="autodesk_flow_webhooks")
         post_signed(single(event_type="Shotgun_CustomEntity06_New"))

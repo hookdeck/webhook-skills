@@ -189,6 +189,46 @@ describe('handleDelivery', () => {
     expect(logged()).toMatch(/Custom event: Shotgun_Preferences_Change/);
   });
 
+  // The Test Connection button's payload, from Autodesk's docs
+  const testConnection = () => ({
+    id: '947.476.0',
+    event_log_entry_id: 335223354,
+    event_type: 'Test_Connection',
+    operation: 'test_connection',
+    user: { type: 'HumanUser', id: 88 },
+    entity: { type: null, id: 0 },
+    project: { type: 'Project', id: 0 },
+    meta: {
+      type: 'test_connection',
+      entity_type: 'null',
+      entity_id: 'null',
+      hook_id: '085512eb-0c62-4e98-bd36-386bb6579e2d',
+    },
+    created_at: '2024-03-11 16:22:46.098513',
+    attribute_name: null,
+    session_uuid: null,
+    delivery_id: '6d0a3bcd-22d9-4321-940f-43bb92fdf6cf',
+  });
+
+  it('skips processing for a Test Connection delivery', () => {
+    handleDelivery(testConnection(), 'k');
+    const out = logged();
+    expect(out).toMatch(/Test Connection from webhook 085512eb-0c62-4e98-bd36-386bb6579e2d; skipping processing/);
+    // Not mistaken for a custom or lifecycle event, and not left unhandled
+    expect(out).not.toMatch(/Custom event|Unhandled event|created|changed/);
+  });
+
+  it('accepts the Test Connection payload in its documented batched shape', async () => {
+    const body = JSON.stringify({
+      data: { deliveries: [testConnection()] },
+      timestamp: '2024-03-11T16:22:46Z',
+    });
+    const res = await postSigned(body);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ received: true });
+    expect(normaliseDeliveries(JSON.parse(body))).toMatchObject({ batched: true });
+  });
+
   it('waits for the non-transient thumbnail event', () => {
     handleDelivery(delivery({ attribute_name: 'image', meta: { attribute_name: 'image', is_transient: true } }), 'k');
     expect(logged()).toMatch(/thumbnail pending/);

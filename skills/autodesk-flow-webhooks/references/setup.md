@@ -29,6 +29,7 @@ The Secret Token is a value you type into the webhook record (the REST API expos
 - Return a status below 400 within **6 seconds** (batched: the larger of 6 s or 1 s per event). Return `200` straight away and process in the background.
 - Throttling is per site: "Each site is allowed 1 minute of response time per minute." If every endpoint takes the full 6 s, the whole site drops to 10 deliveries a minute.
 - Webhook health states: **Active** (no failures in 24 h), **Unstable** (some failures), **Failed** (100 failed deliveries in 24 h; deliveries stop), **Disabled**. A Failed webhook has to be re-enabled by hand once the endpoint is fixed.
+- Once the endpoint is healthy again you can replay what you missed: tick the failed deliveries on the webhook's page and choose **Redeliver Selected**. The REST API also supports listing and redelivering failed deliveries.
 - Keep response bodies short and harmless. Flow keeps the first 100 characters in the delivery log for 7 days. Autodesk: "Do not include any secure data in your webhook's response, and do not return details of system errors in the response."
 
 ### Acknowledgements (optional)
@@ -37,12 +38,20 @@ After returning `200`, you can attach an acknowledgement of up to 4 KB to the de
 
 ## Where Do Deliveries Come From?
 
-Autodesk publishes **no source-IP allowlist**. The docs only say the delivery infrastructure is hosted in AWS `us-east-1` (N. Virginia) and that hosting your endpoint nearby may cut delivery time. That is a latency hint, not a list of egress IPs. Authenticate with the signature.
+The delivery infrastructure runs in AWS `us-east-1` (N. Virginia); hosting your endpoint nearby may cut delivery time. Autodesk does publish egress IPs, under "IP Addresses for webhooks": "All traffic coming from Flow Production Tracking will use one of the following IPs".
+
+| Since | IPs |
+|-------|-----|
+| 19 November 2023 | `3.237.56.50`, `44.212.169.159`, `50.19.229.121` |
+| before 19 November 2023 (historic) | `34.200.155.69`, `34.224.232.103`, `34.202.127.170` |
+
+These exist so your IT team can let the traffic *in* through a firewall — they are not an authentication mechanism, and Autodesk notes they are distinct from the site's own **IP Allowed Lists** preference (which governs who may reach your Flow site). Authenticate with the signature; use the IPs only for network rules, and re-read the docs before pinning them, since the list has changed once already.
 
 ## How Do I Test?
 
-There is no handshake, challenge or test-ping button. To see real deliveries:
+There is no handshake, challenge or URL-validation exchange — nothing unsigned is ever expected. There *is* a **Test Connection** button on the webhook, plus two ways to see real deliveries:
 
+- **Test Connection** sends a synthetic delivery with `event_type: "Test_Connection"` and `operation: "test_connection"`. Its `entity` is `{ "type": null, "id": 0 }` and its `meta` carries `type: "test_connection"` and `hook_id` (the webhook's UUID) instead of attribute-change keys. Autodesk: "We recommend that you handle such test events gracefully (return status 200) and skip any processing on your end." The examples do exactly that. Note the documented sample arrives in the batched shape, so handle it through the same normalisation as everything else.
 - Point the webhook at a request inspector (Autodesk's docs suggest webhook.site), or
 - Run the Hookdeck CLI tunnel and trigger an event (edit a Shot description, create a Note):
 

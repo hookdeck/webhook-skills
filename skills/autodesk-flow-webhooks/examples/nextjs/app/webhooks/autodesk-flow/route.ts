@@ -124,6 +124,14 @@ function handleDelivery(delivery: JsonObject, key: string): void {
     console.warn(`Oversized payload, values stripped; re-fetch EventLogEntry ${delivery.event_log_entry_id}`);
   }
 
+  // The "Test Connection" button sends this. Autodesk's advice: return 200 and
+  // skip processing. entity.type is null, entity.id is 0, and meta.entity_type /
+  // meta.entity_id are the *string* "null" — nothing here points at a real record.
+  if (eventType === 'Test_Connection') {
+    console.log(`Test Connection from webhook ${meta.hook_id ?? 'n/a'}; skipping processing`);
+    return;
+  }
+
   if (eventType && CUSTOM_EVENTS.has(eventType)) {
     switch (eventType) {
       case 'Shotgun_User_FailedLogin':

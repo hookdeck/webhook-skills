@@ -170,6 +170,39 @@ describe('event handling', () => {
     expect(logged()).toMatch(/Playlist 1246 revived/);
   });
 
+  // The Test Connection button's payload, from Autodesk's docs (documented batched)
+  it('skips processing for a Test Connection delivery', async () => {
+    const testConnection = {
+      id: '947.476.0',
+      event_log_entry_id: 335223354,
+      event_type: 'Test_Connection',
+      operation: 'test_connection',
+      user: { type: 'HumanUser', id: 88 },
+      entity: { type: null, id: 0 },
+      project: { type: 'Project', id: 0 },
+      meta: {
+        type: 'test_connection',
+        entity_type: 'null',
+        entity_id: 'null',
+        hook_id: '085512eb-0c62-4e98-bd36-386bb6579e2d',
+      },
+      created_at: '2024-03-11 16:22:46.098513',
+      attribute_name: null,
+      session_uuid: null,
+      delivery_id: '6d0a3bcd-22d9-4321-940f-43bb92fdf6cf',
+    };
+    const body = JSON.stringify({
+      data: { deliveries: [testConnection] },
+      timestamp: '2024-03-11T16:22:46Z',
+    });
+    const res = await POST(buildRequest(body, generateSignature(body)));
+    expect(res.status).toBe(200);
+    const out = logged();
+    expect(out).toMatch(/Test Connection from webhook 085512eb-0c62-4e98-bd36-386bb6579e2d; skipping processing/);
+    // Not mistaken for a custom or lifecycle event, and not left unhandled
+    expect(out).not.toMatch(/Custom event|Unhandled event|created|changed/);
+  });
+
   it('treats custom events that look like lifecycle events as custom', async () => {
     await POST(buildRequest(single({ event_type: 'Shotgun_Reading_Change' })));
     expect(logged()).toMatch(/Custom event: Shotgun_Reading_Change/);
