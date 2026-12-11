@@ -27,6 +27,10 @@ metadata:
 
 Every webhook delivery includes **two signature schemes**: a **recommended timestamp-bound scheme**
 (use this for all new integrations) and a **legacy body-only scheme** that remains supported.
+Source: Recharge's [Webhook validation](https://developer.rechargepayments.com/2021-11/webhooks_validation)
+docs. The older [help-centre page](https://docs.getrecharge.com/docs/webhooks-overview#validating-webhooks)
+still documents only the legacy header, so don't treat its absence there as a sign the
+recommended scheme doesn't exist.
 
 ### Recommended: timestamp-bound scheme
 

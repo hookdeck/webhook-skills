@@ -2,7 +2,7 @@ name: recharge
 displayName: Recharge
 docs:
   webhooks: https://docs.getrecharge.com/docs/webhooks-overview
-  verification: https://docs.getrecharge.com/docs/webhooks-overview#validating-webhooks
+  verification: https://developer.rechargepayments.com/2021-11/webhooks_validation
   events: https://developer.rechargepayments.com/2021-11/webhooks_endpoints/webhooks_available
 notes: >
   Two signature schemes, both keyed with the API Client Secret (NOT the API token;
