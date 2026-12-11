@@ -262,4 +262,5 @@ prepended, not appended; (3) you're hashing the raw body; (4) the secret is the 
 ## Full Documentation
 
 - [Webhooks (API reference)](https://developer.rechargepayments.com/2021-11/webhooks_endpoints)
-- [Validating webhooks](https://docs.getrecharge.com/docs/webhooks-overview#validating-webhooks)
+- [Webhook validation](https://developer.rechargepayments.com/2021-11/webhooks_validation) (both schemes; recommends the timestamp-bound one)
+- [Validating webhooks](https://docs.getrecharge.com/docs/webhooks-overview#validating-webhooks) (help centre; legacy header only)
