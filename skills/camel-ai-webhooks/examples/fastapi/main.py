@@ -1,24 +1,33 @@
 # Generated with: camel-ai-webhooks skill
 # https://github.com/hookdeck/webhook-skills
-"""camelAI (camelRun) webhook receiver for FastAPI.
+"""camelAI (camelRun v2) webhook receiver for FastAPI.
 
-camelAI webhooks follow Standard Webhooks:
-  webhook-id         the event id (evt_...), stable across retries
-  webhook-timestamp  Unix seconds when the attempt was sent
-  webhook-signature  one or more space-separated "v1,<base64 HMAC-SHA256>"
-Signed content: f"{webhook-id}.{webhook-timestamp}.{raw_body}"
-Key: base64-decode of the endpoint's secret after its `whsec_` prefix.
-This handler also accepts the svix-* spelling of the same three headers.
+camelRun v2 webhooks are signed with a custom HMAC header:
+  X-CamelRun-Signature  t=<unixSeconds>,v1=<hmacSha256Hex>
+  X-CamelRun-Event      the event type (e.g. "run.completed")
+  X-CamelRun-Delivery   unique event id (evt_...), stable across retries
+  X-CamelRun-Timestamp  Unix seconds, matching `t` in the signature
+
+Signed content: f"{t}.{raw_body}" -- HMAC-SHA256, hex-encoded. The key is the
+endpoint's secret verbatim: there is no prefix to strip and nothing to
+base64-decode.
+
+This replaces the Standard Webhooks scheme camelRun v1 used (webhook-id /
+webhook-timestamp / webhook-signature with a base64 digest and a `whsec_`
+secret). v1 headers are not accepted here; see references/verification.md.
 """
 
+import hashlib
+import hmac
 import json
 import logging
 import os
-from typing import Any, Dict
+import re
+import time
+from typing import Any, Dict, Optional, Tuple
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
-from standardwebhooks.webhooks import Webhook
 
 load_dotenv()
 
@@ -27,42 +36,76 @@ logging.basicConfig(level=logging.INFO)
 
 app = FastAPI(title="camelAI Webhook Handler")
 
+# Default freshness window, matching camelAI's own reference verifier.
+DEFAULT_MAX_AGE_SECONDS = 300
+
 # In-memory dedupe for the demo. Use Redis or your database in production.
 # Delivery is at least once and the event id is stable across retries.
 processed_event_ids: set = set()
 
-
-def extract_signature_headers(headers: Any) -> Dict[str, str]:
-    """Read the three signature headers, preferring webhook-* and falling back
-    to svix-* when webhook-id is absent."""
-    prefix = "webhook" if headers.get("webhook-id") else "svix"
-    return {
-        "id": headers.get(f"{prefix}-id", ""),
-        "timestamp": headers.get(f"{prefix}-timestamp", ""),
-        "signature": headers.get(f"{prefix}-signature", ""),
-    }
+_DIGITS = re.compile(r"\A[0-9]+\Z")
+_HEX = re.compile(r"\A[0-9a-fA-F]+\Z")
 
 
-def verify_camel_ai_webhook(raw_body: bytes, sig: Dict[str, str], secret: str) -> Dict[str, Any]:
-    """Verify a camelAI delivery with the Standard Webhooks library.
+def parse_signature_header(header: Optional[str]) -> Optional[Tuple[str, str]]:
+    """Parse ``t=<unixSeconds>,v1=<hex>`` into ``(timestamp, signature)``.
 
-    It enforces a fixed 5-minute timestamp window, recomputes the HMAC over the
-    raw body, and compares in constant time against every `v1,` entry. The
-    library expects webhook-* names, so the values are passed under those names
-    whichever prefix the request used. Raises WebhookVerificationError on failure.
+    ``t`` is required to be a plain run of digits. camelAI's published verifier
+    reads it as a number and then interpolates the result back into the signed
+    string, so restricting it to digits keeps this implementation
+    byte-identical to theirs for every value a real delivery can carry, with no
+    room for a numeric round-trip to change the signed content.
 
-    Hookdeck retries and replays resend the original timestamp, so a retry later
-    than 5 minutes is rejected here. See references/verification.md for a manual
-    verifier without the window.
+    Returns None if the header is missing or malformed.
     """
-    return Webhook(secret).verify(
-        raw_body,
-        {
-            "webhook-id": sig["id"],
-            "webhook-timestamp": sig["timestamp"],
-            "webhook-signature": sig["signature"],
-        },
-    )
+    if not header:
+        return None
+
+    parts: Dict[str, str] = {}
+    for part in header.split(","):
+        key, sep, value = part.partition("=")
+        if not sep:
+            continue
+        parts[key.strip()] = value.strip()
+
+    timestamp = parts.get("t", "")
+    signature = parts.get("v1", "")
+    if not timestamp or not _DIGITS.match(timestamp) or not signature:
+        return None
+    if not _HEX.match(signature) or len(signature) % 2 != 0:
+        return None
+
+    return timestamp, signature
+
+
+def verify_camel_run_webhook(
+    raw_body: bytes,
+    signature_header: Optional[str],
+    secret: str,
+    max_age_seconds: Optional[int] = DEFAULT_MAX_AGE_SECONDS,
+) -> bool:
+    """Verify a camelRun v2 delivery.
+
+    Recomputes HMAC-SHA256 over ``f"{t}.{raw_body}"`` and compares the hex
+    digest in constant time. The freshness window is configurable because
+    Hookdeck retries and replays resend the *original* timestamp: pass
+    ``max_age_seconds=None`` to drop the window entirely and rely on event-id
+    dedupe instead.
+    """
+    parsed = parse_signature_header(signature_header)
+    if not parsed or not secret:
+        return False
+
+    timestamp, signature = parsed
+
+    if max_age_seconds is not None:
+        if abs(int(time.time()) - int(timestamp)) > max_age_seconds:
+            return False
+
+    signed = timestamp.encode() + b"." + raw_body
+    expected = hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest()
+
+    return hmac.compare_digest(signature.lower(), expected)
 
 
 async def verified_event(request: Request) -> Dict[str, Any]:
@@ -73,22 +116,28 @@ async def verified_event(request: Request) -> Dict[str, Any]:
         logger.error("CAMEL_AI_WEBHOOK_SECRET is not set; rejecting delivery")
         raise HTTPException(status_code=500, detail="Webhook secret not configured")
 
-    sig = extract_signature_headers(request.headers)
-    if not all(sig.values()):
-        raise HTTPException(status_code=400, detail="Missing webhook signature headers")
+    signature_header = request.headers.get("x-camelrun-signature")
+    if not signature_header:
+        raise HTTPException(status_code=400, detail="Missing X-CamelRun-Signature header")
 
-    # request.body() is the exact bytes camelAI sent, whatever the Content-Type.
+    # request.body() is the exact bytes camelRun sent, whatever the Content-Type.
     raw_body = await request.body()
-    try:
-        event = verify_camel_ai_webhook(raw_body, sig, secret)
-    except Exception as exc:  # WebhookVerificationError or a non-JSON body
-        logger.error("camelAI webhook verification failed: %s", exc)
+
+    if not verify_camel_run_webhook(raw_body, signature_header, secret):
+        logger.error("camelRun webhook verification failed")
         raise HTTPException(status_code=400, detail="Invalid signature")
 
-    # A correctly signed but empty or non-object body is not an event envelope.
+    # Parse only after the signature checks out.
+    try:
+        event = json.loads(raw_body)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+
+    # A correctly signed but non-object body is not an event envelope.
     if not isinstance(event, dict):
         raise HTTPException(status_code=400, detail="Invalid payload")
-    event.setdefault("id", sig["id"])
+
+    event.setdefault("id", request.headers.get("x-camelrun-delivery", ""))
     return event
 
 
@@ -97,39 +146,33 @@ def handle_event(event: Dict[str, Any]) -> None:
     data = event.get("data") or {}  # data fields vary by event type
 
     # Runs
-    if event_type in ("run.started", "run.completed", "run.failed"):
-        logger.info("%s: event %s", event_type, event["id"])
+    if event_type == "run.completed":
+        # data: agentId, agentKey, runId, text, output, usage, filesChanged
+        logger.info("%s: run %s finished", event_type, data.get("runId"))
+    elif event_type in ("run.failed", "run.cancelled"):
+        # run.failed carries `error`
+        logger.info("%s: run %s", event_type, data.get("runId"))
     # Human input
-    elif event_type in ("input.requested", "input.resolved"):
+    elif event_type == "run.input_required":
+        logger.info("%s: run %s is waiting on input", event_type, data.get("runId"))
+    # Dreaming (memory consolidation)
+    elif event_type == "agent.dream_completed":
+        logger.info("%s: agent %s consolidated memory", event_type, data.get("agentId"))
+    # Voice
+    elif event_type in (
+        "voice.session.started",
+        "voice.utterance",
+        "voice.agent.replied",
+        "voice.session.ended",
+    ):
         logger.info("%s: %s", event_type, json.dumps(data))
     # Usage
     elif event_type == "usage.recorded":
         logger.info("Usage recorded: %s", json.dumps(data))
-    # Voice sessions
-    elif event_type in (
-        "voice.session.started",
-        "voice.session.ended",
-        "voice.session.error",
-        "voice.utterance",
-        "voice.speech.started",
-        "voice.speech.ended",
-    ):
-        logger.info("%s: %s", event_type, json.dumps(data))
-    # Billing
-    elif event_type in ("billing.balance.low", "billing.balance.depleted"):
-        logger.info("%s: %s", event_type, json.dumps(data))
-    # End-user credits
-    elif event_type in (
-        "end_user.balance.low",
-        "end_user.credit.exhausted",
-        "end_user.credit.granted",
-        "end_user.credit.refunded",
-        "end_user.credit.adjusted",
-        "end_user.allowance.low",
-    ):
-        logger.info("%s: %s", event_type, json.dumps(data))
     else:
-        logger.info("Unhandled camelAI event type: %s", event_type)
+        # v1 types (run.started, input.requested, billing.*, end_user.credit.*)
+        # are no longer documented and should not arrive on a v2 endpoint.
+        logger.info("Unhandled camelRun event type: %s", event_type)
 
 
 @app.post("/webhooks/camel-ai")
@@ -140,13 +183,13 @@ async def camel_ai_webhook(event: Dict[str, Any] = Depends(verified_event)):
         return {"received": True, "duplicate": True}
 
     try:
-        # camelAI needs a 2xx within 10 seconds. In production, enqueue the
-        # event here and process it asynchronously. Retries can reorder, so
-        # order by event["created"] (Unix seconds), not arrival.
+        # Return a 2xx quickly and process heavy work asynchronously: in
+        # production, enqueue here. Retries can reorder, so order by
+        # event["createdAt"] (Unix MILLISECONDS in v2), not arrival.
         handle_event(event)
         processed_event_ids.add(event_id)
     except Exception:
-        logger.exception("Error handling camelAI event")
+        logger.exception("Error handling camelRun event")
         raise HTTPException(status_code=500, detail="Internal server error")
 
     return {"received": True}

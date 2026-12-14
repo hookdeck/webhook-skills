@@ -2382,7 +2382,7 @@
     },
     {
       "name": "camel-ai-webhooks",
-      "description": "Receive and verify camelAI (camelRun) webhooks, signed per Standard Webhooks. Use when setting up a camelAI webhook endpoint, getting the per-endpoint whsec_ signing secret, debugging webhook-id / webhook-timestamp / webhook-signature verification, or handling events like run.completed, run.failed, input.requested, usage.recorded, voice.session.ended and billing.balance.low.",
+      "description": "Receive and verify camelAI (camelRun v2) webhooks, signed with an X-CamelRun-Signature HMAC-SHA256 hex header. Use when setting up a camelAI webhook endpoint, getting the endpoint signing secret, debugging X-CamelRun-Signature t=/v1= verification, or handling events like run.completed, run.failed, run.input_required, agent.dream_completed, voice.session.ended and usage.recorded.",
       "source": "./skills/camel-ai-webhooks",
       "strict": false,
       "skills": [

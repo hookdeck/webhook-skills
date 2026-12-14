@@ -1,78 +1,132 @@
 const crypto = require('crypto');
 const request = require('supertest');
 
-// camelAI secrets are "whsec_" + base64 of the key bytes.
-const SECRET = 'whsec_' + Buffer.from('test_secret_key_for_camel_ai_hooks').toString('base64');
+// camelRun v2 secrets are used verbatim: no `whsec_` prefix, no base64 decode.
+const SECRET = 'camelrun_test_secret';
 process.env.CAMEL_AI_WEBHOOK_SECRET = SECRET;
 
-const { app } = require('../src/index');
+const { app, verifyCamelRunWebhook } = require('../src/index');
 
-function sign(id, timestamp, body, secret = SECRET) {
-  const key = Buffer.from(secret.replace(/^whsec_/, ''), 'base64');
-  const digest = crypto.createHmac('sha256', key).update(`${id}.${timestamp}.${body}`).digest('base64');
-  return `v1,${digest}`;
+const EVENT_TYPES = [
+  'run.completed',
+  'run.failed',
+  'run.cancelled',
+  'run.input_required',
+  'agent.dream_completed',
+  'voice.session.started',
+  'voice.utterance',
+  'voice.agent.replied',
+  'voice.session.ended',
+  'usage.recorded',
+];
+
+function sign(timestamp, body, secret = SECRET) {
+  return crypto.createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex');
 }
 
 function makeEvent(type = 'run.completed', id = 'evt_test_123') {
-  return JSON.stringify({ id, type, created: Math.floor(Date.now() / 1000), data: { example: true } });
+  return JSON.stringify({
+    id,
+    type,
+    tenantId: 'tnt_test',
+    createdAt: Date.now(),
+    data: { agentId: 'agt_test', runId: 'run_test' },
+  });
 }
 
-function post(body, headers) {
-  return request(app).post('/webhooks/camel-ai').set('Content-Type', 'application/json').set(headers).send(body);
-}
-
-function signedHeaders(body, { prefix = 'webhook', id = 'evt_test_123', timestamp, secret } = {}) {
+function signedHeaders(body, { id = 'evt_test_123', type = 'run.completed', timestamp, secret } = {}) {
   const ts = String(timestamp ?? Math.floor(Date.now() / 1000));
   return {
-    [`${prefix}-id`]: id,
-    [`${prefix}-timestamp`]: ts,
-    [`${prefix}-signature`]: sign(id, ts, body, secret),
+    'x-camelrun-signature': `t=${ts},v1=${sign(ts, body, secret)}`,
+    'x-camelrun-event': type,
+    'x-camelrun-delivery': id,
+    'x-camelrun-timestamp': ts,
   };
 }
 
-describe('camelAI webhook handler', () => {
-  it('accepts a valid webhook-* signed delivery', async () => {
+function post(body, headers, contentType = 'application/json') {
+  return request(app)
+    .post('/webhooks/camel-ai')
+    .set('Content-Type', contentType)
+    .set(headers)
+    .send(body);
+}
+
+describe('camelRun v2 signature construction', () => {
+  // Known-answer test: pins the exact signed string `${t}.${rawBody}`, the
+  // HMAC-SHA256 primitive and the hex encoding against a fixed vector. If any
+  // of those three change, this fails even though every status-code test
+  // below would still pass.
+  it('matches a fixed HMAC-SHA256 hex vector over `${t}.${rawBody}`', () => {
+    const body =
+      '{"id":"evt_kat","type":"run.completed","tenantId":"tnt_kat","createdAt":1763760000000,"data":{}}';
+    const expected = 'ba59f5f856f2e608e0d8fbf4f3432c369a686e35257bf1a12c885af87371bbfa';
+
+    expect(sign('1763760000', body)).toBe(expected);
+
+    // Window disabled so the fixed 2025 timestamp stays verifiable.
+    expect(
+      verifyCamelRunWebhook(body, `t=1763760000,v1=${expected}`, SECRET, { maxAgeSeconds: null })
+    ).toBe(true);
+  });
+
+  it('uses the secret verbatim, not base64-decoded as v1 did', () => {
+    const body = makeEvent();
+    const ts = String(Math.floor(Date.now() / 1000));
+    const decodedKey = Buffer.from(SECRET, 'base64'); // the v1 key derivation
+    const wrong = crypto.createHmac('sha256', decodedKey).update(`${ts}.${body}`).digest('hex');
+
+    expect(verifyCamelRunWebhook(body, `t=${ts},v1=${wrong}`, SECRET)).toBe(false);
+  });
+
+  it('rejects a base64 digest, which is the v1 encoding', () => {
+    const body = makeEvent();
+    const ts = String(Math.floor(Date.now() / 1000));
+    const b64 = crypto.createHmac('sha256', SECRET).update(`${ts}.${body}`).digest('base64');
+
+    expect(verifyCamelRunWebhook(body, `t=${ts},v1=${b64}`, SECRET)).toBe(false);
+  });
+
+  it('does not sign the event id, unlike the v1 three-part string', () => {
+    const body = makeEvent('run.completed', 'evt_threepart');
+    const ts = String(Math.floor(Date.now() / 1000));
+    const threePart = crypto
+      .createHmac('sha256', SECRET)
+      .update(`evt_threepart.${ts}.${body}`)
+      .digest('hex');
+
+    expect(verifyCamelRunWebhook(body, `t=${ts},v1=${threePart}`, SECRET)).toBe(false);
+  });
+});
+
+describe('camelRun webhook handler', () => {
+  it('accepts a valid signed delivery', async () => {
     const body = makeEvent();
     const res = await post(body, signedHeaders(body, { id: 'evt_valid_1' }));
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ received: true });
   });
 
-  it('accepts a delivery signed the same way but sent with svix-* headers', async () => {
-    const body = makeEvent('run.started', 'evt_svix_1');
-    const res = await post(body, signedHeaders(body, { prefix: 'svix', id: 'evt_svix_1' }));
-    expect(res.status).toBe(200);
-  });
-
-  it.each([
-    'run.started', 'run.completed', 'run.failed', 'input.requested', 'input.resolved',
-    'usage.recorded', 'voice.session.started', 'voice.session.ended', 'voice.session.error',
-    'voice.utterance', 'voice.speech.started', 'voice.speech.ended', 'billing.balance.low',
-    'billing.balance.depleted', 'end_user.balance.low', 'end_user.credit.exhausted',
-    'end_user.credit.granted', 'end_user.credit.refunded', 'end_user.credit.adjusted',
-    'end_user.allowance.low',
-  ])('handles %s', async (type) => {
+  it.each(EVENT_TYPES)('handles %s', async (type) => {
     const id = `evt_${type}`;
     const body = makeEvent(type, id);
-    const res = await post(body, signedHeaders(body, { id }));
+    const res = await post(body, signedHeaders(body, { id, type }));
     expect(res.status).toBe(200);
   });
 
   it('accepts any content type because the raw bytes are verified', async () => {
     const body = makeEvent('run.failed', 'evt_ct_1');
-    const res = await request(app)
-      .post('/webhooks/camel-ai')
-      .set('Content-Type', 'text/plain')
-      .set(signedHeaders(body, { id: 'evt_ct_1' }))
-      .send(body);
+    const res = await post(body, signedHeaders(body, { id: 'evt_ct_1' }), 'text/plain');
     expect(res.status).toBe(200);
   });
 
-  it('accepts a signature list where one v1 entry matches', async () => {
-    const body = makeEvent('usage.recorded', 'evt_multi_1');
-    const headers = signedHeaders(body, { id: 'evt_multi_1' });
-    headers['webhook-signature'] = `v1,${Buffer.from('wrong').toString('base64')} ${headers['webhook-signature']}`;
-    const res = await post(body, headers);
+  it('tolerates spaces around the signature parts', async () => {
+    const body = makeEvent('run.cancelled', 'evt_spaces_1');
+    const ts = String(Math.floor(Date.now() / 1000));
+    const res = await post(body, {
+      'x-camelrun-signature': `t = ${ts} , v1 = ${sign(ts, body)}`,
+      'x-camelrun-delivery': 'evt_spaces_1',
+    });
     expect(res.status).toBe(200);
   });
 
@@ -83,27 +137,87 @@ describe('camelAI webhook handler', () => {
     expect(res.status).toBe(400);
   });
 
-  it("rejects a signature made with another endpoint's secret", async () => {
+  it('rejects a signature made with another endpoint secret', async () => {
     const body = makeEvent();
-    const other = 'whsec_' + Buffer.from('some_other_endpoint_secret').toString('base64');
-    const res = await post(body, signedHeaders(body, { id: 'evt_other_1', secret: other }));
+    const res = await post(
+      body,
+      signedHeaders(body, { id: 'evt_other_1', secret: 'some_other_endpoint_secret' })
+    );
     expect(res.status).toBe(400);
   });
 
-  it('rejects a timestamp outside the 5-minute window', async () => {
+  it('rejects a timestamp outside the default 5-minute window', async () => {
     const body = makeEvent();
     const old = Math.floor(Date.now() / 1000) - 600;
     const res = await post(body, signedHeaders(body, { id: 'evt_old_1', timestamp: old }));
     expect(res.status).toBe(400);
   });
 
-  it('rejects missing signature headers', async () => {
+  it('rejects a replayed timestamp signed for a different time', async () => {
+    // The signature is valid for its own `t`, but `t` is moved forward: the
+    // digest no longer matches because `t` is part of the signed string.
+    const body = makeEvent();
+    const ts = Math.floor(Date.now() / 1000);
+    const res = await post(body, {
+      'x-camelrun-signature': `t=${ts},v1=${sign(String(ts - 600), body)}`,
+      'x-camelrun-delivery': 'evt_moved_1',
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects a missing signature header', async () => {
     const res = await post(makeEvent(), {});
     expect(res.status).toBe(400);
   });
 
-  it('rejects a missing body', async () => {
-    const res = await request(app).post('/webhooks/camel-ai').set(signedHeaders('', { id: 'evt_empty' }));
+  it('rejects a signature header with no v1 part', async () => {
+    const body = makeEvent();
+    const ts = String(Math.floor(Date.now() / 1000));
+    const res = await post(body, { 'x-camelrun-signature': `t=${ts}` });
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects a non-numeric timestamp', async () => {
+    const body = makeEvent();
+    const res = await post(body, { 'x-camelrun-signature': `t=not-a-number,v1=${sign('0', body)}` });
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects a non-hex signature', async () => {
+    const body = makeEvent();
+    const ts = String(Math.floor(Date.now() / 1000));
+    const res = await post(body, { 'x-camelrun-signature': `t=${ts},v1=zzzz` });
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects v1 Standard Webhooks headers, which v2 no longer sends', async () => {
+    const body = makeEvent();
+    const ts = String(Math.floor(Date.now() / 1000));
+    const res = await post(body, {
+      'webhook-id': 'evt_v1',
+      'webhook-timestamp': ts,
+      'webhook-signature': `v1,${crypto.createHmac('sha256', SECRET).update(`evt_v1.${ts}.${body}`).digest('base64')}`,
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects a correctly signed body that is not JSON', async () => {
+    const body = 'not json at all';
+    const ts = String(Math.floor(Date.now() / 1000));
+    const res = await post(body, {
+      'x-camelrun-signature': `t=${ts},v1=${sign(ts, body)}`,
+      'x-camelrun-delivery': 'evt_notjson',
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects a correctly signed JSON array, which is not an envelope', async () => {
+    const body = '[]';
+    const ts = String(Math.floor(Date.now() / 1000));
+    const res = await post(body, {
+      'x-camelrun-signature': `t=${ts},v1=${sign(ts, body)}`,
+      'x-camelrun-delivery': 'evt_array',
+    });
     expect(res.status).toBe(400);
   });
 
