@@ -112,6 +112,10 @@ The SDK (Node/TypeScript and Python) verifies the signature, validates the times
 | `speech_to_text_transcription` | An async transcription requested with `webhook=true` completes | Store the transcript |
 | `webhook_error` | That transcription fails (fields are top-level, no `data`) | Log `error_message`, retry |
 | `flows_generation` | An image or video generation completes or fails | Download `content_url` within an hour |
+| `flows_template_run` | A template run completes or fails | Read the run's outputs |
+| `convai_alerting_notification` | An agent monitoring alert triggers or resolves (`event.name` is `triggered`, `auto_resolved` or `resolved`) | Page the on-call team |
+
+`flows_generation` and `flows_template_run` share one subscription — tick **Image & Video API generation or template run completed**, or pass the `flows` event to the workspace-webhook update API.
 
 Post-call events for one conversation share `data.conversation_id`, so key on `type` plus `conversation_id`, or on the `ElevenLabs-Webhook-Delivery-Id` header, which stays the same across retries. See the [Webhooks](https://elevenlabs.io/docs/eleven-api/resources/webhooks) and [post-call webhooks](https://elevenlabs.io/docs/eleven-agents/workflows/post-call-webhooks) docs.
 
