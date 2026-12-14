@@ -94,6 +94,13 @@ audit events API instead. Note that `client_consents.revoked` (an administrator 
 arrangements of one *client*) is a different subject from the deliverable `consent.revoked` (a
 single CDR arrangement revoked); `customer_consents.revoked` is a third.
 
+The catalog page is not exhaustive either: it groups 38 subjects, while the `AuditEvent.event_subject`
+enum in the Admin API spec (<https://docs.secureauth.com/iam/openapi/admin.yaml>) carries 45 —
+`application_assignment` (payloads `application_assignment_created` / `application_assignment_deleted`),
+`application_membership`, `authorization_details`, `claims`, `device`, `post_authn` and `request`
+are spec-documented events with no catalog section. Their delivery over webhooks isn't stated
+either way; check the spec before assuming an event doesn't exist.
+
 ## Environment Variables
 
 ```bash

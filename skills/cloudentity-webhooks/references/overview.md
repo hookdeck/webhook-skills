@@ -54,10 +54,21 @@ Mind the three similarly-named consent subjects — only the first is webhook-de
 |---------|---------------|-------------|
 | `consent.revoked` | A CDR arrangement is revoked, by the data recipient or through the management API | Yes |
 | `client_consents.revoked` | An administrator revokes all CDR arrangements of one **client** through the management API | No |
-| `customer_consents.revoked` | An administrator revokes all CDR arrangements of one **customer** through the management API | Not listed as blocked, but undocumented for webhooks — treat as unconfirmed |
+| `customer_consents.revoked` | An administrator revokes all CDR arrangements of one **customer** through the management API | In the catalog and not named in the blocked note — presumed yes, unconfirmed |
 
-There is no `application_assignment` subject in the audit event catalog; application-assignment
-changes are not published as audit events.
+### The catalog is not a complete subject list
+
+The catalog page groups 38 subjects. The Admin API spec's `AuditEvent.event_subject` enum
+(<https://docs.secureauth.com/iam/openapi/admin.yaml>) carries 45. Seven subjects are enumerated in
+the spec but have no section on the catalog page: `application_assignment`,
+`application_membership`, `authorization_details`, `claims`, `device`, `post_authn` and `request`.
+
+`application_assignment` is the clearest case — the spec's `AuditEventPayloads` schema defines both
+`application_assignment_created` and `application_assignment_deleted`, so `application_assignment.created`
+and `application_assignment.deleted` are real audit events with documented payloads. Whether they
+reach a webhook is not stated either way: they are absent from the catalog's blocked note *and*
+from its event sections. Treat the seven as real-but-unconfirmed for delivery, and don't read a
+subject's absence from the catalog page as evidence the event doesn't exist.
 
 ## Event Payload Structure
 
@@ -100,10 +111,14 @@ of it personal data. Iterate over `audit_events` and handle each entry on its ow
 
 ## Full Event Reference
 
-The [Audit event catalog](https://docs.secureauth.com/iam/audit-event-catalog) is the authoritative
-enumeration — every subject, every action, and which workspace profiles record it. The event table
-on [Set up webhooks](https://docs.secureauth.com/iam/set-up-webhooks) is explicitly labelled
-"Example events" and defers to the catalog. See also the
+Use two surfaces together. The
+[Audit event catalog](https://docs.secureauth.com/iam/audit-event-catalog) is the prose reference —
+subject, action, and which workspace profiles record it — and the event table on
+[Set up webhooks](https://docs.secureauth.com/iam/set-up-webhooks) is explicitly labelled "Example
+events" and defers to it. The catalog is not exhaustive, though: the `AuditEvent.event_subject`
+enum in the Admin API spec (<https://docs.secureauth.com/iam/openapi/admin.yaml>) lists seven
+subjects the catalog page has no section for, so check the spec before concluding an event doesn't
+exist. See also the
 [Admin API reference](https://docs.secureauth.com/iam/docs/api/admin#operation/listAuditEvents)
 (`audit_events.payload` lists every payload key) and
 [Integrating external logging solutions](https://docs.secureauth.com/iam/integrating-external-logging-solutions-with-secureauth-audit-events).
