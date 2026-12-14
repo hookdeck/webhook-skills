@@ -1,7 +1,7 @@
 {
   "name": "camel-ai-webhooks-express",
   "version": "1.0.0",
-  "description": "camelAI (camelRun) webhook handler with Express and Standard Webhooks signature verification",
+  "description": "camelAI (camelRun v2) webhook handler with Express and X-CamelRun-Signature HMAC verification",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
@@ -9,8 +9,7 @@
   },
   "dependencies": {
     "dotenv": "^18.0.9",
-    "express": "^5.3.0",
-    "standardwebhooks": "^1.1.1"
+    "express": "^5.3.0"
   },
   "devDependencies": {
     "jest": "^30.5.2",

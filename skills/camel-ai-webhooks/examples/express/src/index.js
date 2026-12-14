@@ -2,61 +2,99 @@
 // https://github.com/hookdeck/webhook-skills
 
 require('dotenv').config({ quiet: true });
+const crypto = require('crypto');
 const express = require('express');
-const { Webhook } = require('standardwebhooks');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 // ---------------------------------------------------------------------------
-// camelAI (camelRun) webhooks follow Standard Webhooks:
-//   webhook-id         the event id (evt_...), stable across retries
-//   webhook-timestamp  Unix seconds when the attempt was sent
-//   webhook-signature  one or more space-separated "v1,<base64 HMAC-SHA256>"
-// Signed content: `${webhook-id}.${webhook-timestamp}.${rawBody}`
-// Key: base64-decode of the endpoint's secret after its `whsec_` prefix.
-// This handler also accepts the svix-* spelling of the same three headers.
+// camelRun v2 webhooks are signed with a custom HMAC header:
+//   X-CamelRun-Signature  t=<unixSeconds>,v1=<hmacSha256Hex>
+//   X-CamelRun-Event      the event type (e.g. "run.completed")
+//   X-CamelRun-Delivery   unique event id (evt_...), stable across retries
+//   X-CamelRun-Timestamp  Unix seconds, matching `t` in the signature
+//
+// Signed content: `${t}.${rawBody}` — HMAC-SHA256, hex-encoded.
+// The key is the endpoint's secret verbatim: there is no prefix to strip and
+// nothing to base64-decode.
+//
+// This replaces the Standard Webhooks scheme camelRun v1 used (webhook-id /
+// webhook-timestamp / webhook-signature with a base64 digest and a `whsec_`
+// secret). v1 headers are not accepted here; see references/verification.md.
 // ---------------------------------------------------------------------------
 
+/** Default freshness window, matching camelAI's own reference verifier. */
+const DEFAULT_MAX_AGE_SECONDS = 300;
+
 /**
- * Read the three signature headers, preferring webhook-* and falling back to
- * svix-* when webhook-id is absent.
+ * Parse `t=<unixSeconds>,v1=<hex>` into its parts.
  *
- * @param {(name: string) => string | undefined} get - header lookup
- * @returns {{id?: string, timestamp?: string, signature?: string}}
+ * `t` is required to be a plain run of digits. camelAI's published verifier
+ * reads it with Number() and then interpolates the result back into the signed
+ * string, so restricting it to digits keeps this implementation byte-identical
+ * to theirs for every value a real delivery can carry, with no room for a
+ * numeric round-trip (`1e9`, `1700000000.0`) to change the signed content.
+ *
+ * @param {string | undefined | null} header - raw X-CamelRun-Signature value
+ * @returns {{timestamp: string, signature: string} | null} null if malformed
  */
-function extractSignatureHeaders(get) {
-  const prefix = get('webhook-id') ? 'webhook' : 'svix';
-  return {
-    id: get(`${prefix}-id`),
-    timestamp: get(`${prefix}-timestamp`),
-    signature: get(`${prefix}-signature`),
-  };
+function parseSignatureHeader(header) {
+  if (!header) return null;
+
+  const parts = {};
+  for (const part of header.split(',')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    parts[part.slice(0, idx).trim()] = part.slice(idx + 1).trim();
+  }
+
+  const timestamp = parts.t;
+  const signature = parts.v1;
+  if (!timestamp || !/^[0-9]+$/.test(timestamp) || !signature) return null;
+  if (!/^[0-9a-fA-F]+$/.test(signature) || signature.length % 2 !== 0) return null;
+
+  return { timestamp, signature };
 }
 
 /**
- * Verify a camelAI delivery with the Standard Webhooks library. It enforces a
- * fixed 5-minute timestamp window, recomputes the HMAC over the raw body, and
- * compares in constant time against every `v1,` entry. The library expects
- * webhook-* names, so the values are passed under those names whichever prefix
- * the request used.
+ * Verify a camelRun v2 delivery.
  *
- * Hookdeck retries and replays resend the original timestamp, so a retry later
- * than 5 minutes is rejected here. See references/verification.md for a manual
- * verifier without the window.
+ * Recomputes HMAC-SHA256 over `${t}.${rawBody}` and compares the hex digest in
+ * constant time. The freshness window is configurable because Hookdeck retries
+ * and replays resend the *original* timestamp: pass `maxAgeSeconds: null` to
+ * drop the window entirely and rely on event-id dedupe instead.
  *
- * @param {string} rawBody - the exact body camelAI sent
- * @param {{id?: string, timestamp?: string, signature?: string}} sig
- * @param {string} secret - the endpoint's whsec_ signing secret
- * @returns {object} the parsed, verified event
- * @throws {Error} if verification fails
+ * @param {string} rawBody - the exact body camelRun sent, before any parsing
+ * @param {string | undefined | null} signatureHeader - X-CamelRun-Signature
+ * @param {string} secret - the endpoint's signing secret, used verbatim
+ * @param {{maxAgeSeconds?: number | null}} [options]
+ * @returns {boolean} true only if the signature is valid and fresh enough
  */
-function verifyCamelAiWebhook(rawBody, sig, secret = process.env.CAMEL_AI_WEBHOOK_SECRET) {
-  return new Webhook(secret).verify(rawBody, {
-    'webhook-id': sig.id,
-    'webhook-timestamp': sig.timestamp,
-    'webhook-signature': sig.signature,
-  }); // throws WebhookVerificationError; returns the parsed JSON body
+function verifyCamelRunWebhook(
+  rawBody,
+  signatureHeader,
+  secret = process.env.CAMEL_AI_WEBHOOK_SECRET,
+  { maxAgeSeconds = DEFAULT_MAX_AGE_SECONDS } = {}
+) {
+  const parsed = parseSignatureHeader(signatureHeader);
+  if (!parsed || !secret) return false;
+
+  const { timestamp, signature } = parsed;
+
+  if (maxAgeSeconds !== null) {
+    const age = Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp));
+    if (age > maxAgeSeconds) return false;
+  }
+
+  const expected = crypto
+    .createHmac('sha256', secret)
+    .update(`${timestamp}.${rawBody}`)
+    .digest('hex');
+
+  const received = Buffer.from(signature, 'hex');
+  const computed = Buffer.from(expected, 'hex');
+  return received.length === computed.length && crypto.timingSafeEqual(received, computed);
 }
 
 // In-memory dedupe for the demo. Use Redis or your database in production.
@@ -68,15 +106,31 @@ function handleEvent(event) {
 
   switch (type) {
     // --- Runs ----------------------------------------------------------------
-    case 'run.started':
     case 'run.completed':
-    case 'run.failed':
-      console.log(`${type}: event ${event.id}`);
+      // data: { agentId, agentKey, runId, text, output, usage, filesChanged }
+      console.log(`${type}: run ${data.runId} finished`);
+      break;
+    case 'run.failed': // data carries `error`
+    case 'run.cancelled':
+      console.log(`${type}: run ${data.runId}`);
       break;
 
     // --- Human input ---------------------------------------------------------
-    case 'input.requested':
-    case 'input.resolved':
+    case 'run.input_required':
+      // A run paused for human approval, a question, or MCP elicitation.
+      console.log(`${type}: run ${data.runId} is waiting on input`);
+      break;
+
+    // --- Dreaming (memory consolidation) -------------------------------------
+    case 'agent.dream_completed':
+      console.log(`${type}: agent ${data.agentId} consolidated memory`);
+      break;
+
+    // --- Voice ---------------------------------------------------------------
+    case 'voice.session.started':
+    case 'voice.utterance':
+    case 'voice.agent.replied':
+    case 'voice.session.ended':
       console.log(`${type}: ${JSON.stringify(data)}`);
       break;
 
@@ -85,38 +139,14 @@ function handleEvent(event) {
       console.log(`Usage recorded: ${JSON.stringify(data)}`);
       break;
 
-    // --- Voice sessions ------------------------------------------------------
-    case 'voice.session.started':
-    case 'voice.session.ended':
-    case 'voice.session.error':
-    case 'voice.utterance':
-    case 'voice.speech.started':
-    case 'voice.speech.ended':
-      console.log(`${type}: ${JSON.stringify(data)}`);
-      break;
-
-    // --- Billing -------------------------------------------------------------
-    case 'billing.balance.low':
-    case 'billing.balance.depleted':
-      console.log(`${type}: ${JSON.stringify(data)}`);
-      break;
-
-    // --- End-user credits ----------------------------------------------------
-    case 'end_user.balance.low':
-    case 'end_user.credit.exhausted':
-    case 'end_user.credit.granted':
-    case 'end_user.credit.refunded':
-    case 'end_user.credit.adjusted':
-    case 'end_user.allowance.low':
-      console.log(`${type}: ${JSON.stringify(data)}`);
-      break;
-
     default:
-      console.log(`Unhandled camelAI event type: ${type}`);
+      // v1 types (run.started, input.requested, billing.*, end_user.credit.*)
+      // are no longer documented and should not arrive on a v2 endpoint.
+      console.log(`Unhandled camelRun event type: ${type}`);
   }
 }
 
-// camelAI webhook endpoint. express.raw({ type: '*/*' }) keeps the exact bytes
+// camelRun webhook endpoint. express.raw({ type: '*/*' }) keeps the exact bytes
 // for the HMAC whatever Content-Type arrives; express.json() would re-serialise
 // the body and break verification. Parse only after the check.
 app.post('/webhooks/camel-ai', express.raw({ type: '*/*' }), (req, res) => {
@@ -126,40 +156,45 @@ app.post('/webhooks/camel-ai', express.raw({ type: '*/*' }), (req, res) => {
     return res.status(500).json({ error: 'Webhook secret not configured' });
   }
 
-  const sig = extractSignatureHeaders((name) => req.get(name));
-  if (!sig.id || !sig.timestamp || !sig.signature) {
-    return res.status(400).json({ error: 'Missing webhook signature headers' });
+  const signatureHeader = req.get('x-camelrun-signature');
+  if (!signatureHeader) {
+    return res.status(400).json({ error: 'Missing X-CamelRun-Signature header' });
   }
 
   const rawBody = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '';
 
-  let event;
-  try {
-    event = verifyCamelAiWebhook(rawBody, sig);
-  } catch (err) {
-    console.error('camelAI webhook verification failed:', err.message);
+  if (!verifyCamelRunWebhook(rawBody, signatureHeader)) {
+    console.error('camelRun webhook verification failed');
     return res.status(400).json({ error: 'Invalid signature' });
   }
 
-  // A correctly signed but empty or non-JSON body is not an event envelope.
-  if (!event || typeof event !== 'object') {
+  // Parse only after the signature checks out.
+  let event;
+  try {
+    event = JSON.parse(rawBody);
+  } catch {
+    return res.status(400).json({ error: 'Invalid JSON payload' });
+  }
+
+  // A correctly signed but non-object body is not an event envelope.
+  if (!event || typeof event !== 'object' || Array.isArray(event)) {
     return res.status(400).json({ error: 'Invalid payload' });
   }
 
   // Retries reuse the same event id; acknowledge duplicates with 200.
-  const eventId = event.id || sig.id;
+  const eventId = event.id || req.get('x-camelrun-delivery');
   if (processedEventIds.has(eventId)) {
     return res.status(200).json({ received: true, duplicate: true });
   }
 
   try {
-    // camelAI needs a 2xx within 10 seconds. In production, enqueue the event
-    // here and process it asynchronously. Retries can reorder, so order by
-    // event.created (Unix seconds), not arrival.
+    // Return a 2xx quickly and process heavy work asynchronously: in
+    // production, enqueue here. Retries can reorder, so order by
+    // event.createdAt (Unix MILLISECONDS in v2), not arrival.
     handleEvent(event);
     processedEventIds.add(eventId);
   } catch (err) {
-    console.error('Error handling camelAI event:', err);
+    console.error('Error handling camelRun event:', err);
     return res.status(500).json({ error: 'Internal server error' });
   }
 
@@ -178,4 +213,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, server, verifyCamelAiWebhook, extractSignatureHeaders };
+module.exports = { app, server, verifyCamelRunWebhook, parseSignatureHeader };
