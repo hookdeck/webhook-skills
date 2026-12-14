@@ -1,8 +1,9 @@
 name: gocardless
 displayName: GoCardless
 docs:
-  webhooks: https://developer.gocardless.com/api-reference/#appendix-webhooks
-  verification: https://developer.gocardless.com/getting-started/api/staying-up-to-date-with-webhooks/
+  webhooks: https://docs.gocardless.com/docs/api-reference/webhooks
+  verification: https://docs.gocardless.com/docs/getting-started/stay-up-to-date-with-webhooks
+  events: https://docs.gocardless.com/docs/api-reference/events
 notes: >
   Bank debit / recurring payments platform. Verify with the Webhook-Signature header:
   HMAC-SHA256 (hex) over the raw request body using the webhook endpoint secret. Compare with

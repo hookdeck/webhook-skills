@@ -108,8 +108,19 @@ GoCardless events combine a `resource_type` with an `action`. The most common:
 | `refunds` | `failed` | Refund failed |
 | `subscriptions` | `created` | Subscription created |
 | `subscriptions` | `cancelled` | Subscription cancelled |
+| `billing_requests` | `fulfilled` | Billing request fulfilled; the underlying resources were created |
+| `billing_requests` | `bank_authorisation_failed` | A Pay-by-Bank authorisation on the billing request failed |
 
-See [overview.md](references/overview.md) for the full action list per resource type.
+If you use Billing Requests (GoCardless Components, hosted pages, the drop-in
+flow, or Pay by Bank), `billing_requests` is the resource type you will see most
+— it has 19 documented actions covering the whole payer flow.
+
+See [overview.md](references/overview.md) for the complete, verified action list
+per resource type. Match on `resource_type` **and** `action` together: GoCardless
+reuses the same strings for mandate *statuses* and `details.cause` values, so
+e.g. `consumed` is both a mandate status and a `mandates` action, and
+`customer_approval_denied` is both a `mandates` cancellation cause and an action
+on `payments` and `subscriptions`.
 
 ## Environment Variables
 
