@@ -40,6 +40,25 @@ Other documented events: `group.updated`, `group.deleted`, `credential.created`,
 `organization.updated`, `organization.deleted`, `schema.created`, `pool.created`,
 `service.created`, `server.created`, `role.granted`.
 
+### Events Webhooks Cannot Deliver
+
+A handful of audit events are recorded in the audit log but are **not** deliverable over a webhook.
+The [Audit event catalog](https://docs.secureauth.com/iam/audit-event-catalog) states: "Webhooks
+can't deliver `user.added_to_group`, `user.removed_from_group`, `client_consents.revoked`, and
+`import.failed` yet. These events appear in audit logs as listed." Retrieve those from the list
+audit events API rather than waiting for a delivery.
+
+Mind the three similarly-named consent subjects — only the first is webhook-deliverable:
+
+| Subject | Recorded when | Deliverable |
+|---------|---------------|-------------|
+| `consent.revoked` | A CDR arrangement is revoked, by the data recipient or through the management API | Yes |
+| `client_consents.revoked` | An administrator revokes all CDR arrangements of one **client** through the management API | No |
+| `customer_consents.revoked` | An administrator revokes all CDR arrangements of one **customer** through the management API | Not listed as blocked, but undocumented for webhooks — treat as unconfirmed |
+
+There is no `application_assignment` subject in the audit event catalog; application-assignment
+changes are not published as audit events.
+
 ## Event Payload Structure
 
 SecureAuth sends audit events in JSON batches:
@@ -81,7 +100,10 @@ of it personal data. Iterate over `audit_events` and handle each entry on its ow
 
 ## Full Event Reference
 
-See [Set up webhooks](https://docs.secureauth.com/iam/set-up-webhooks), the
+The [Audit event catalog](https://docs.secureauth.com/iam/audit-event-catalog) is the authoritative
+enumeration — every subject, every action, and which workspace profiles record it. The event table
+on [Set up webhooks](https://docs.secureauth.com/iam/set-up-webhooks) is explicitly labelled
+"Example events" and defers to the catalog. See also the
 [Admin API reference](https://docs.secureauth.com/iam/docs/api/admin#operation/listAuditEvents)
 (`audit_events.payload` lists every payload key) and
 [Integrating external logging solutions](https://docs.secureauth.com/iam/integrating-external-logging-solutions-with-secureauth-audit-events).
