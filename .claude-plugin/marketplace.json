@@ -5,7 +5,7 @@
     "email": "phil@hookdeck.com"
   },
   "metadata": {
-    "description": "Webhook integration skills for AI coding agents: provider skills (Stripe, Shopify, GitHub, and 848 others) plus framework-agnostic handler patterns and Hookdeck infrastructure plugins for receiving, verifying, and delivering webhooks across Express, Next.js, and FastAPI.",
+    "description": "Webhook integration skills for AI coding agents: provider skills (Stripe, Shopify, GitHub, and 886 others) plus framework-agnostic handler patterns and Hookdeck infrastructure plugins for receiving, verifying, and delivering webhooks across Express, Next.js, and FastAPI.",
     "version": "0.1.0"
   },
   "plugins": [
@@ -414,6 +414,27 @@
       ]
     },
     {
+      "name": "ahasend-webhooks",
+      "description": "Receive and verify AhaSend webhooks. Use when setting up AhaSend email webhook handlers, debugging webhook-signature verification (Standard Webhooks headers, keyed with the whole aha-whsec- secret), or handling message.delivered, message.bounced, message.failed, message.opened, message.clicked and suppression.created events.",
+      "source": "./skills/ahasend-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/ahasend-webhooks",
+      "keywords": [
+        "webhooks",
+        "ahasend"
+      ]
+    },
+    {
       "name": "aimfox-webhooks",
       "description": "Receive and authenticate Aimfox webhooks. Use when setting up an Aimfox webhook endpoint, checking the Authentication Header, debugging 401s, or handling LinkedIn automation events like new_connection, accepted, new_reply, message and account_logged_out.",
       "source": "./skills/aimfox-webhooks",
@@ -668,6 +689,27 @@
       ]
     },
     {
+      "name": "anchor-webhooks",
+      "description": "Receive and verify Anchor (getanchor.co) webhooks. Use when setting up Anchor banking-as-a-service webhook handlers, debugging x-anchor-signature verification (base64 of the HMAC-SHA1 hex digest), or handling events like account.opened, payment.settled, nip.transfer.successful and customer.identification.approved.",
+      "source": "./skills/anchor-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/anchor-webhooks",
+      "keywords": [
+        "webhooks",
+        "anchor"
+      ]
+    },
+    {
       "name": "api-video-webhooks",
       "description": "Receive and verify api.video webhooks. Use when setting up api.video webhook handlers, debugging X-Api-Video-Signature verification, or handling video and live stream events like video.source.recorded, video.encoding.quality.completed, live-stream.broadcast.started and live-stream.broadcast.ended.",
       "source": "./skills/api-video-webhooks",
@@ -750,6 +792,27 @@
       "keywords": [
         "webhooks",
         "appstle"
+      ]
+    },
+    {
+      "name": "appwrite-webhooks",
+      "description": "Receive and verify Appwrite webhooks. Use when setting up Appwrite (appwrite.io) webhook handlers, debugging X-Appwrite-Webhook-Signature-256 verification (sha256= hex HMAC of delivery id, timestamp and raw body), or handling events like users.*.create, tablesdb.*.tables.*.rows.*.create, databases.*.collections.*.documents.*.create and buckets.*.files.*.create.",
+      "source": "./skills/appwrite-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/appwrite-webhooks",
+      "keywords": [
+        "webhooks",
+        "appwrite"
       ]
     },
     {
@@ -1692,6 +1755,27 @@
         "webhooks",
         "bill",
         "com"
+      ]
+    },
+    {
+      "name": "billit-webhooks",
+      "description": "Receive and verify Billit webhooks (Belgian e-invoicing and Peppol platform). Use when setting up Billit webhook handlers, debugging Billit-Signature (t=,s=) HMAC-SHA256 signature verification, or handling Order and Message updates (WebhookUpdateTypeTC I/U/D) such as Peppol e-invoice statuses Sent, Delivered, Accepted and Refused.",
+      "source": "./skills/billit-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/billit-webhooks",
+      "keywords": [
+        "webhooks",
+        "billit"
       ]
     },
     {
@@ -2744,6 +2828,48 @@
       ]
     },
     {
+      "name": "chatwoot-webhooks",
+      "description": "Receive and verify Chatwoot webhooks. Use when setting up Chatwoot webhook handlers, debugging X-Chatwoot-Signature / X-Chatwoot-Timestamp signature verification, or handling Chatwoot customer support inbox events like message_created, conversation_created and conversation_status_changed.",
+      "source": "./skills/chatwoot-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/chatwoot-webhooks",
+      "keywords": [
+        "webhooks",
+        "chatwoot"
+      ]
+    },
+    {
+      "name": "chatwork-webhooks",
+      "description": "Receive and verify Chatwork webhooks. Use when setting up Chatwork webhook handlers or chat bots, debugging X-ChatWorkWebhookSignature verification (base64 HMAC-SHA256 keyed with the base64-decoded webhook token), or handling message_created, message_updated and mention_to_me events.",
+      "source": "./skills/chatwork-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/chatwork-webhooks",
+      "keywords": [
+        "webhooks",
+        "chatwork"
+      ]
+    },
+    {
       "name": "check-hq-webhooks",
       "description": "Receive and verify Check (checkhq.com) payroll API webhooks. Use when setting up Check webhook handlers, debugging Check-Signature verification, or handling payroll, payment and employee events like payroll updated, payment status_change, and employee created.",
       "source": "./skills/check-hq-webhooks",
@@ -2763,6 +2889,27 @@
         "webhooks",
         "check",
         "hq"
+      ]
+    },
+    {
+      "name": "checkbook-webhooks",
+      "description": "Receive and verify Checkbook (checkbook.io) webhooks. Use when setting up Checkbook webhook handlers for digital checks and payouts, debugging the `signature` header (nonce plus hex HMAC-SHA256 of the raw body followed by the nonce), or handling payment (CHECK), INVOICE, ACCOUNT, PREFUND_ACCOUNT, CHECKBOOK and USER status updates.",
+      "source": "./skills/checkbook-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/checkbook-webhooks",
+      "keywords": [
+        "webhooks",
+        "checkbook"
       ]
     },
     {
@@ -4373,6 +4520,27 @@
       ]
     },
     {
+      "name": "docuseal-webhooks",
+      "description": "Receive and verify DocuSeal webhooks. Use when setting up DocuSeal document signing webhook handlers, debugging X-Docuseal-Signature verification (timestamp plus hex HMAC-SHA256 keyed with the whole whsec_ secret), or handling events like form.completed, form.declined, submission.completed, submission.expired and template.created.",
+      "source": "./skills/docuseal-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/docuseal-webhooks",
+      "keywords": [
+        "webhooks",
+        "docuseal"
+      ]
+    },
+    {
       "name": "docusign-webhooks",
       "description": "Receive and verify DocuSign Connect webhooks. Use when setting up DocuSign webhook handlers, debugging HMAC signature verification of the X-DocuSign-Signature-1 header, or handling eSignature events like envelope-sent, envelope-completed, and recipient-completed.",
       "source": "./skills/docusign-webhooks",
@@ -4434,6 +4602,27 @@
       "keywords": [
         "webhooks",
         "dojah"
+      ]
+    },
+    {
+      "name": "dojo-webhooks",
+      "description": "Receive and verify Dojo webhooks. Use when setting up Dojo (dojo.tech) payment webhook handlers, debugging dojo-signature verification (sha256= plus dash-separated uppercase hex), or handling events like payment_intent.status_updated, payment_intent.created and terminal_session.status_updated.",
+      "source": "./skills/dojo-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/dojo-webhooks",
+      "keywords": [
+        "webhooks",
+        "dojo"
       ]
     },
     {
@@ -5222,6 +5411,27 @@
       ]
     },
     {
+      "name": "finch-webhooks",
+      "description": "Receive and verify Finch (tryfinch.com) employment API webhooks. Use when setting up Finch webhook handlers, debugging Finch-Signature verification (v1 list, base64 HMAC-SHA256 with the base64-decoded secret), or handling account.updated, job.initial_data_sync_org.succeeded, job.data_sync_all.completed, directory, employment, individual, payment and pay_statement events.",
+      "source": "./skills/finch-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/finch-webhooks",
+      "keywords": [
+        "webhooks",
+        "finch"
+      ]
+    },
+    {
       "name": "fingerprint-webhooks",
       "description": "Receive and verify Fingerprint webhooks. Use when configuring Fingerprint webhook endpoints, debugging fpjs-event-signature signatures, or handling identification.",
       "source": "./skills/fingerprint-webhooks",
@@ -5240,6 +5450,27 @@
       "keywords": [
         "webhooks",
         "fingerprint"
+      ]
+    },
+    {
+      "name": "finix-webhooks",
+      "description": "Receive and verify Finix payments webhooks. Use when setting up Finix webhook handlers, debugging Finix-Signature verification (timestamp plus hex HMAC-SHA256 of \"<timestamp>:<raw body>\"), configuring Basic or Bearer webhook authentication, or handling events like transfer created/updated, authorization created, merchant underwritten and dispute created.",
+      "source": "./skills/finix-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/finix-webhooks",
+      "keywords": [
+        "webhooks",
+        "finix"
       ]
     },
     {
@@ -5751,6 +5982,28 @@
       ]
     },
     {
+      "name": "frame-io-webhooks",
+      "description": "Receive and verify Frame.io (Adobe) webhooks. Use when setting up Frame.io V4 webhook handlers, debugging X-Frameio-Signature verification (v0= hex HMAC-SHA256 of v0:timestamp:body), or handling file.ready, file.created, file.upload.completed, comment.created and other file, folder, project and share events.",
+      "source": "./skills/frame-io-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/frame-io-webhooks",
+      "keywords": [
+        "webhooks",
+        "frame",
+        "io"
+      ]
+    },
+    {
       "name": "freemius-webhooks",
       "description": "Receive and verify Freemius webhooks (monetization platform for SaaS, WordPress plugins and themes, and desktop software). Use when setting up Freemius webhook handlers, debugging x-signature verification (HMAC-SHA256 of the raw body with the product secret key), or handling events like license.activated, license.cancelled, subscription.created, payment.created, payment.refund and user.created.",
       "source": "./skills/freemius-webhooks",
@@ -5945,6 +6198,27 @@
         "webhooks",
         "general",
         "translation"
+      ]
+    },
+    {
+      "name": "ghost-webhooks",
+      "description": "Receive and verify Ghost webhooks. Use when setting up Ghost (ghost.org) custom integration webhook handlers, debugging X-Ghost-Signature verification, working out which event a Ghost webhook body belongs to, or handling events like post.published, post.added, page.published, member.added, member.deleted or site.changed.",
+      "source": "./skills/ghost-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/ghost-webhooks",
+      "keywords": [
+        "webhooks",
+        "ghost"
       ]
     },
     {
@@ -6383,6 +6657,27 @@
         "baas",
         "banking",
         "fintech"
+      ]
+    },
+    {
+      "name": "greenhouse-webhooks",
+      "description": "Receive and verify Greenhouse Recruiting webhooks (web hooks). Use when setting up Greenhouse ATS webhook handlers, debugging the `Signature: sha256 <hex>` header verification, or handling recruiting events like new_candidate_application, candidate_stage_change, hire_candidate, offer_created and interview_scheduled.",
+      "source": "./skills/greenhouse-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/greenhouse-webhooks",
+      "keywords": [
+        "webhooks",
+        "greenhouse"
       ]
     },
     {
@@ -7219,6 +7514,27 @@
       ]
     },
     {
+      "name": "infisical-webhooks",
+      "description": "Receive and verify Infisical webhooks. Use when setting up Infisical project webhook handlers, debugging x-infisical-signature verification, or reacting to secret changes with events like secrets.modified, secrets.rotation-failed, honey-token.triggered, or the test event.",
+      "source": "./skills/infisical-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/infisical-webhooks",
+      "keywords": [
+        "webhooks",
+        "infisical"
+      ]
+    },
+    {
       "name": "ingenious-build-webhooks",
       "description": "Receive and authenticate INGENIOUS.BUILD Custom Accounting Integration webhooks. Use when setting up an INGENIOUS.BUILD webhook endpoint, checking the auth header you add to each webhook URL, debugging 401s, or handling invoice_exported_to_accounting, contract_exported_to_accounting and budget_exported_to_accounting events.",
       "source": "./skills/ingenious-build-webhooks",
@@ -7584,6 +7900,27 @@
       ]
     },
     {
+      "name": "juro-webhooks",
+      "description": "Receive and verify Juro webhooks. Use when setting up a Juro contract automation (CLM) webhook handler, verifying the `signature: sha256 <hex>` header (hex HMAC-SHA256 of the raw body keyed with the webhook's secret key), debugging why a Juro signature never matches, or handling contract events such as contract.signed, contract.created and contract.approval_requested.",
+      "source": "./skills/juro-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/juro-webhooks",
+      "keywords": [
+        "webhooks",
+        "juro"
+      ]
+    },
+    {
       "name": "justt-webhooks",
       "description": "Receive and verify Justt webhooks, which follow the Standard Webhooks specification. Use when setting up a Justt chargeback webhook endpoint, getting the whsec_ signing secret, debugging webhook-id / webhook-timestamp / webhook-signature verification, or handling events like chargeback.created, chargeback.status.updated, pre_chargeback_alert.received and subscription.cancel_immediately.failed.",
       "source": "./skills/justt-webhooks",
@@ -7623,6 +7960,27 @@
       "keywords": [
         "webhooks",
         "katana"
+      ]
+    },
+    {
+      "name": "kaufland-webhooks",
+      "description": "Receive and verify Kaufland Marketplace Seller API push notifications (webhooks). Use when setting up Kaufland webhook handlers, answering the mode=subscribe challenge, debugging Shop-Signature verification (hex HMAC-SHA256 of method, callback URL, raw body and Shop-Timestamp), or handling events like order_new, order_unit_new, return_new, item_unit_changed and buy_box_changed.",
+      "source": "./skills/kaufland-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/kaufland-webhooks",
+      "keywords": [
+        "webhooks",
+        "kaufland"
       ]
     },
     {
@@ -9437,6 +9795,27 @@
       ]
     },
     {
+      "name": "mixmax-webhooks",
+      "description": "Receive and verify Mixmax webhooks. Use when setting up Mixmax rule webhooks (Post to webhook actions) or the call recording webhook, debugging X-Mixmax-Signature verification (v1, base64 HMAC-SHA256 keyed with the whsec_ signing secret), or handling call:recording-available, call:started, call:completed, message:received and opened events.",
+      "source": "./skills/mixmax-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/mixmax-webhooks",
+      "keywords": [
+        "webhooks",
+        "mixmax"
+      ]
+    },
+    {
       "name": "modem-pay-webhooks",
       "description": "Receive and verify Modem Pay webhooks. Use when setting up Modem Pay webhook handlers, debugging x-modem-signature (HMAC-SHA512) verification, or handling charge, payment intent, payout (transfer), customer and invoice events from the Modem Pay payment gateway.",
       "source": "./skills/modem-pay-webhooks",
@@ -9691,6 +10070,27 @@
       "keywords": [
         "webhooks",
         "motive"
+      ]
+    },
+    {
+      "name": "multisafepay-webhooks",
+      "description": "Receive and verify MultiSafepay webhooks (transaction notifications). Use when setting up MultiSafepay POST notification handlers, debugging the Auth header HMAC-SHA512 signature, stopping repeated notifications by answering OK, or handling payment statuses like completed, initialized, declined, cancelled, expired, refunded or uncleared.",
+      "source": "./skills/multisafepay-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/multisafepay-webhooks",
+      "keywords": [
+        "webhooks",
+        "multisafepay"
       ]
     },
     {
@@ -10743,6 +11143,27 @@
       ]
     },
     {
+      "name": "outline-webhooks",
+      "description": "Receive and verify Outline webhooks (Outline team wiki / knowledge base, getoutline.com or self-hosted). Use when setting up Outline webhook handlers, debugging Outline-Signature HMAC verification, or handling documents.publish, documents.update, documents.create, collections.create and comments.create events.",
+      "source": "./skills/outline-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/outline-webhooks",
+      "keywords": [
+        "webhooks",
+        "outline"
+      ]
+    },
+    {
       "name": "outreach-webhooks",
       "description": "Verify Outreach webhook signatures and handle prospect.created, prospect.updated, sequenceState.created, call.created and task.completed events.",
       "source": "./skills/outreach-webhooks",
@@ -10897,6 +11318,27 @@
       ]
     },
     {
+      "name": "pandadoc-webhooks",
+      "description": "Receive and verify PandaDoc webhooks. Use when setting up PandaDoc document and e-signature webhook handlers, debugging the ?signature= query parameter (hex HMAC-SHA256 of the raw body), or handling events like document_state_changed, recipient_completed and document_completed_pdf_ready.",
+      "source": "./skills/pandadoc-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/pandadoc-webhooks",
+      "keywords": [
+        "webhooks",
+        "pandadoc"
+      ]
+    },
+    {
       "name": "paperform-webhooks",
       "description": "Receive and authenticate Paperform webhooks. Use when setting up a Paperform form-submission webhook endpoint, adding a secret custom header, debugging 401s, or handling New Submission and Partial Submission payloads (data array, submission_id, created_at, ip_address, charge).",
       "source": "./skills/paperform-webhooks",
@@ -11023,6 +11465,27 @@
       ]
     },
     {
+      "name": "patreon-webhooks",
+      "description": "Receive and verify Patreon webhooks. Use when setting up Patreon webhook handlers, debugging X-Patreon-Signature (HMAC-MD5) verification, or handling membership and post events like members:pledge:create, members:update, members:pledge:delete and posts:publish.",
+      "source": "./skills/patreon-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/patreon-webhooks",
+      "keywords": [
+        "webhooks",
+        "patreon"
+      ]
+    },
+    {
       "name": "pax8-webhooks",
       "description": "Receive and authenticate Pax8 webhooks. Use when setting up a Pax8 partner Webhooks API endpoint, checking the Authorization header Pax8 sends back, debugging 401s, or handling SUBSCRIPTION, INVOICE, CLIENT, PRODUCT, QUOTE and USER topic events such as SUBSCRIPTION CREATE.",
       "source": "./skills/pax8-webhooks",
@@ -11062,6 +11525,27 @@
       "keywords": [
         "webhooks",
         "paxos"
+      ]
+    },
+    {
+      "name": "paycor-webhooks",
+      "description": "Receive and verify Paycor event notifications (webhooks) for AppCreator apps. Use when setting up Paycor webhook handlers, debugging paycor-signature verification (base64 HMAC-SHA256 of the Event Notification URL, raw body and Date header), or handling HR and payroll events like Employee.Created, Employee.Modified, Employee.PayRate.Modified, LegalEntity.Activation and Payroll.Payrun.Distributed.",
+      "source": "./skills/paycor-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/paycor-webhooks",
+      "keywords": [
+        "webhooks",
+        "paycor"
       ]
     },
     {
@@ -11429,6 +11913,27 @@
       ]
     },
     {
+      "name": "personio-webhooks",
+      "description": "Receive and verify Personio webhooks. Use when setting up Personio HR webhook handlers, debugging X-Personio-Webhook-Signature (HMAC-SHA256 of timestamp.body) verification or signing-secret rotation, or handling person.created, person.updated, employment.created, employment.updated, absence-period and document events.",
+      "source": "./skills/personio-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/personio-webhooks",
+      "keywords": [
+        "webhooks",
+        "personio"
+      ]
+    },
+    {
       "name": "pganalyze-webhooks",
       "description": "Receive and verify pganalyze webhooks, which follow the Standard Webhooks specification. Use when setting up a pganalyze webhook endpoint, getting the whsec_ signing secret, debugging webhook-id / webhook-timestamp / webhook-signature verification, or handling Alerts & Check-Up events like issue.triggered, issue.escalated, issue.resolved and ping.",
       "source": "./skills/pganalyze-webhooks",
@@ -11532,6 +12037,27 @@
       "keywords": [
         "webhooks",
         "pingone"
+      ]
+    },
+    {
+      "name": "pinwheel-webhooks",
+      "description": "Receive and verify Pinwheel webhooks. Use when setting up Pinwheel payroll connectivity webhook handlers, debugging x-pinwheel-signature (v2 HMAC-SHA256) verification failures, or handling direct_deposit_switch.added, paystubs.added, income.added, employment.added and account.added events.",
+      "source": "./skills/pinwheel-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/pinwheel-webhooks",
+      "keywords": [
+        "webhooks",
+        "pinwheel"
       ]
     },
     {
@@ -11835,6 +12361,28 @@
       ]
     },
     {
+      "name": "port-io-webhooks",
+      "description": "Receive and verify Port (port.io) webhooks. Use when setting up a webhook backend for Port self-service actions or automations, debugging x-port-signature / x-port-timestamp verification, or handling action runs and automation triggers like ENTITY_CREATED, ENTITY_UPDATED and RUN_CREATED.",
+      "source": "./skills/port-io-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/port-io-webhooks",
+      "keywords": [
+        "webhooks",
+        "port",
+        "io"
+      ]
+    },
+    {
       "name": "posthog-webhooks",
       "description": "Verify PostHog webhook destination signatures (Standard Webhooks, HMAC-SHA256), handle $pageview, $identify and custom analytics events.",
       "source": "./skills/posthog-webhooks",
@@ -11902,6 +12450,27 @@
       ]
     },
     {
+      "name": "powens-webhooks",
+      "description": "Receive and verify Powens (formerly Budget Insight / Budgea) open banking webhooks. Use when setting up Powens webhook handlers, configuring an hmac_signature auth provider, debugging BI-Signature verification (base64 HMAC-SHA256 of method, URL path, BI-Signature-Date and raw body), or handling events like CONNECTION_SYNCED, ACCOUNTS_FETCHED, ACCOUNT_SYNCED, USER_CREATED and PAYMENT_STATE_UPDATED.",
+      "source": "./skills/powens-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/powens-webhooks",
+      "keywords": [
+        "webhooks",
+        "powens"
+      ]
+    },
+    {
       "name": "praxis-webhooks",
       "description": "Receive and verify Praxis (Praxis Tech / Cashier payment orchestration) webhooks. Use when setting up a Praxis webhook endpoint, verifying the gt-authentication SHA-384 signature, signing the acknowledgement with the external-request-signature header, or handling Payment Notification (transaction_status pending, approved, rejected, error) and Subscription Notification events.",
       "source": "./skills/praxis-webhooks",
@@ -11962,6 +12531,27 @@
       "keywords": [
         "webhooks",
         "prefect"
+      ]
+    },
+    {
+      "name": "printful-webhooks",
+      "description": "Receive and verify Printful webhooks (API v2). Use when setting up Printful print-on-demand webhook handlers, debugging x-pf-webhook-signature HMAC-SHA256 verification with the hex secret_key, or handling shipment_sent, order_created, order_updated, order_failed and catalog_stock_updated events.",
+      "source": "./skills/printful-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/printful-webhooks",
+      "keywords": [
+        "webhooks",
+        "printful"
       ]
     },
     {
@@ -13176,6 +13766,27 @@
       ]
     },
     {
+      "name": "rootly-webhooks",
+      "description": "Receive and verify Rootly webhooks. Use when setting up Rootly outgoing webhook handlers, debugging X-Rootly-Signature (t=...,v1=...) signature verification, or handling Rootly incident management events like incident.created, incident.updated, incident.mitigated, incident.resolved and alert.created.",
+      "source": "./skills/rootly-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/rootly-webhooks",
+      "keywords": [
+        "webhooks",
+        "rootly"
+      ]
+    },
+    {
       "name": "rubrik-webhooks",
       "description": "Receive and authenticate Rubrik Security Cloud (RSC) webhooks. Use when setting up Rubrik webhook handlers, authenticating Rubrik webhooks with a custom header, Bearer token or Basic auth (Rubrik webhooks are NOT signed — no HMAC, no signature header), parsing the default PagerDuty Common Event Format (PD-CEF) payload or a custom JSON template, or handling backup Failure/Success, Anomaly (ransomware) and audit events.",
       "source": "./skills/rubrik-webhooks",
@@ -13388,6 +13999,27 @@
       ]
     },
     {
+      "name": "salesforge-webhooks",
+      "description": "Receive and verify Salesforge (salesforge.ai) webhooks. Use when setting up Salesforge webhook handlers, debugging X-SalesforgeAI-Webhook-Signature verification (t=,v1= hex HMAC-SHA256 over event-id.t.body keyed with the whole whsec_ signingSecret), or handling cold-email events like email_sent, email_replied, lead_replied, email_bounced and contact_unsubscribed.",
+      "source": "./skills/salesforge-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/salesforge-webhooks",
+      "keywords": [
+        "webhooks",
+        "salesforge"
+      ]
+    },
+    {
       "name": "salesloft-webhooks",
       "description": "Receive and verify Salesloft webhooks. Use when setting up a Salesloft webhook endpoint, verifying the x-salesloft-signature header (HMAC-SHA1 hex keyed with the subscription's callback_token), debugging Salesloft signature verification failures, or handling events like person_created, call_created, email_updated, meeting_booked, and cadence_membership_created.",
       "source": "./skills/salesloft-webhooks",
@@ -13557,6 +14189,27 @@
         "topics",
         "and",
         "events"
+      ]
+    },
+    {
+      "name": "scalr-webhooks",
+      "description": "Receive and verify Scalr webhooks. Use when setting up Scalr (Terraform/OpenTofu automation) webhook handlers, debugging X-Signature verification (hex HMAC-SHA256 of the raw body followed by the Date header), or handling run:completed, run:errored and run:needs_attention events.",
+      "source": "./skills/scalr-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/scalr-webhooks",
+      "keywords": [
+        "webhooks",
+        "scalr"
       ]
     },
     {
@@ -15283,6 +15936,27 @@
       ]
     },
     {
+      "name": "synthesia-webhooks",
+      "description": "Receive and verify Synthesia webhooks (AI video generation API). Use when setting up a Synthesia webhook handler, debugging Synthesia-Signature HMAC-SHA256 verification over Synthesia-Timestamp and the raw body, or handling video.completed and video.failed events.",
+      "source": "./skills/synthesia-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/synthesia-webhooks",
+      "keywords": [
+        "webhooks",
+        "synthesia"
+      ]
+    },
+    {
       "name": "tabby-webhooks",
       "description": "Receive and authenticate Tabby webhooks. Use when setting up a Tabby (buy now, pay later) payment or dispute webhook endpoint, checking the secret header you set at registration, debugging 401s, or handling payment statuses like authorized, closed, rejected and expired and dispute statuses like pending and approved.",
       "source": "./skills/tabby-webhooks",
@@ -15343,6 +16017,27 @@
       "keywords": [
         "webhooks",
         "tailscale"
+      ]
+    },
+    {
+      "name": "talkable-webhooks",
+      "description": "Receive and verify Talkable Custom App webhooks. Use when setting up Talkable referral or loyalty webhook handlers, debugging X-Talkable-Signature verification (base64 of the HMAC-SHA256 hex digest) or the optional x-talkable-timestamp mode, or handling actions like Referral status change, Send reward, Event (purchases) and Sync signups.",
+      "source": "./skills/talkable-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/talkable-webhooks",
+      "keywords": [
+        "webhooks",
+        "talkable"
       ]
     },
     {
@@ -15470,6 +16165,27 @@
       "keywords": [
         "webhooks",
         "teachfloor"
+      ]
+    },
+    {
+      "name": "teamtailor-webhooks",
+      "description": "Receive and verify Teamtailor company webhooks. Use when setting up Teamtailor recruiting webhook handlers, debugging TT-Signature (v2) verification, migrating from deprecated v1 signatures, or handling events like candidate.create, candidate.update, job_application.create, job_application.update, job.create or audit_event.create.",
+      "source": "./skills/teamtailor-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/teamtailor-webhooks",
+      "keywords": [
+        "webhooks",
+        "teamtailor"
       ]
     },
     {
@@ -16255,6 +16971,27 @@
       "keywords": [
         "webhooks",
         "trendyol"
+      ]
+    },
+    {
+      "name": "trengo-webhooks",
+      "description": "Receive and verify Trengo webhooks. Use when setting up Trengo omnichannel inbox webhook handlers, debugging Trengo-Signature verification (\"<timestamp>;<hex>\" HMAC-SHA256 of \"<timestamp>.<raw body>\"), parsing Trengo's form-encoded payloads, or handling webhook types like INBOUND, OUTBOUND, TICKET_CLOSED, TICKET_ASSIGNED and VOICE_CALL_MISSED.",
+      "source": "./skills/trengo-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/trengo-webhooks",
+      "keywords": [
+        "webhooks",
+        "trengo"
       ]
     },
     {
@@ -17734,6 +18471,27 @@
       ]
     },
     {
+      "name": "xobin-webhooks",
+      "description": "Receive and verify Xobin webhooks. Use when setting up Xobin hiring and skills-assessment webhook handlers, debugging x-xobin-signature verification (unpadded base64url HMAC-SHA256 of the raw body), choosing between the custom webhook secret and the company API key, or handling tracks.applicant.completed, assessments.create and assessments.updates events.",
+      "source": "./skills/xobin-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/xobin-webhooks",
+      "keywords": [
+        "webhooks",
+        "xobin"
+      ]
+    },
+    {
       "name": "xtremepush-webhooks",
       "description": "Receive and verify Xtremepush webhooks. Use when setting up Xtremepush customer engagement webhook handlers, debugging X-Xtremepush-Signature verification, or handling campaign message events like message_send and message_delivery, message_bounce and message_failure.",
       "source": "./skills/xtremepush-webhooks",
@@ -18052,6 +18810,27 @@
       ]
     },
     {
+      "name": "zocdoc-webhooks",
+      "description": "Receive and verify Zocdoc webhooks. Use when setting up Zocdoc healthcare booking API webhook handlers, debugging webhook-signature verification (v1:...;v2:... base64 HMAC-SHA256 of timestamp.body keyed with the base64-decoded shared key), or handling appointment_updated, insurance_plans_updated and insurance_carriers_updated events.",
+      "source": "./skills/zocdoc-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/zocdoc-webhooks",
+      "keywords": [
+        "webhooks",
+        "zocdoc"
+      ]
+    },
+    {
       "name": "zoho-crm-webhooks",
       "description": "Receive and authenticate Zoho CRM workflow webhooks. Use when setting up a Zoho CRM webhook (Setup > Automation > Actions > Webhooks) and the workflow rule that calls it, adding a secret header as a Custom Parameter, debugging 401s or missing headers (CRM only sends headers on POST and PUT), or parsing the form-data or raw JSON body built from ${Module.Field} merge fields for Leads, Contacts, Deals and other modules.",
       "source": "./skills/zoho-crm-webhooks",
@@ -18115,6 +18894,27 @@
         "webhooks",
         "zoho",
         "sign"
+      ]
+    },
+    {
+      "name": "zonos-webhooks",
+      "description": "Receive and verify Zonos webhooks. Use when setting up Zonos (cross-border duties, taxes and landed cost) webhook handlers, debugging zonos-signature verification, or handling webhook types like ORDER_CREATED, ORDER_STATUS_CHANGED, ORDER_CANCELED, SHIPMENT_CREATED, ORDER_RETURN_CREATED or ORDER_MODIFICATION_COMMITTED.",
+      "source": "./skills/zonos-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/zonos-webhooks",
+      "keywords": [
+        "webhooks",
+        "zonos"
       ]
     },
     {
@@ -18329,7 +19129,7 @@
     },
     {
       "name": "webhook-skills",
-      "description": "Bundle of all webhook integration skills in this repo: 851 provider skills (Stripe, Shopify, GitHub, and 848 others) for verifying signatures and handling provider-specific events, framework-agnostic webhook handler patterns covering idempotency, error handling and retries, three Hookdeck infrastructure skills for the Event Gateway and Outpost, a webhook DX audit skill for scoring how a platform sends outbound webhooks, and a Black Friday / Cyber Monday (BFCM) playbook for preparing for peak traffic and recovering missed webhooks. Each provider skill includes Express, Next.js, and FastAPI examples. Install this plugin to get all 857 skills; install individual `<name>-webhooks@webhook-skills` plugins for narrower per-provider use.",
+      "description": "Bundle of all webhook integration skills in this repo: 889 provider skills (Stripe, Shopify, GitHub, and 886 others) for verifying signatures and handling provider-specific events, framework-agnostic webhook handler patterns covering idempotency, error handling and retries, three Hookdeck infrastructure skills for the Event Gateway and Outpost, a webhook DX audit skill for scoring how a platform sends outbound webhooks, and a Black Friday / Cyber Monday (BFCM) playbook for preparing for peak traffic and recovering missed webhooks. Each provider skill includes Express, Next.js, and FastAPI examples. Install this plugin to get all 895 skills; install individual `<name>-webhooks@webhook-skills` plugins for narrower per-provider use.",
       "source": "./",
       "strict": false,
       "skills": [
@@ -18352,6 +19152,7 @@
         "./skills/agentset-webhooks",
         "./skills/agntix-webhooks",
         "./skills/agora-webhooks",
+        "./skills/ahasend-webhooks",
         "./skills/aimfox-webhooks",
         "./skills/aiprise-webhooks",
         "./skills/aircall-webhooks",
@@ -18364,10 +19165,12 @@
         "./skills/ampersand-webhooks",
         "./skills/amplitude-webhooks",
         "./skills/anarlog-webhooks",
+        "./skills/anchor-webhooks",
         "./skills/api-video-webhooks",
         "./skills/apify-webhooks",
         "./skills/appsflyer-webhooks",
         "./skills/appstle-webhooks",
+        "./skills/appwrite-webhooks",
         "./skills/arcadia-webhooks",
         "./skills/ardoq-webhooks",
         "./skills/argil-webhooks",
@@ -18413,6 +19216,7 @@
         "./skills/bigcommerce-webhooks",
         "./skills/bigmailer-webhooks",
         "./skills/bill-com-webhooks",
+        "./skills/billit-webhooks",
         "./skills/bindbee-webhooks",
         "./skills/bird-webhooks",
         "./skills/bitbucket-webhooks",
@@ -18462,7 +19266,10 @@
         "./skills/charitystack-webhooks",
         "./skills/chatbase-webhooks",
         "./skills/chatim-webhooks",
+        "./skills/chatwoot-webhooks",
+        "./skills/chatwork-webhooks",
         "./skills/check-hq-webhooks",
+        "./skills/checkbook-webhooks",
         "./skills/checkly-webhooks",
         "./skills/checkout-com-webhooks",
         "./skills/checkout-page-webhooks",
@@ -18538,9 +19345,11 @@
         "./skills/docker-hub-webhooks",
         "./skills/documenso-webhooks",
         "./skills/document360-webhooks",
+        "./skills/docuseal-webhooks",
         "./skills/docusign-webhooks",
         "./skills/dodo-payments-webhooks",
         "./skills/dojah-webhooks",
+        "./skills/dojo-webhooks",
         "./skills/doordash-drive-webhooks",
         "./skills/doppler-webhooks",
         "./skills/dots-webhooks",
@@ -18578,7 +19387,9 @@
         "./skills/felloh-webhooks",
         "./skills/fiber-ai-webhooks",
         "./skills/fillout-webhooks",
+        "./skills/finch-webhooks",
         "./skills/fingerprint-webhooks",
+        "./skills/finix-webhooks",
         "./skills/fireberry-webhooks",
         "./skills/fireblocks-webhooks",
         "./skills/firecrawl-webhooks",
@@ -18603,6 +19414,7 @@
         "./skills/fourkites-webhooks",
         "./skills/foursquare-webhooks",
         "./skills/fourthwall-webhooks",
+        "./skills/frame-io-webhooks",
         "./skills/freemius-webhooks",
         "./skills/freshdesk-webhooks",
         "./skills/freshsales-webhooks",
@@ -18612,6 +19424,7 @@
         "./skills/gc-notify-webhooks",
         "./skills/gemini-webhooks",
         "./skills/general-translation-webhooks",
+        "./skills/ghost-webhooks",
         "./skills/gitbook-webhooks",
         "./skills/gitea-webhooks",
         "./skills/github-webhooks",
@@ -18632,6 +19445,7 @@
         "./skills/gravity-forms-webhooks",
         "./skills/green-api-webhooks",
         "./skills/greendot-webhooks",
+        "./skills/greenhouse-webhooks",
         "./skills/greenshades-webhooks",
         "./skills/grist-webhooks",
         "./skills/guesty-webhooks",
@@ -18672,6 +19486,7 @@
         "./skills/incode-webhooks",
         "./skills/increase-webhooks",
         "./skills/infinite-giving-webhooks",
+        "./skills/infisical-webhooks",
         "./skills/ingenious-build-webhooks",
         "./skills/instagram-webhooks",
         "./skills/instantly-webhooks",
@@ -18689,8 +19504,10 @@
         "./skills/jumpcloud-webhooks",
         "./skills/junction-webhooks",
         "./skills/juniper-mist-webhooks",
+        "./skills/juro-webhooks",
         "./skills/justt-webhooks",
         "./skills/katana-webhooks",
+        "./skills/kaufland-webhooks",
         "./skills/khipu-webhooks",
         "./skills/kibana-webhooks",
         "./skills/kit-webhooks",
@@ -18776,6 +19593,7 @@
         "./skills/mindbody-webhooks",
         "./skills/missive-webhooks",
         "./skills/mistral-webhooks",
+        "./skills/mixmax-webhooks",
         "./skills/modem-pay-webhooks",
         "./skills/modern-treasury-webhooks",
         "./skills/mollie-webhooks",
@@ -18788,6 +19606,7 @@
         "./skills/moonpay-webhooks",
         "./skills/morta-webhooks",
         "./skills/motive-webhooks",
+        "./skills/multisafepay-webhooks",
         "./skills/mux-webhooks",
         "./skills/n8n-webhooks",
         "./skills/nango-webhooks",
@@ -18837,6 +19656,7 @@
         "./skills/ory-webhooks",
         "./skills/oura-webhooks",
         "./skills/outhire-webhooks",
+        "./skills/outline-webhooks",
         "./skills/outpost",
         "./skills/outreach-webhooks",
         "./skills/outseta-webhooks",
@@ -18845,14 +19665,17 @@
         "./skills/paddle-webhooks",
         "./skills/pagerduty-webhooks",
         "./skills/palmetto-finance-webhooks",
+        "./skills/pandadoc-webhooks",
         "./skills/paperform-webhooks",
         "./skills/papergames-webhooks",
         "./skills/paragon-webhooks",
         "./skills/parcellab-webhooks",
         "./skills/particle-webhooks",
         "./skills/partnero-webhooks",
+        "./skills/patreon-webhooks",
         "./skills/pax8-webhooks",
         "./skills/paxos-webhooks",
+        "./skills/paycor-webhooks",
         "./skills/payfit-webhooks",
         "./skills/payjp-webhooks",
         "./skills/paylocity-webhooks",
@@ -18870,11 +19693,13 @@
         "./skills/pennylane-webhooks",
         "./skills/people-data-labs-webhooks",
         "./skills/persona-webhooks",
+        "./skills/personio-webhooks",
         "./skills/pganalyze-webhooks",
         "./skills/picqer-webhooks",
         "./skills/pinata-webhooks",
         "./skills/pine-labs-webhooks",
         "./skills/pingone-webhooks",
+        "./skills/pinwheel-webhooks",
         "./skills/pipecat-cloud-webhooks",
         "./skills/pipedream-webhooks",
         "./skills/pipedrive-webhooks",
@@ -18889,12 +19714,15 @@
         "./skills/polar-webhooks",
         "./skills/polygon-technology-webhooks",
         "./skills/polytomic-webhooks",
+        "./skills/port-io-webhooks",
         "./skills/posthog-webhooks",
         "./skills/postmark-webhooks",
         "./skills/postscript-webhooks",
+        "./skills/powens-webhooks",
         "./skills/praxis-webhooks",
         "./skills/preczn-webhooks",
         "./skills/prefect-webhooks",
+        "./skills/printful-webhooks",
         "./skills/printify-webhooks",
         "./skills/prive-webhooks",
         "./skills/prividium-webhooks",
@@ -18952,6 +19780,7 @@
         "./skills/roller-webhooks",
         "./skills/root-platform-webhooks",
         "./skills/rootfi-webhooks",
+        "./skills/rootly-webhooks",
         "./skills/rubrik-webhooks",
         "./skills/rudderstack-webhooks",
         "./skills/runa-webhooks",
@@ -18962,6 +19791,7 @@
         "./skills/sajn-webhooks",
         "./skills/salad-cloud-webhooks",
         "./skills/salesforce-webhooks",
+        "./skills/salesforge-webhooks",
         "./skills/salesloft-webhooks",
         "./skills/salsa-webhooks",
         "./skills/samsara-webhooks",
@@ -18970,6 +19800,7 @@
         "./skills/savvycal-webhooks",
         "./skills/scalekit-webhooks",
         "./skills/scaleway-topics-and-events-webhooks",
+        "./skills/scalr-webhooks",
         "./skills/schematic-webhooks",
         "./skills/scrapfly-webhooks",
         "./skills/seatable-webhooks",
@@ -19051,15 +19882,18 @@
         "./skills/swipelux-webhooks",
         "./skills/swoogo-webhooks",
         "./skills/synctera-webhooks",
+        "./skills/synthesia-webhooks",
         "./skills/tabby-webhooks",
         "./skills/taiga-webhooks",
         "./skills/tailscale-webhooks",
+        "./skills/talkable-webhooks",
         "./skills/tally-webhooks",
         "./skills/tanium-webhooks",
         "./skills/taskade-webhooks",
         "./skills/taskrabbit-webhooks",
         "./skills/tawk-to-webhooks",
         "./skills/teachfloor-webhooks",
+        "./skills/teamtailor-webhooks",
         "./skills/teamwork-webhooks",
         "./skills/tebex-webhooks",
         "./skills/telegram-webhooks",
@@ -19097,6 +19931,7 @@
         "./skills/trello-webhooks",
         "./skills/tremendous-webhooks",
         "./skills/trendyol-webhooks",
+        "./skills/trengo-webhooks",
         "./skills/trigger-dev-webhooks",
         "./skills/tripletex-webhooks",
         "./skills/truework-webhooks",
@@ -19168,6 +20003,7 @@
         "./skills/worldpay-webhooks",
         "./skills/xendit-webhooks",
         "./skills/xero-webhooks",
+        "./skills/xobin-webhooks",
         "./skills/xtremepush-webhooks",
         "./skills/yapily-webhooks",
         "./skills/yoco-webhooks",
@@ -19183,9 +20019,11 @@
         "./skills/zigpoll-webhooks",
         "./skills/ziina-webhooks",
         "./skills/zitadel-webhooks",
+        "./skills/zocdoc-webhooks",
         "./skills/zoho-crm-webhooks",
         "./skills/zoho-flow-webhooks",
         "./skills/zoho-sign-webhooks",
+        "./skills/zonos-webhooks",
         "./skills/zoom-webhooks",
         "./skills/zoominfo-webhooks",
         "./skills/zoop-webhooks",
