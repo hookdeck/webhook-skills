@@ -1,0 +1,28 @@
+name: dojo
+displayName: Dojo
+docs:
+  webhooks: https://docs.dojo.tech/development-resources/webhooks
+notes: 'Dojo (dojo.tech) UK card payments. SIGNATURE SCHEME: dojo-signature = ''sha256='' + the HMAC-SHA256(secret,
+  raw body) digest bytes written as UPPERCASE hex pairs joined by ''-'' (e.g. ''sha256=6E-2D-...''; .NET
+  BitConverter.ToString style). Remove the prefix, require /^[0-9A-Fa-f]{2}(-[0-9A-Fa-f]{2}){31}$/, strip
+  dashes, compare case-insensitively in constant time. The docs publish a worked example (secret, body,
+  signature); use it as a test vector. Key = the webhook secret''s value (secret.value) from the Developer
+  Portal, UTF-8. Env var DOJO_WEBHOOK_SECRET. Events in ''event'': payment_intent.created, payment_intent.status_updated,
+  payment_intent.send-receipt (hyphen), terminal_session.created, terminal_session.status_updated, terminal_session.signature_verification_required,
+  terminal_session.notification. Retries: any non-2xx is retried up to 12 times with exponential backoff.
+  Hookdeck''s source type is DOJO, labelled ''Dojo''. Compare in constant time; validate the signature''s
+  format (length and alphabet) before decoding it. Node: check lengths, then crypto.timingSafeEqual on
+  equal-length Buffers; never Buffer.from(sig, ''hex''|''base64'') on an unvalidated value. Python: hmac.compare_digest
+  on bytes, base64.b64decode(..., validate=True). Build the signed message from the raw body bytes exactly
+  as received, never JSON.parse/JSON.stringify''d. Express examples read the raw body with express.raw({
+  type: ''*/*'' }) (Next.js: await request.arrayBuffer(); FastAPI: await request.body()) and parse JSON
+  only after the check. Missing/malformed signature or mismatch: 401; unconfigured secret: 500; invalid
+  JSON after a valid signature: 400. The Hookdeck section says verification on the Hookdeck source is
+  optional and Hookdeck applies no timestamp window (a timestamp is part of the signed content only).'
+testScenario:
+  events:
+  - payment_intent.status_updated
+  - payment_intent.created
+catalog:
+  summary: 'Verify Dojo webhooks (`dojo-signature`: sha256= dashed uppercase hex HMAC-SHA256), handle
+    payment intent events'

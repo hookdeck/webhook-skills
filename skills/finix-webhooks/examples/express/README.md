@@ -1,0 +1,53 @@
+# Finix Webhooks - Express Example
+
+Minimal example of receiving Finix webhooks with `Finix-Signature` signature verification.
+
+## Prerequisites
+
+- Node.js 18+
+- A Finix account (sandbox or live) and the `secret_signing_key` of your webhook
+
+## Setup
+
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+2. Copy environment variables:
+   ```bash
+   cp .env.example .env
+   ```
+
+3. Add your webhook's signing key (`secret_signing_key`, returned when the webhook was created) to `.env` as `FINIX_WEBHOOK_SECRET`
+
+## Run
+
+```bash
+npm start
+```
+
+Server runs on http://localhost:3000, with the webhook endpoint at `POST /webhooks/finix`.
+
+## Test
+
+```bash
+npm test
+```
+
+The tests sign each request the way Finix documents (hex HMAC-SHA256 of `<timestamp>:<raw body>`) and cover bad, missing, malformed and stale signatures, several `sig=` values, and the empty validation request.
+
+To receive real webhooks locally, start a tunnel:
+
+```bash
+npx hookdeck-cli listen 3000 finix --path /webhooks/finix
+```
+
+Then create a webhook whose `url` is the tunnel URL (Finix Dashboard > Developer > Webhooks, or `POST /webhooks`), and copy the `secret_signing_key` from the response (see `references/setup.md`).
+
+## How it works
+
+- `express.raw({ type: '*/*' })` keeps the exact request bytes for any content type
+- `Finix-Signature` is parsed as `timestamp=<seconds>, sig=<hex>` and checked first; a mismatch or a timestamp more than 5 minutes away is rejected with 401
+- An empty, unsigned request (the test event Finix sends when a webhook is created) gets a 2xx without processing
+- The body is parsed only after the check and dispatched on `entity` + `type` (e.g. `transfer` + `created`); the resource is in `_embedded`

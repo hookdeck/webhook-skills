@@ -1,0 +1,32 @@
+name: talkable
+displayName: Talkable
+docs:
+  webhooks: https://docs.talkable.com/email_marketing_and_automation/custom_app.html
+notes: 'Talkable (talkable.com) referral marketing; Custom App webhooks. SIGNATURE SCHEME: X-Talkable-Signature
+  = standard base64 of the lowercase HEX TEXT of HMAC-SHA256(webhook key, raw body), i.e. base64(hexdigest
+  string) (88 chars). Talkable has an optional ''Add timestamp to signature'' mode that signs ''<timestamp>.<body>'';
+  Hookdeck''s type does not verify that mode, so the Hookdeck section says to leave it off (the examples
+  may support both). Confirm details against the docs. Env var TALKABLE_WEBHOOK_KEY (TALKABLE_REQUIRE_TIMESTAMP=true
+  once the timestamp option is on). Timestamp mode (documented): header x-talkable-timestamp (Unix seconds),
+  message ''<timestamp>.<raw body>'', reject more than 300 s from now. Optional ''Canonical JSON body (RFC 8785)''
+  does not change raw-body verification. Custom App bodies are flat JSON with no event-name field by default;
+  actions: Referral create, Referral status change, Send reward, Event, Refund, Sync signups, Sync email/phone
+  opt-ins, Unsubscribe, Offer share, Create coupon, loyalty actions/tier transitions, wallet install. Examples
+  read a fixed-text ''action'' payload attribute or infer from default fields. Legacy Talkable ''Webhooks'' are
+  form-encoded and unsigned (site key parameter); the skill covers Custom App. Hookdeck''s source
+  type is TALKABLE, labelled ''Talkable''. Compare in constant time; validate the signature''s format
+  (length and alphabet) before decoding it. Node: check lengths, then crypto.timingSafeEqual on equal-length
+  Buffers; never Buffer.from(sig, ''hex''|''base64'') on an unvalidated value. Python: hmac.compare_digest
+  on bytes, base64.b64decode(..., validate=True). Build the signed message from the raw body bytes exactly
+  as received, never JSON.parse/JSON.stringify''d. Express examples read the raw body with express.raw({
+  type: ''*/*'' }) (Next.js: await request.arrayBuffer(); FastAPI: await request.body()) and parse JSON
+  only after the check. Missing/malformed signature or mismatch: 401; unconfigured secret: 500; invalid
+  JSON after a valid signature: 400. The Hookdeck section says verification on the Hookdeck source is
+  optional and Hookdeck applies no timestamp window (a timestamp is part of the signed content only).'
+testScenario:
+  events:
+  - Referral status change
+  - Send reward
+catalog:
+  summary: 'Verify Talkable webhooks (`X-Talkable-Signature`: base64 of the HMAC-SHA256 hex digest), handle
+    referral and reward events'
