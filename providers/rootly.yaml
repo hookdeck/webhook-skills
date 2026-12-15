@@ -1,0 +1,32 @@
+name: rootly
+displayName: "Rootly"
+docs:
+  webhooks: https://docs.rootly.com/configuration/webhooks
+notes: >
+  Rootly incident management. Webhook endpoints are configured under Configuration > Webhooks.
+  SIGNATURE SCHEME: header X-Rootly-Signature: 't=<unix seconds>,v1=<hex>'. Signature = lowercase hex
+  HMAC-SHA256 over '<t><raw body>' (timestamp immediately followed by the body, NO separator), key =
+  the endpoint's signing secret as UTF-8. Build the signed message as BYTES: literal separators as
+  UTF-8, header values as the exact header string (never trimmed, parsed or re-formatted), and the raw
+  body bytes as received, concatenated with Buffer.concat / b''.join. Never JSON.parse/JSON.stringify
+  the body before verifying. Compare in constant time: Node checks lengths, then
+  crypto.timingSafeEqual on equal-length Buffers, and validates the signature's format (length and
+  alphabet) before any Buffer.from(sig, 'hex'|'base64'); Python uses hmac.compare_digest on bytes.
+  Missing or empty signature (or signed header), malformed value or mismatch: 401.  Timestamp window:
+  do NOT reject old timestamps by default. Hookdeck retries and replays resend the original headers
+  and timestamp, so a fixed window would reject legitimate retries. Offer an opt-in tolerance
+  (ROOTLY_WEBHOOK_TOLERANCE_SECONDS, unset or 0 = off) and say so in SKILL.md and verification.md.
+  Events: Dispatch on the body's `event.type` field (data under `data`). Handle a few common ones and
+  log the rest. Method: POST. Express examples must read the raw body with express.raw({ type: '*/*'
+  }) (Next.js: await request.arrayBuffer(); FastAPI: await request.body()); parse the body only after
+  the check. Env var for the secret: ROOTLY_WEBHOOK_SECRET. Hookdeck's source type is ROOTLY, labelled
+  'Rootly'. Hookdeck shows this setup note for the source, and SKILL.md and references/setup.md must
+  tell the user the same thing, verbatim: "Paste the signing secret from the webhook endpoint's
+  settings in Rootly."
+testScenario:
+  events:
+    - "incident.created"
+    - "incident.resolved"
+    - "incident.updated"
+catalog:
+  summary: "Verify Rootly webhooks (`X-Rootly-Signature: t=…,v1=…`, hex HMAC-SHA256 of timestamp followed by the body, no separator), handle incident.created, incident.resolved and alert events"

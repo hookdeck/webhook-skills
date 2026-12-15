@@ -1,0 +1,34 @@
+name: pinwheel
+displayName: "Pinwheel"
+docs:
+  webhooks: https://docs.pinwheelapi.com/public/docs/webhooks
+  verification: https://docs.pinwheelapi.com/public/docs/webhook-signature-verification
+notes: >
+  Pinwheel, payroll connectivity (direct deposit switching, income and employment data). SIGNATURE
+  SCHEME: headers x-timestamp (Unix seconds) and x-pinwheel-signature ('v2=<hex>'). Signature =
+  lowercase hex HMAC-SHA256 over 'v2:<timestamp>:<raw body>', key = the Pinwheel API SECRET as UTF-8
+  (there is no separate webhook secret). Strip 'v2=' before comparing. The docs' downloadable test
+  suite is not publicly reachable; build test signatures yourself. Build the signed message as BYTES:
+  literal separators as UTF-8, header values as the exact header string (never trimmed, parsed or
+  re-formatted), and the raw body bytes as received, concatenated with Buffer.concat / b''.join. Never
+  JSON.parse/JSON.stringify the body before verifying. Compare in constant time: Node checks lengths,
+  then crypto.timingSafeEqual on equal-length Buffers, and validates the signature's format (length
+  and alphabet) before any Buffer.from(sig, 'hex'|'base64'); Python uses hmac.compare_digest on bytes.
+  Missing or empty signature (or signed header), malformed value or mismatch: 401.  Timestamp window:
+  do NOT reject old timestamps by default. Hookdeck retries and replays resend the original headers
+  and timestamp, so a fixed window would reject legitimate retries. Offer an opt-in tolerance
+  (PINWHEEL_WEBHOOK_TOLERANCE_SECONDS, unset or 0 = off) and say so in SKILL.md and verification.md.
+  Events: Dispatch on the body's `event` field; data is in `payload`. Handle a few common ones and log
+  the rest. Method: POST. Express examples must read the raw body with express.raw({ type: '*/*' })
+  (Next.js: await request.arrayBuffer(); FastAPI: await request.body()); parse the body only after the
+  check. Env var for the secret: PINWHEEL_WEBHOOK_SECRET. Hookdeck's source type is PINWHEEL, labelled
+  'Pinwheel'. Hookdeck shows this setup note for the source, and SKILL.md and references/setup.md must
+  tell the user the same thing, verbatim: "Paste your Pinwheel API secret. Pinwheel signs webhooks
+  with it; there is no separate webhook secret."
+testScenario:
+  events:
+    - "direct_deposit_switch.added"
+    - "paystubs.added"
+    - "employment.added"
+catalog:
+  summary: "Verify Pinwheel webhooks (`x-pinwheel-signature: v2=…`, hex HMAC-SHA256 of `v2:timestamp:body` keyed with the API secret), handle direct_deposit_switch.added, paystubs.added and income events"

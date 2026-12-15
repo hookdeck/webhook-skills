@@ -1,0 +1,29 @@
+name: juro
+displayName: "Juro"
+docs:
+  webhooks: https://api-docs.juro.com/
+notes: >
+  Juro, contract automation / CLM. Webhooks are configured in Juro's integrations settings with an
+  optional secret key. SIGNATURE SCHEME: header Signature: 'sha256 <hex>'. Signature = lowercase hex
+  HMAC-SHA256 of the raw body, key = the webhook's secret key as UTF-8. Juro also supports Basic auth
+  on webhooks; this skill covers the signature. Build the signed message as BYTES: literal separators
+  as UTF-8, header values as the exact header string (never trimmed, parsed or re-formatted), and the
+  raw body bytes as received, concatenated with Buffer.concat / b''.join. Never
+  JSON.parse/JSON.stringify the body before verifying. Compare in constant time: Node checks lengths,
+  then crypto.timingSafeEqual on equal-length Buffers, and validates the signature's format (length
+  and alphabet) before any Buffer.from(sig, 'hex'|'base64'); Python uses hmac.compare_digest on bytes.
+  Missing or empty signature (or signed header), malformed value or mismatch: 401.  No timestamp is
+  signed, so there is no replay window to enforce.  Events: Dispatch on the body's `event` (type)
+  field; data is the contract object. Handle a few common ones and log the rest. Method: POST. Express
+  examples must read the raw body with express.raw({ type: '*/*' }) (Next.js: await
+  request.arrayBuffer(); FastAPI: await request.body()); parse the body only after the check. Env var
+  for the secret: JURO_WEBHOOK_SECRET. Hookdeck's source type is JURO, labelled 'Juro'. Hookdeck shows
+  this setup note for the source, and SKILL.md and references/setup.md must tell the user the same
+  thing, verbatim: "Paste the secret key set on the webhook in Juro."
+testScenario:
+  events:
+    - "contract.signed"
+    - "contract.created"
+    - "contract.approval_requested"
+catalog:
+  summary: "Verify Juro webhooks (`Signature: sha256 <hex>`, hex HMAC-SHA256 of the body), handle contract.signed, contract.created and approval events"
