@@ -1,0 +1,27 @@
+name: powens
+displayName: Powens
+docs:
+  webhooks: https://docs.powens.com/documentation/integration-guides/webhooks
+notes: 'Powens (powens.com, formerly Budgea) open banking aggregation. SIGNATURE SCHEME (auth provider
+  of type hmac_signature): BI-Signature = standard base64 HMAC-SHA256(secret key, ''POST.'' + <URL path>
+  + ''.'' + <BI-Signature-Date header> + ''.'' + <raw body>). The path is the webhook URL''s path as registered
+  (check whether the query string is included per docs). Other auth provider types (per-user token, etc.)
+  exist; the skill covers hmac_signature. Env var POWENS_WEBHOOK_SECRET. Events: USER_CREATED, USER_DELETED,
+  CONNECTION_SYNCED, CONNECTION_DELETED, ACCOUNTS_FETCHED, ACCOUNT_SYNCED (check docs). Hookdeck''s source
+  type is POWENS, labelled ''Powens''; register the Hookdeck source URL exactly. Compare in constant time;
+  validate the signature''s format (length and alphabet) before decoding it. Node: check lengths, then
+  crypto.timingSafeEqual on equal-length Buffers; never Buffer.from(sig, ''hex''|''base64'') on an unvalidated
+  value. Python: hmac.compare_digest on bytes, base64.b64decode(..., validate=True). Build the signed
+  message from the raw body bytes exactly as received, never JSON.parse/JSON.stringify''d. Express examples
+  read the raw body with express.raw({ type: ''*/*'' }) (Next.js: await request.arrayBuffer(); FastAPI:
+  await request.body()) and parse JSON only after the check. Missing/malformed signature or mismatch:
+  401; unconfigured secret: 500; invalid JSON after a valid signature: 400. The Hookdeck section says
+  verification on the Hookdeck source is optional and Hookdeck applies no timestamp window (a timestamp
+  is part of the signed content only).'
+testScenario:
+  events:
+  - CONNECTION_SYNCED
+  - ACCOUNTS_FETCHED
+catalog:
+  summary: 'Verify Powens webhooks (`BI-Signature`: base64 HMAC-SHA256 of method, path, date and body),
+    handle connection and account sync events'

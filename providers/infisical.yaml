@@ -1,0 +1,24 @@
+name: infisical
+displayName: Infisical
+docs:
+  webhooks: https://infisical.com/docs/documentation/platform/webhooks
+notes: 'Infisical (infisical.com) secrets manager; project webhooks fire on secret changes. SIGNATURE
+  SCHEME (docs + source backend/src/services/webhook/webhook-fns.ts): x-infisical-signature = ''t=<ms
+  timestamp>;<hex>'' where hex = HMAC-SHA256(secret key, raw body) — the timestamp is NOT signed. Without
+  a secret key the delivery is unsigned. Env var INFISICAL_WEBHOOK_SECRET. Events in ''event'': secrets.modified
+  (plus test events, check docs). Hookdeck''s source type is INFISICAL, labelled ''Infisical''. Compare
+  in constant time; validate the signature''s format (length and alphabet) before decoding it. Node: check
+  lengths, then crypto.timingSafeEqual on equal-length Buffers; never Buffer.from(sig, ''hex''|''base64'')
+  on an unvalidated value. Python: hmac.compare_digest on bytes, base64.b64decode(..., validate=True).
+  Build the signed message from the raw body bytes exactly as received, never JSON.parse/JSON.stringify''d.
+  Express examples read the raw body with express.raw({ type: ''*/*'' }) (Next.js: await request.arrayBuffer();
+  FastAPI: await request.body()) and parse JSON only after the check. Missing/malformed signature or mismatch:
+  401; unconfigured secret: 500; invalid JSON after a valid signature: 400. The Hookdeck section says
+  verification on the Hookdeck source is optional and Hookdeck applies no timestamp window (a timestamp
+  is part of the signed content only).'
+testScenario:
+  events:
+  - secrets.modified
+catalog:
+  summary: 'Verify Infisical webhooks (`x-infisical-signature`: t=timestamp;hex HMAC-SHA256 of the body),
+    handle secret change events'

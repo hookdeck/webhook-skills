@@ -1,0 +1,29 @@
+name: kaufland
+displayName: Kaufland
+docs:
+  webhooks: https://sellerapi.kaufland.com/?page=push-notifications
+  verification: https://sellerapi.kaufland.com/?page=rest-api#signing-requests
+notes: 'Kaufland Marketplace Seller API push notifications. SIGNATURE SCHEME: signed like a Seller API
+  request. Shop-Signature = lowercase hex HMAC-SHA256(client secret key, ''POST'' + ''\n'' + <callback
+  URL> + ''\n'' + <raw body> + ''\n'' + <Shop-Timestamp header>). The URL is the full callback URL as
+  registered (scheme, host, path, query). Published example: key a7d0cb1da1ddbc86c96ee5fedd341b7d8ebfbb2f5c83cfe0909f4e57f05dd403,
+  GET https://sellerapi.kaufland.com/v2/units/, empty body, ts 1411055926 gives da0b65f5...2e2a (use the
+  GET example as a unit test of the function). Examples reconstruct the URL from a configured env var
+  (KAUFLAND_CALLBACK_URL), not from Host headers, because proxies change them. Env vars KAUFLAND_SECRET_KEY,
+  KAUFLAND_CALLBACK_URL. Events: order_new, order_unit_cancelled, order_unit_returned... (check docs).
+  Hookdeck''s source type is KAUFLAND, labelled ''Kaufland''; it needs the subscription''s callback URL
+  to be the Hookdeck source URL exactly. Compare in constant time; validate the signature''s format (length
+  and alphabet) before decoding it. Node: check lengths, then crypto.timingSafeEqual on equal-length Buffers;
+  never Buffer.from(sig, ''hex''|''base64'') on an unvalidated value. Python: hmac.compare_digest on bytes,
+  base64.b64decode(..., validate=True). Build the signed message from the raw body bytes exactly as received,
+  never JSON.parse/JSON.stringify''d. Express examples read the raw body with express.raw({ type: ''*/*''
+  }) (Next.js: await request.arrayBuffer(); FastAPI: await request.body()) and parse JSON only after the
+  check. Missing/malformed signature or mismatch: 401; unconfigured secret: 500; invalid JSON after a
+  valid signature: 400. The Hookdeck section says verification on the Hookdeck source is optional and
+  Hookdeck applies no timestamp window (a timestamp is part of the signed content only).'
+testScenario:
+  events:
+  - order_new
+catalog:
+  summary: 'Verify Kaufland Seller API push notifications (`Shop-Signature`: hex HMAC-SHA256 of method,
+    URL, body and timestamp), handle order events'

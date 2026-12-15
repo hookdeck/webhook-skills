@@ -1,0 +1,28 @@
+name: docuseal
+displayName: DocuSeal
+docs:
+  webhooks: https://www.docuseal.com/docs/webhooks
+  verification: https://www.docuseal.com/resources/use-webhooks
+notes: 'DocuSeal (docuseal.com) document signing. SIGNATURE SCHEME (HMAC tab under webhook Security):
+  X-Docuseal-Signature = ''<timestamp>.<hex>'' where hex = HMAC-SHA256(secret, ''<timestamp>.<raw body>'').
+  Split on the FIRST ''.''; require the timestamp to be digits only. The whsec_-prefixed secret is used
+  WHOLE as its UTF-8 bytes (do not strip whsec_ or base64-decode it); confirm against the docs. DocuSeal
+  can alternatively send a custom static header (key/value) instead of HMAC; mention it. Env var DOCUSEAL_WEBHOOK_SECRET.
+  Events in event_type: form.viewed, form.started, form.completed, form.declined, submission.created,
+  submission.completed, submission.expired, template.created, template.updated (check docs). Hookdeck''s
+  source type is DOCUSEAL, labelled ''DocuSeal''. Compare in constant time; validate the signature''s
+  format (length and alphabet) before decoding it. Node: check lengths, then crypto.timingSafeEqual on
+  equal-length Buffers; never Buffer.from(sig, ''hex''|''base64'') on an unvalidated value. Python: hmac.compare_digest
+  on bytes, base64.b64decode(..., validate=True). Build the signed message from the raw body bytes exactly
+  as received, never JSON.parse/JSON.stringify''d. Express examples read the raw body with express.raw({
+  type: ''*/*'' }) (Next.js: await request.arrayBuffer(); FastAPI: await request.body()) and parse JSON
+  only after the check. Missing/malformed signature or mismatch: 401; unconfigured secret: 500; invalid
+  JSON after a valid signature: 400. The Hookdeck section says verification on the Hookdeck source is
+  optional and Hookdeck applies no timestamp window (a timestamp is part of the signed content only).'
+testScenario:
+  events:
+  - form.completed
+  - submission.completed
+catalog:
+  summary: 'Verify DocuSeal webhooks (`X-Docuseal-Signature`: timestamp plus hex HMAC-SHA256), handle
+    form and submission events'
