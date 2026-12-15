@@ -9,8 +9,8 @@ notes: 'Appwrite (appwrite.io) backend platform; project webhooks fire on platfo
   deprecated X-Appwrite-Webhook-Signature (base64 HMAC-SHA1 of webhook URL + body) is legacy: mention
   it for older self-hosted versions but verify the -256 header. Key = the webhook''s signature key as
   UTF-8. Env var APPWRITE_WEBHOOK_SECRET. Events are named in the X-Appwrite-Webhook-Events header and
-  are pattern-like strings (e.g. users.*.create, databases.*.collections.*.documents.*.create); use the
-  documented names. Hookdeck''s source type is APPWRITE, labelled ''Appwrite''. Compare in constant time;
+  are pattern-like strings (e.g. users.*.create, tablesdb.*.tables.*.rows.*.create; the docs say tablesdb.*
+  replaced the legacy databases.*.collections.*.documents.* names); use the documented names. Hookdeck''s source type is APPWRITE, labelled ''Appwrite''. Compare in constant time;
   validate the signature''s format (length and alphabet) before decoding it. Node: check lengths, then
   crypto.timingSafeEqual on equal-length Buffers; never Buffer.from(sig, ''hex''|''base64'') on an unvalidated
   value. Python: hmac.compare_digest on bytes, base64.b64decode(..., validate=True). Build the signed
@@ -23,7 +23,7 @@ notes: 'Appwrite (appwrite.io) backend platform; project webhooks fire on platfo
 testScenario:
   events:
   - users.*.create
-  - databases.*.collections.*.documents.*.create
+  - tablesdb.*.tables.*.rows.*.create
 catalog:
   summary: 'Verify Appwrite webhooks (`X-Appwrite-Webhook-Signature-256`: sha256= hex HMAC of delivery
     id, timestamp and body), handle user and document events'

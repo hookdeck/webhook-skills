@@ -1,14 +1,19 @@
 name: pandadoc
 displayName: PandaDoc
 docs:
-  webhooks: https://developers.pandadoc.com/docs/webhooks
+  webhooks: https://developers.pandadoc.com/docs/webhook-setup
   verification: https://developers.pandadoc.com/docs/webhook-verification
+  events: https://developers.pandadoc.com/reference/webhooks-overview
 notes: 'PandaDoc (pandadoc.com) documents and e-signature. SIGNATURE SCHEME: the signature is in the URL
   query string, ?signature=<hex>, where hex = HMAC-SHA256(shared key, raw body). No header. Read exactly
   one ''signature'' parameter; missing, empty or repeated: 401. Shared key from the webhook subscription
   in the Developer Dashboard, UTF-8. Body is a JSON array of event objects, each with ''event'' and ''data''.
-  Events: document_state_changed, recipient_completed, document_updated, document_deleted, document_creation_failed,
-  document_completed_pdf_ready (check docs). Env var PANDADOC_WEBHOOK_KEY. Hookdeck''s source type is
+  Events (reference/webhooks-overview): document_state_changed, document_completed_pdf_ready, document_updated,
+  recipient_completed, recipient_viewed, document_deleted, document_creation_failed, document_section_added,
+  quote_updated, template_created/updated/deleted, content_library_item_created/creation_failed (plus
+  recipient_qes_verified in the API reference). Delivery: no automatic retries (manual resend from Webhooks
+  History), 20 s read timeout, status below 400 is success, 410 deactivates the subscription, dedupe on the
+  X-PandaDoc-Webhook-Event-Id header. PandaDoc docs suggest 403 on failure; the skill uses 401. Env var PANDADOC_WEBHOOK_KEY. Hookdeck''s source type is
   PANDADOC, labelled ''PandaDoc''. Compare in constant time; validate the signature''s format (length
   and alphabet) before decoding it. Node: check lengths, then crypto.timingSafeEqual on equal-length Buffers;
   never Buffer.from(sig, ''hex''|''base64'') on an unvalidated value. Python: hmac.compare_digest on bytes,

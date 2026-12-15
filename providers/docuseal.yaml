@@ -1,7 +1,7 @@
 name: docuseal
 displayName: DocuSeal
 docs:
-  webhooks: https://www.docuseal.com/docs/webhooks
+  webhooks: https://www.docuseal.com/docs/api#form-webhook
   verification: https://www.docuseal.com/resources/use-webhooks
 notes: 'DocuSeal (docuseal.com) document signing. SIGNATURE SCHEME (HMAC tab under webhook Security):
   X-Docuseal-Signature = ''<timestamp>.<hex>'' where hex = HMAC-SHA256(secret, ''<timestamp>.<raw body>'').
@@ -9,7 +9,9 @@ notes: 'DocuSeal (docuseal.com) document signing. SIGNATURE SCHEME (HMAC tab und
   WHOLE as its UTF-8 bytes (do not strip whsec_ or base64-decode it); confirm against the docs. DocuSeal
   can alternatively send a custom static header (key/value) instead of HMAC; mention it. Env var DOCUSEAL_WEBHOOK_SECRET.
   Events in event_type: form.viewed, form.started, form.completed, form.declined, submission.created,
-  submission.completed, submission.expired, template.created, template.updated (check docs). Hookdeck''s
+  submission.completed, submission.expired, submission.archived, template.created, template.updated,
+  template.archived (confirmed in the API reference Webhooks section). Signature check uses a 5-minute
+  timestamp tolerance, as in DocuSeal''s own sample. Hookdeck''s
   source type is DOCUSEAL, labelled ''DocuSeal''. Compare in constant time; validate the signature''s
   format (length and alphabet) before decoding it. Node: check lengths, then crypto.timingSafeEqual on
   equal-length Buffers; never Buffer.from(sig, ''hex''|''base64'') on an unvalidated value. Python: hmac.compare_digest

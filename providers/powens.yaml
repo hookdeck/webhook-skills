@@ -5,9 +5,11 @@ docs:
 notes: 'Powens (powens.com, formerly Budgea) open banking aggregation. SIGNATURE SCHEME (auth provider
   of type hmac_signature): BI-Signature = standard base64 HMAC-SHA256(secret key, ''POST.'' + <URL path>
   + ''.'' + <BI-Signature-Date header> + ''.'' + <raw body>). The path is the webhook URL''s path as registered
-  (check whether the query string is included per docs). Other auth provider types (per-user token, etc.)
-  exist; the skill covers hmac_signature. Env var POWENS_WEBHOOK_SECRET. Events: USER_CREATED, USER_DELETED,
-  CONNECTION_SYNCED, CONNECTION_DELETED, ACCOUNTS_FETCHED, ACCOUNT_SYNCED (check docs). Hookdeck''s source
+  (docs example /v1/webhook-listener; the docs do not say whether a query string is included;
+  Hookdeck signs the path without it, so register URLs without one). Examples take it from POWENS_WEBHOOK_URL. Other auth provider types (per-user token, etc.)
+  exist; the skill covers hmac_signature. Env var POWENS_WEBHOOK_SECRET. Events (docs table): USER_CREATED, USER_DELETED,
+  CONNECTION_SYNCED, CONNECTION_DELETED, ACCOUNTS_FETCHED, ACCOUNT_SYNCED, ACCOUNT_FOUND, PAYMENT_STATE_UPDATED, ...;
+  bodies do not name the event (one URL per webhook registration); id_webhook_data identifies the payload. Hookdeck''s source
   type is POWENS, labelled ''Powens''; register the Hookdeck source URL exactly. Compare in constant time;
   validate the signature''s format (length and alphabet) before decoding it. Node: check lengths, then
   crypto.timingSafeEqual on equal-length Buffers; never Buffer.from(sig, ''hex''|''base64'') on an unvalidated

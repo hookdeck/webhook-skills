@@ -2,6 +2,7 @@ name: multisafepay
 displayName: MultiSafepay
 docs:
   webhooks: https://docs.multisafepay.com/docs/webhook
+  statuses: https://docs.multisafepay.com/docs/payment-statuses
 notes: 'MultiSafepay (multisafepay.com) payment service provider; transaction notifications (webhooks).
   SIGNATURE SCHEME (POST notifications only): Auth header = standard base64 of ''<timestamp>:<hex>'' where
   hex = HMAC-SHA512(website API key, ''<timestamp>:<raw body>''). Base64-decode strictly, split on the

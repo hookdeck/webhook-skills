@@ -1,0 +1,53 @@
+# DocuSeal Webhooks - Next.js Example
+
+Minimal example of receiving DocuSeal webhooks with `X-Docuseal-Signature` signature verification, using the App Router.
+
+## Prerequisites
+
+- Node.js 18+
+- A DocuSeal account (cloud or self-hosted) with a webhook and its HMAC signing secret
+
+## Setup
+
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+2. Copy environment variables:
+   ```bash
+   cp .env.example .env.local
+   ```
+
+3. Add the whole `whsec_...` signing secret (webhook page > Security > HMAC tab) to `.env.local` as `DOCUSEAL_WEBHOOK_SECRET`
+
+## Run
+
+```bash
+npm run dev
+```
+
+Server runs on http://localhost:3000, with the webhook endpoint at `POST /webhooks/docuseal`.
+
+## Test
+
+```bash
+npm test
+```
+
+The tests sign each request the way DocuSeal does (hex HMAC-SHA256 of `<timestamp>.<raw body>`, keyed with the whole `whsec_` secret) and cover bad, missing, malformed and stale signatures.
+
+To receive real webhooks locally, start a tunnel:
+
+```bash
+npx hookdeck-cli listen 3000 docuseal --path /webhooks/docuseal
+```
+
+Then set the tunnel URL as the webhook URL in DocuSeal (Console > Webhooks) and pick the events to receive (see `references/setup.md`).
+
+## How it works
+
+- `await request.arrayBuffer()` gives the exact request bytes for any content type
+- `X-Docuseal-Signature` is parsed as `<timestamp>.<hex>` and checked first; a mismatch or a timestamp more than 5 minutes away is rejected with 401
+- The body is parsed only after the check and dispatched on `event_type` (`form.*`, `submission.*`, `template.*`)
+- Verification helpers live in `lib/docuseal.ts`

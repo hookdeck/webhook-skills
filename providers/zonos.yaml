@@ -2,11 +2,14 @@ name: zonos
 displayName: Zonos
 docs:
   webhooks: https://zonos.com/docs/supply-chain/webhooks
+  events: https://zonos.com/docs/supply-chain/webhooks/event-types
 notes: 'Zonos (zonos.com) cross-border commerce (duties, taxes, landed cost). SIGNATURE SCHEME: zonos-signature
   = ''timestamp=<ms>,hmac=<base64>'' (tolerate optional space after the comma) where hmac = standard base64
   HMAC-SHA256(secret, raw body); the timestamp is NOT signed. Secret is returned once when the webhook
-  is created. Confirm with the docs. Env var ZONOS_WEBHOOK_SECRET. Webhook types: ORDER_CREATED, ORDER_STATUS_CHANGED,
-  ORDER_SHIPMENT_CREATED, CLASSIFICATION_COMPLETED... (check docs). Hookdeck''s source type is ZONOS,
+  is created. Confirm with the docs. Env var ZONOS_WEBHOOK_SECRET. Documented webhook types: ORDER_CREATED, ORDER_CANCELED,
+  ORDER_STATUS_CHANGED, ORDER_MODIFICATION_CREATED/_STATUS_CHANGED/_COMMITTED, ORDER_RETURN_CREATED/_STATUS_CHANGED/_COMPLETED,
+  SHIPMENT_CREATED, SHIPMENT_CANCELED. Order bodies are the Order with no type field (route with ?type=);
+  shipment/modification/return bodies carry eventType. Hookdeck''s source type is ZONOS,
   labelled ''Zonos''. Compare in constant time; validate the signature''s format (length and alphabet)
   before decoding it. Node: check lengths, then crypto.timingSafeEqual on equal-length Buffers; never
   Buffer.from(sig, ''hex''|''base64'') on an unvalidated value. Python: hmac.compare_digest on bytes,

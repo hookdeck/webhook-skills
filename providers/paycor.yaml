@@ -6,8 +6,9 @@ notes: 'Paycor (paycor.com) HR and payroll; Event Notifications for AppCreator a
   (Event Validation C# sample on the docs page): paycor-signature = standard base64 HMAC-SHA256(Event
   Secret, <Event Notification URL> + <raw body> + <Date header value>), concatenated with no separators.
   The URL is the notification URL exactly as registered. Examples take the URL from an env var (PAYCOR_NOTIFICATION_URL).
-  Env vars PAYCOR_EVENT_SECRET, PAYCOR_NOTIFICATION_URL. Events: check the documented event types (employee,
-  payroll, legal entity events). Hookdeck''s source type is PAYCOR, labelled ''Paycor''; the Event Notification
+  Env vars PAYCOR_EVENT_SECRET, PAYCOR_NOTIFICATION_URL. Events (Event Triggers section, 60 types): Employee.Created,
+  Employee.Modified, Employee.PayRate.Modified, LegalEntity.Activation, Payroll.Payrun.Distributed, Person.Created, ...
+  The Event Validation C# sample is in the JS chunk static/js/25.*.chunk.js of developers.paycor.com. Hookdeck''s source type is PAYCOR, labelled ''Paycor''; the Event Notification
   URL must be the Hookdeck source URL exactly. Compare in constant time; validate the signature''s format
   (length and alphabet) before decoding it. Node: check lengths, then crypto.timingSafeEqual on equal-length
   Buffers; never Buffer.from(sig, ''hex''|''base64'') on an unvalidated value. Python: hmac.compare_digest
@@ -20,6 +21,7 @@ notes: 'Paycor (paycor.com) HR and payroll; Event Notifications for AppCreator a
 testScenario:
   events:
   - Employee.Created
+  - Payroll.Payrun.Distributed
 catalog:
   summary: 'Verify Paycor event notifications (`paycor-signature`: base64 HMAC-SHA256 of URL, body and
     Date), handle employee and payroll events'

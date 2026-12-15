@@ -2,14 +2,16 @@ name: ghost
 displayName: Ghost
 docs:
   webhooks: https://docs.ghost.org/webhooks
+  verification: https://github.com/TryGhost/Ghost/blob/main/ghost/core/server/services/webhooks/webhook-trigger.js
 notes: 'Ghost (ghost.org) publishing platform; webhooks belong to a custom integration. SIGNATURE SCHEME
   (from Ghost source ghost/core/server/services/webhooks/webhook-trigger.js): X-Ghost-Signature = ''sha256=<hex>,
   t=<ms timestamp>'' where hex = HMAC-SHA256(secret, raw body + timestamp) (the millisecond timestamp
   string appended directly after the body). Ghost only sends the header when the webhook has a secret
-  set. Require digits-only t. Env var GHOST_WEBHOOK_SECRET. Events (configured per webhook, not in the
-  body; the body is keyed by resource, e.g. {post: {current, previous}}): post.published, post.added,
-  post.deleted, page.published, member.added, member.edited, member.deleted, site.changed (check docs).
-  Use one route per event or a query param since the body lacks an event name. Hookdeck''s source type
+  set. Require digits-only t. Env var GHOST_WEBHOOK_SECRET. Events (one per webhook; the body is keyed by
+  resource, e.g. {post: {current, previous}}): 29 documented, incl. post.published, post.added, post.deleted,
+  page.published, member.added, member.edited, member.deleted, tag.added, site.changed. Ghost 6.45.0+ adds
+  a signed top-level ''event'' field to the body; older versions send none, so use one route per event or
+  a query param (?event=) as fallback. Ghost docs don''t describe the signature (source only). Hookdeck''s source type
   is GHOST, labelled ''Ghost''. Compare in constant time; validate the signature''s format (length and
   alphabet) before decoding it. Node: check lengths, then crypto.timingSafeEqual on equal-length Buffers;
   never Buffer.from(sig, ''hex''|''base64'') on an unvalidated value. Python: hmac.compare_digest on bytes,

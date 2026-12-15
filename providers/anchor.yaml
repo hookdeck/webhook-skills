@@ -1,16 +1,20 @@
 name: anchor
 displayName: Anchor
 docs:
-  webhooks: https://docs.getanchor.co/docs/webhooks
+  webhooks: https://docs.getanchor.co/docs/webhooks-overview
   verification: https://docs.getanchor.co/docs/verify-webhooks
+  events: https://docs.getanchor.co/docs/event-types-1
 notes: 'Anchor (getanchor.co), a Nigerian banking-as-a-service API (not Anchor the Stellar anchor platform
   or other ''Anchor'' products). SIGNATURE SCHEME: header x-anchor-signature = standard base64 of the
   lowercase HEX TEXT of HMAC-SHA1(token, raw body). That is base64(hex_string), not base64 of the raw
   digest bytes: compute hmac_sha1 hexdigest, then base64-encode that 40-character ASCII string (56 base64
   characters, padded). Documented example: token ''1234'', body ''{"hello": "world"}'' gives ''NDlhNDE3NGQ1ODI2ZTUzNWU2NDg1NDVhNWJiNTU3NDU4OGJhZWVjZA=='';
   use it as a test vector. The key is the token you set when creating the webhook, as UTF-8. Env var ANCHOR_WEBHOOK_SECRET.
-  Events have dotted names in data.type (JSON:API style body with data.type/attributes); look up the documented
-  event list. Hookdeck''s source type is ANCHOR, labelled ''Anchor''. Compare in constant time; validate
+  Events have dotted names in data.type (JSON:API body: data.id, data.type, data.attributes, data.relationships;
+  included[] when Support Included is on), e.g. customer.created, account.opened, payment.received, payment.settled,
+  payin.received, nip.inbound.completed, nip.transfer.successful/failed/reversed, book.transfer.successful,
+  bills.successful (docs.getanchor.co/docs/event-types-1). Success is a 200 response; AtLeastOnce webhooks
+  are retried (docs say 5 retries on one page and 26 on another). Hookdeck''s source type is ANCHOR, labelled ''Anchor''. Compare in constant time; validate
   the signature''s format (length and alphabet) before decoding it. Node: check lengths, then crypto.timingSafeEqual
   on equal-length Buffers; never Buffer.from(sig, ''hex''|''base64'') on an unvalidated value. Python:
   hmac.compare_digest on bytes, base64.b64decode(..., validate=True). Build the signed message from the

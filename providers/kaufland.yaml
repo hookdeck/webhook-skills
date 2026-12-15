@@ -6,11 +6,11 @@ docs:
 notes: 'Kaufland Marketplace Seller API push notifications. SIGNATURE SCHEME: signed like a Seller API
   request. Shop-Signature = lowercase hex HMAC-SHA256(client secret key, ''POST'' + ''\n'' + <callback
   URL> + ''\n'' + <raw body> + ''\n'' + <Shop-Timestamp header>). The URL is the full callback URL as
-  registered (scheme, host, path, query). Published example: key a7d0cb1da1ddbc86c96ee5fedd341b7d8ebfbb2f5c83cfe0909f4e57f05dd403,
-  GET https://sellerapi.kaufland.com/v2/units/, empty body, ts 1411055926 gives da0b65f5...2e2a (use the
-  GET example as a unit test of the function). Examples reconstruct the URL from a configured env var
+  registered (scheme, host, path, query). Published example (REST API page): key a7d0cb1da1ddbc86c96ee5fedd341b7d8ebfbb2f5c83cfe0909f4e57f05dd403,
+  method POST (not GET: GET gives c1dbdf95...), https://sellerapi.kaufland.com/v2/units/, empty body, ts 1411055926
+  gives da0b65f51c0716c1d3fa658b7eaf710583630a762a98c9af8e9b392bd9df2e2a (use it as a unit test of the function). Examples reconstruct the URL from a configured env var
   (KAUFLAND_CALLBACK_URL), not from Host headers, because proxies change them. Env vars KAUFLAND_SECRET_KEY,
-  KAUFLAND_CALLBACK_URL. Events: order_new, order_unit_cancelled, order_unit_returned... (check docs).
+  KAUFLAND_CALLBACK_URL. Documented events: order_new, order_unit_new, order_unit_status_changed, return_new, return_status_changed, return_unit_status_changed, item_unit_* (payload carries the unit), buy_box_changed, item_changed, category_changed, own_brand_rank_changed. Kaufland confirms a subscription with GET ?mode=subscribe&challenge=<x> and expects the challenge echoed.
   Hookdeck''s source type is KAUFLAND, labelled ''Kaufland''; it needs the subscription''s callback URL
   to be the Hookdeck source URL exactly. Compare in constant time; validate the signature''s format (length
   and alphabet) before decoding it. Node: check lengths, then crypto.timingSafeEqual on equal-length Buffers;
@@ -24,6 +24,7 @@ notes: 'Kaufland Marketplace Seller API push notifications. SIGNATURE SCHEME: si
 testScenario:
   events:
   - order_new
+  - order_unit_status_changed
 catalog:
   summary: 'Verify Kaufland Seller API push notifications (`Shop-Signature`: hex HMAC-SHA256 of method,
     URL, body and timestamp), handle order events'

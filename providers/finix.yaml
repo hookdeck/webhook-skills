@@ -3,6 +3,7 @@ displayName: Finix
 docs:
   webhooks: https://docs.finix.com/additional-resources/developers/webhooks
   verification: https://docs.finix.com/additional-resources/developers/webhooks/integrating-into-webhooks
+  events: https://docs.finix.com/additional-resources/developers/webhooks/webhook-events
 notes: 'Finix (finix.com) payments infrastructure. SIGNATURE SCHEME: Finix-Signature = ''timestamp=<unix
   seconds>, sig=<hex>'' where hex = HMAC-SHA256(signing key, ''<timestamp>:<raw body>''). Parse key=value
   pairs; require digits-only timestamp. Key = the signing key returned when the webhook was created, UTF-8.

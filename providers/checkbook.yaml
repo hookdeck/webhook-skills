@@ -8,7 +8,8 @@ notes: 'Checkbook (checkbook.io) digital checks and payouts. SIGNATURE SCHEME: h
   after the body bytes. Published vector: key ''335b5728e25b582e88995fce207bff380'', body ''{ "id": "de7ef9b5ed7945368cd9d5c84c13d86b"
   }'', nonce ''1243549809'' gives ee23a8e1...bb2 (compute the full value and use it as a test). Key =
   webhook key from the dashboard, as UTF-8. Env var CHECKBOOK_WEBHOOK_KEY. Payload carries the object
-  id, type and status (e.g. check status changes); use documented statuses. Hookdeck''s source type is
+  id, type and status. Documented types: CHECK (payment), INVOICE, ACCOUNT, PREFUND_ACCOUNT, CHECKBOOK,
+  USER; retries start 30 s after a failure, exponential backoff, max 11 attempts, 10 s timeout. Hookdeck''s source type is
   CHECKBOOK, labelled ''Checkbook''. Compare in constant time; validate the signature''s format (length
   and alphabet) before decoding it. Node: check lengths, then crypto.timingSafeEqual on equal-length Buffers;
   never Buffer.from(sig, ''hex''|''base64'') on an unvalidated value. Python: hmac.compare_digest on bytes,
@@ -21,6 +22,7 @@ notes: 'Checkbook (checkbook.io) digital checks and payouts. SIGNATURE SCHEME: h
 testScenario:
   events:
   - CHECK
+  - INVOICE
 catalog:
   summary: 'Verify Checkbook webhooks (`signature`: nonce plus hex HMAC-SHA256 of body+nonce), handle
     check and payment status updates'

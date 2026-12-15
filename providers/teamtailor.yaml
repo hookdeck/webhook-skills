@@ -6,8 +6,9 @@ notes: 'Teamtailor (teamtailor.com) recruiting; company webhooks. SIGNATURE SCHE
   = standard base64 of ''t=<timestamp>,v2=<hex>'' where hex = HMAC-SHA256(signature key, ''<timestamp>.<raw
   body>''). Decode strictly, parse t and v2, digits-only t. The deprecated v1 signature covers only the
   resource id; don''t use it. Partner webhooks are a separate product; the Hookdeck type covers company
-  webhooks with signature version v2 only. Env var TEAMTAILOR_WEBHOOK_SECRET. Events: candidate.created,
-  candidate.updated, job_application.created, job.created, job.updated (check docs). Hookdeck''s source
+  webhooks with signature version v2 only. Env var TEAMTAILOR_WEBHOOK_SECRET. Events (resource.action, in payload.event_name):
+  candidate.create/update/destroy, job.create/update/destroy, job_application.create/update/destroy, audit_event.create.
+  No retries. Hookdeck''s source
   type is TEAMTAILOR, labelled ''Teamtailor''. Compare in constant time; validate the signature''s format
   (length and alphabet) before decoding it. Node: check lengths, then crypto.timingSafeEqual on equal-length
   Buffers; never Buffer.from(sig, ''hex''|''base64'') on an unvalidated value. Python: hmac.compare_digest
@@ -19,8 +20,8 @@ notes: 'Teamtailor (teamtailor.com) recruiting; company webhooks. SIGNATURE SCHE
   optional and Hookdeck applies no timestamp window (a timestamp is part of the signed content only).'
 testScenario:
   events:
-  - candidate.created
-  - job_application.created
+  - candidate.create
+  - job_application.create
 catalog:
   summary: 'Verify Teamtailor webhooks (`TT-Signature` v2: base64 of t= and v2= hex HMAC-SHA256), handle
     candidate and job events'

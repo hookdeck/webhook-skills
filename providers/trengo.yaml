@@ -1,14 +1,16 @@
 name: trengo
 displayName: Trengo
 docs:
-  webhooks: https://developers.trengo.com/docs/webhooks
+  webhooks: https://developers.trengo.com/docs/configuration
+  events: https://developers.trengo.com/docs/payload
   verification: https://developers.trengo.com/docs/verifiying-request
 notes: 'Trengo (trengo.com) omnichannel inbox. SIGNATURE SCHEME: Trengo-Signature = ''<timestamp>;<hex>''
   where hex = HMAC-SHA256(signing secret, ''<timestamp>.<raw body>''). Split on '';'', digits-only timestamp.
   Trengo posts form-encoded bodies (application/x-www-form-urlencoded) for many webhooks: verify the raw
   bytes, then parse form or JSON by content type; check the docs. Env var TRENGO_SIGNING_SECRET. Webhook
-  types: INBOUND, OUTBOUND, CONVERSATION_STARTED, TICKET_ASSIGNED, TICKET_CLOSED, TICKET_REOPENED, TICKET_LABEL_ADDED,
-  TICKET_LABEL_DELETED, VOICE_CALL_* (check docs). Hookdeck''s source type is TRENGO, labelled ''Trengo''.
+  types: INBOUND, OUTBOUND, NOTE, TICKET_CREATED, TICKET_ASSIGNED, TICKET_CLOSED, TICKET_REOPENED, TICKET_LABEL_ADDED,
+  TICKET_LABEL_DELETED, VOICE_CALL_*, CONTACT_*, WHATSAPP_* (configuration page). Each webhook has one type;
+  only WHATSAPP_* payloads carry a type field, so route by URL (e.g. a ?type= label). Hookdeck''s source type is TRENGO, labelled ''Trengo''.
   Compare in constant time; validate the signature''s format (length and alphabet) before decoding it.
   Node: check lengths, then crypto.timingSafeEqual on equal-length Buffers; never Buffer.from(sig, ''hex''|''base64'')
   on an unvalidated value. Python: hmac.compare_digest on bytes, base64.b64decode(..., validate=True).
