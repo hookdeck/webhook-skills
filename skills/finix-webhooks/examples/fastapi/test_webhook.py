@@ -34,6 +34,7 @@ DISPUTE_CREATED = {
 @pytest.fixture(autouse=True)
 def signing_key(monkeypatch):
     monkeypatch.setenv("FINIX_WEBHOOK_SECRET", KEY)
+    monkeypatch.delenv("FINIX_WEBHOOK_TOLERANCE_SECONDS", raising=False)
 
 
 @pytest.fixture
@@ -148,12 +149,24 @@ class TestSignatureRejection:
         for signature in malformed:
             assert send(client, raw, signature=signature).status_code == 401
 
+    def test_no_window_by_default(self, client):
+        raw = json.dumps(TRANSFER_CREATED).encode()
+        assert send(client, raw, signature=sign(raw, now() - 86400)).status_code == 200
+        assert send(client, raw, signature=sign(raw, 1700000000)).status_code == 200
+
+    def test_zero_tolerance_means_no_window(self, client, monkeypatch):
+        monkeypatch.setenv("FINIX_WEBHOOK_TOLERANCE_SECONDS", "0")
+        raw = json.dumps(TRANSFER_CREATED).encode()
+        assert send(client, raw, signature=sign(raw, now() - 86400)).status_code == 200
+
     @pytest.mark.parametrize("offset", [-301, 301])
-    def test_timestamp_outside_window(self, client, offset):
+    def test_timestamp_outside_configured_window(self, client, monkeypatch, offset):
+        monkeypatch.setenv("FINIX_WEBHOOK_TOLERANCE_SECONDS", "300")
         raw = json.dumps(TRANSFER_CREATED).encode()
         assert send(client, raw, signature=sign(raw, now() + offset)).status_code == 401
 
-    def test_timestamp_within_window(self, client):
+    def test_timestamp_within_configured_window(self, client, monkeypatch):
+        monkeypatch.setenv("FINIX_WEBHOOK_TOLERANCE_SECONDS", "300")
         raw = json.dumps(TRANSFER_CREATED).encode()
         assert send(client, raw, signature=sign(raw, now() - 240)).status_code == 200
 
@@ -194,12 +207,14 @@ class TestVerifyFunction:
 
     def test_documented_algorithm(self):
         header = sign(self.DOCS_BODY, self.DOCS_TIMESTAMP, self.DOCS_KEY)
-        assert verify_finix_signature(self.DOCS_BODY, header, self.DOCS_KEY, now=self.DOCS_TIMESTAMP) == (True, None)
-        assert verify_finix_signature(self.DOCS_BODY, header, self.DOCS_KEY, now=self.DOCS_TIMESTAMP + 300)[0] is True
-        assert verify_finix_signature(self.DOCS_BODY, header, self.DOCS_KEY, now=self.DOCS_TIMESTAMP + 301) == (
+        assert verify_finix_signature(self.DOCS_BODY, header, self.DOCS_KEY, 300, now=self.DOCS_TIMESTAMP) == (True, None)
+        assert verify_finix_signature(self.DOCS_BODY, header, self.DOCS_KEY, 300, now=self.DOCS_TIMESTAMP + 300)[0] is True
+        assert verify_finix_signature(self.DOCS_BODY, header, self.DOCS_KEY, 300, now=self.DOCS_TIMESTAMP + 301) == (
             False,
             "Timestamp outside the tolerance window",
         )
+        # No tolerance (the default): the timestamp is not checked once a signature matches
+        assert verify_finix_signature(self.DOCS_BODY, header, self.DOCS_KEY) == (True, None)
 
     def test_parse(self):
         assert parse_finix_signature(f"timestamp=1, sig={'A' * 64}") == ("1", ["a" * 64])

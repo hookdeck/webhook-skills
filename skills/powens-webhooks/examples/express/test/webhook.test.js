@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const zlib = require('zlib');
 const request = require('supertest');
 
 // Synthetic hmac_signature auth provider secret_key, and the webhook URL registered in the Powens console
@@ -71,6 +72,19 @@ describe('Powens webhook verification', () => {
 
   it('accepts any content type', async () => {
     expect((await send(JSON.stringify(accountSynced), { contentType: 'text/plain' })).status).toBe(200);
+  });
+
+  it('does not inflate a gzipped body: it verifies the bytes as received or refuses them', async () => {
+    const raw = JSON.stringify(accountSynced);
+    const res = await request(app)
+      .post('/webhooks/powens')
+      .set('Content-Type', 'application/json')
+      .set('Content-Encoding', 'gzip')
+      .set('BI-Signature-Date', DATE)
+      .set('BI-Signature', sign(raw))
+      .send(zlib.gzipSync(raw));
+    expect(res.status).toBe(415);
+    expect(logSpy).not.toHaveBeenCalledWith('Powens webhook data 987655');
   });
 
   it('signs only the path of POWENS_WEBHOOK_URL, without the query string', async () => {

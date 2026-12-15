@@ -17,8 +17,6 @@ app = FastAPI()
 
 TIMESTAMP_FORMAT = re.compile(r"\d+", re.ASCII)
 SIG_FORMAT = re.compile(r"[0-9a-fA-F]{64}", re.ASCII)
-# Finix recommends rejecting events whose timestamp is more than 5 minutes old
-TOLERANCE_SECONDS = 300
 
 
 def parse_finix_signature(header: str | None) -> tuple[str, list[str]] | None:
@@ -48,11 +46,27 @@ def parse_finix_signature(header: str | None) -> tuple[str, list[str]] | None:
     return (timestamp, sigs) if timestamp is not None and sigs else None
 
 
+def tolerance_from_env() -> int:
+    """Optional timestamp window, read from FINIX_WEBHOOK_TOLERANCE_SECONDS.
+
+    Unset or 0 = no window (the default). A positive whole number of seconds rejects timestamps
+    further than that from now. Finix recommends 300 (5 minutes); leave it off (or wide) behind
+    Hookdeck, whose retries and replays resend the original timestamp.
+    """
+    value = os.environ.get("FINIX_WEBHOOK_TOLERANCE_SECONDS", "")
+    return int(value) if re.fullmatch(r"[0-9]+", value, re.ASCII) else 0
+
+
 def verify_finix_signature(
-    raw_body: bytes, header: str | None, signing_key: str, now: int | None = None
+    raw_body: bytes,
+    header: str | None,
+    signing_key: str,
+    tolerance_seconds: int = 0,
+    now: int | None = None,
 ) -> tuple[bool, str | None]:
     """Verify a Finix webhook signature: hex HMAC-SHA256 of ``<timestamp>:<raw body>``, keyed with
-    the webhook's signing key as UTF-8 text (not hex-decoded). Returns (valid, error)."""
+    the webhook's signing key as UTF-8 text (not hex-decoded). tolerance_seconds > 0 also rejects
+    timestamps further than that from now; 0 (the default) skips the check. Returns (valid, error)."""
     if not header:
         return False, "Missing Finix-Signature header"
     parsed = parse_finix_signature(header)
@@ -66,7 +80,7 @@ def verify_finix_signature(
         return False, "Signature mismatch"
     # The timestamp is signed, so it can be trusted once a signature matches
     current = int(time.time()) if now is None else now
-    if abs(current - int(timestamp)) > TOLERANCE_SECONDS:
+    if tolerance_seconds > 0 and abs(current - int(timestamp)) > tolerance_seconds:
         return False, "Timestamp outside the tolerance window"
     return True, None
 
@@ -122,7 +136,7 @@ async def finix_webhook(request: Request, finix_signature: str | None = Header(d
         print("Finix webhook validation request acknowledged")
         return {"received": True}
 
-    valid, error = verify_finix_signature(raw_body, finix_signature, signing_key)
+    valid, error = verify_finix_signature(raw_body, finix_signature, signing_key, tolerance_from_env())
     if not valid:
         print(f"Finix webhook signature verification failed: {error}")
         raise HTTPException(status_code=401, detail="Invalid signature")

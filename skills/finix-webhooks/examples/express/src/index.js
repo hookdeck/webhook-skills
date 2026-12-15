@@ -8,8 +8,17 @@ const app = express();
 
 const TIMESTAMP_FORMAT = /^\d+$/;
 const SIG_FORMAT = /^[0-9a-fA-F]{64}$/;
-// Finix recommends rejecting events whose timestamp is more than 5 minutes old
-const TOLERANCE_SECONDS = 300;
+
+/**
+ * Optional timestamp window, read from FINIX_WEBHOOK_TOLERANCE_SECONDS.
+ * Unset or 0 = no window (the default). A positive whole number of seconds rejects timestamps
+ * further than that from now. Finix recommends 300 (5 minutes); leave it off (or wide) behind
+ * Hookdeck, whose retries and replays resend the original timestamp.
+ */
+function toleranceFromEnv() {
+  const value = process.env.FINIX_WEBHOOK_TOLERANCE_SECONDS;
+  return typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : 0;
+}
 
 /**
  * Parse `Finix-Signature: timestamp=<epoch seconds>, sig=<hex>`.
@@ -41,9 +50,16 @@ function parseFinixSignature(header) {
 
 /**
  * Verify a Finix webhook signature: hex HMAC-SHA256 of `<timestamp>:<raw body>`, keyed with
- * the webhook's signing key as UTF-8 text (not hex-decoded). Returns { valid, error }.
+ * the webhook's signing key as UTF-8 text (not hex-decoded). toleranceSeconds > 0 also rejects
+ * timestamps further than that from nowSeconds; 0 (the default) skips the check.
+ * Returns { valid, error }.
  */
-function verifyFinixSignature(rawBody, header, signingKey, nowSeconds = Math.floor(Date.now() / 1000)) {
+function verifyFinixSignature(
+  rawBody,
+  header,
+  signingKey,
+  { toleranceSeconds = 0, nowSeconds = Math.floor(Date.now() / 1000) } = {}
+) {
   if (typeof header !== 'string' || header === '') return { valid: false, error: 'Missing Finix-Signature header' };
   const parsed = parseFinixSignature(header);
   if (!parsed) return { valid: false, error: 'Malformed Finix-Signature header' };
@@ -58,7 +74,7 @@ function verifyFinixSignature(rawBody, header, signingKey, nowSeconds = Math.flo
   if (!matched) return { valid: false, error: 'Signature mismatch' };
 
   // The timestamp is signed, so it can be trusted once a signature matches
-  if (Math.abs(nowSeconds - Number(parsed.timestamp)) > TOLERANCE_SECONDS) {
+  if (toleranceSeconds > 0 && Math.abs(nowSeconds - Number(parsed.timestamp)) > toleranceSeconds) {
     return { valid: false, error: 'Timestamp outside the tolerance window' };
   }
   return { valid: true };
@@ -126,7 +142,7 @@ app.post('/webhooks/finix', express.raw({ type: '*/*' }), (req, res) => {
     return res.json({ received: true });
   }
 
-  const result = verifyFinixSignature(rawBody, header, signingKey);
+  const result = verifyFinixSignature(rawBody, header, signingKey, { toleranceSeconds: toleranceFromEnv() });
   if (!result.valid) {
     console.error(`Finix webhook signature verification failed: ${result.error}`);
     return res.status(401).send('Invalid signature');
@@ -156,4 +172,4 @@ if (require.main === module) {
   app.listen(port, () => console.log(`Finix webhook server listening on port ${port}`));
 }
 
-module.exports = { app, verifyFinixSignature, parseFinixSignature, handleEvent, TOLERANCE_SECONDS };
+module.exports = { app, verifyFinixSignature, parseFinixSignature, toleranceFromEnv, handleEvent };

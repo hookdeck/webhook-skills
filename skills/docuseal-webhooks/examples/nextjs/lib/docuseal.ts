@@ -4,12 +4,27 @@ import crypto from 'crypto';
 
 // X-Docuseal-Signature: <unix seconds>.<64 lowercase hex>
 const SIGNATURE_HEADER_FORMAT = /^(\d+)\.([0-9a-f]{64})$/;
-// DocuSeal's own sample and verifier reject timestamps more than 5 minutes away
-export const TOLERANCE_SECONDS = 300;
 
 export interface VerificationResult {
   valid: boolean;
   error?: string;
+}
+
+export interface VerifyOptions {
+  /** Reject timestamps further than this many seconds from now; 0 (the default) = no window */
+  toleranceSeconds?: number;
+  nowSeconds?: number;
+}
+
+/**
+ * Optional timestamp window, read from DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS.
+ * Unset or 0 = no window (the default). A positive whole number of seconds rejects timestamps
+ * further than that from now. DocuSeal's sample uses 300 (5 minutes); leave it off (or wide)
+ * behind Hookdeck, whose retries and replays resend the original timestamp.
+ */
+export function toleranceFromEnv(): number {
+  const value = process.env.DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS;
+  return typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : 0;
 }
 
 /**
@@ -23,8 +38,10 @@ export function verifyDocusealSignature(
   rawBody: Buffer,
   header: string | null | undefined,
   secret: string,
-  nowSeconds: number = Math.floor(Date.now() / 1000)
+  options: VerifyOptions = {}
 ): VerificationResult {
+  const toleranceSeconds = options.toleranceSeconds ?? 0;
+  const nowSeconds = options.nowSeconds ?? Math.floor(Date.now() / 1000);
   if (!header) return { valid: false, error: 'Missing signature header' };
   // Validate the format first: digits-only timestamp, then exactly 64 lowercase hex characters
   const match = SIGNATURE_HEADER_FORMAT.exec(header);
@@ -40,7 +57,7 @@ export function verifyDocusealSignature(
     return { valid: false, error: 'Signature mismatch' };
   }
   // The timestamp is signed, so it can be trusted once the HMAC matches
-  if (Math.abs(nowSeconds - Number(timestamp)) > TOLERANCE_SECONDS) {
+  if (toleranceSeconds > 0 && Math.abs(nowSeconds - Number(timestamp)) > toleranceSeconds) {
     return { valid: false, error: 'Timestamp outside the tolerance window' };
   }
   return { valid: true };

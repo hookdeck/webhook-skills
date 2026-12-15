@@ -97,7 +97,7 @@ Set `PAYCOR_NOTIFICATION_URL` to the tunnel URL and enter the same URL in AppCre
 
 ## Hookdeck Event Gateway
 
-Hookdeck has a **Paycor** source type: paste the **Event Secret** from AppCreator into the source and Hookdeck verifies `paycor-signature` against the source URL. Enter the Hookdeck source URL **exactly as shown, with no query parameters added**, as the Event Notification URL, because that URL is part of the signed content. Verification on the source is optional, and Hookdeck applies no timestamp window (`Date` is only part of the signed content). See [hookdeck-event-gateway](https://github.com/hookdeck/webhook-skills/tree/main/skills/hookdeck-event-gateway).
+Hookdeck has a **Paycor** source type: paste the **Event Secret** from AppCreator into the source and Hookdeck verifies `paycor-signature` against the source URL. Enter the Hookdeck source URL **exactly as shown, with no query parameters added**, as the Event Notification URL, because that URL is part of the signed content. If your endpoint behind Hookdeck also verifies, set `PAYCOR_NOTIFICATION_URL` to that same Hookdeck source URL, because that is the URL Paycor signed (not your endpoint's own URL). Verification on the source is optional, and Hookdeck applies no timestamp window (`Date` is only part of the signed content). See [hookdeck-event-gateway](https://github.com/hookdeck/webhook-skills/tree/main/skills/hookdeck-event-gateway).
 
 ## Reference Materials
 

@@ -61,7 +61,7 @@ def verify_powens(raw_body: bytes, signature, date, path: str, secret: str) -> b
 Respond **401** for a missing, malformed or mismatched signature. Other auth mechanisms (the user's token in `Authorization`, OAuth 2.0) exist; this skill covers `hmac_signature`.
 
 > **For complete handlers with route wiring, event dispatch, and tests**, see:
-> - [examples/express/](examples/express/) (`express.raw({ type: '*/*' })` so the exact bytes are verified)
+> - [examples/express/](examples/express/) (`express.raw({ type: '*/*', inflate: false })` so the exact bytes, as received, are verified)
 > - [examples/nextjs/](examples/nextjs/) (`await request.arrayBuffer()`)
 > - [examples/fastapi/](examples/fastapi/) (`await request.body()`)
 
@@ -85,7 +85,7 @@ See [references/overview.md](references/overview.md) for all events.
 ## Delivery and Retries
 
 - Any **2XX** acknowledges the data; otherwise a "flusher" retries until it's accepted, pausing after 10 consecutive failures (or 2 timeouts) per webhook until its next run
-- First syncs can send payloads of several MB; `webhooks.compression.enabled` gzips them (the docs don't say which bytes are signed then: test before relying on it)
+- First syncs can send payloads of several MB; `webhooks.compression.enabled` gzips them. The docs don't say which bytes are signed then, so the examples verify the bytes as received and the Express one refuses gzipped requests (415): keep compression off, or test against a real delivery before relying on it
 
 ## Environment Variables
 
@@ -105,7 +105,7 @@ Set `POWENS_WEBHOOK_URL` to the tunnel URL and register that same URL for your w
 
 ## Hookdeck Event Gateway
 
-Hookdeck has a **Powens** source type that verifies `BI-Signature` (signing the source URL's path, without the query string): create an `hmac_signature` auth provider, associate it with your webhooks, and paste its **`secret_key`** into the source. Register the Hookdeck source URL **exactly as shown, with no query parameters added**, as the webhook URL, because its path is part of the signed content. Verification on the source is optional, and Hookdeck applies no timestamp window (`BI-Signature-Date` is only part of the signed content). See [hookdeck-event-gateway](https://github.com/hookdeck/webhook-skills/tree/main/skills/hookdeck-event-gateway).
+Hookdeck has a **Powens** source type that verifies `BI-Signature` (signing the source URL's path, without the query string): create an `hmac_signature` auth provider, associate it with your webhooks, and paste its **`secret_key`** into the source. Register the Hookdeck source URL **exactly as shown, with no query parameters added**, as the webhook URL, because its path is part of the signed content. Verification on the source is optional, and Hookdeck applies no timestamp window (`BI-Signature-Date` is only part of the signed content). Keep `webhooks.compression.enabled` **off** while Powens sends to Hookdeck, until you have tested it: Powens doesn't document which bytes are signed when the body is gzipped. If your endpoint behind Hookdeck also verifies, set `POWENS_WEBHOOK_URL` to the Hookdeck source URL, since that is the URL Powens signed. See [hookdeck-event-gateway](https://github.com/hookdeck/webhook-skills/tree/main/skills/hookdeck-event-gateway).
 
 ## Reference Materials
 

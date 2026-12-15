@@ -35,7 +35,7 @@ Server runs on http://localhost:3000, with the webhook endpoint at `POST /webhoo
 npm test
 ```
 
-The tests sign each request the way Finix documents (hex HMAC-SHA256 of `<timestamp>:<raw body>`) and cover bad, missing, malformed and stale signatures, several `sig=` values, and the empty validation request.
+The tests sign each request the way Finix documents (hex HMAC-SHA256 of `<timestamp>:<raw body>`) and cover bad, missing and malformed signatures, several `sig=` values, the empty validation request, and the optional timestamp window (off by default, enforced when `FINIX_WEBHOOK_TOLERANCE_SECONDS` is set).
 
 To receive real webhooks locally, start a tunnel:
 
@@ -48,6 +48,6 @@ Then create a webhook whose `url` is the tunnel URL (Finix Dashboard > Developer
 ## How it works
 
 - `express.raw({ type: '*/*' })` keeps the exact request bytes for any content type
-- `Finix-Signature` is parsed as `timestamp=<seconds>, sig=<hex>` and checked first; a mismatch or a timestamp more than 5 minutes away is rejected with 401
+- `Finix-Signature` is parsed as `timestamp=<seconds>, sig=<hex>` (digits-only timestamp) and checked first; a mismatch is rejected with 401. A timestamp window is opt-in: set `FINIX_WEBHOOK_TOLERANCE_SECONDS` (Finix recommends 300) to reject older or future timestamps too. Leave it unset behind Hookdeck, whose retries and replays resend the original timestamp
 - An empty, unsigned request (the test event Finix sends when a webhook is created) gets a 2xx without processing
 - The body is parsed only after the check and dispatched on `entity` + `type` (e.g. `transfer` + `created`); the resource is in `_embedded`

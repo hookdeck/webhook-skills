@@ -1,7 +1,7 @@
 // Generated with: talkable-webhooks skill
 // https://github.com/hookdeck/webhook-skills
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyTalkableSignature, handleEvent, isObject } from '../../../lib/talkable';
+import { verifyTalkableSignature, toleranceFromEnv, handleEvent, isObject } from '../../../lib/talkable';
 
 export async function POST(request: NextRequest) {
   const key = process.env.TALKABLE_WEBHOOK_KEY;
@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     request.headers.get('x-talkable-signature'),
     request.headers.get('x-talkable-timestamp'),
     key,
-    { requireTimestamp: process.env.TALKABLE_REQUIRE_TIMESTAMP === 'true' }
+    { requireTimestamp: process.env.TALKABLE_REQUIRE_TIMESTAMP === 'true', toleranceSeconds: toleranceFromEnv() }
   );
   if (!result.valid) {
     console.error(`Talkable webhook verification failed: ${result.error}`);

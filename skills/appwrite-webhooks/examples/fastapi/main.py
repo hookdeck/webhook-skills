@@ -21,7 +21,8 @@ SIGNATURE_FORMAT = re.compile(r"sha256=[0-9a-f]{64}", re.ASCII)
 DELIVERY_ID_FORMAT = re.compile(r"[A-Za-z0-9_-]{1,255}", re.ASCII)
 # Unix time in seconds: digits only, checked before it is used
 TIMESTAMP_FORMAT = re.compile(r"[0-9]{1,12}", re.ASCII)
-DEFAULT_TOLERANCE_SECONDS = 300
+# No timestamp window unless APPWRITE_WEBHOOK_TOLERANCE_SECONDS is set
+DEFAULT_TOLERANCE_SECONDS = 0
 
 
 def verify_appwrite_webhook(
@@ -52,8 +53,9 @@ def verify_appwrite_webhook(
     if not hmac.compare_digest(signature.encode("ascii"), f"sha256={digest}".encode("ascii")):
         return False, "Signature mismatch"
 
-    # Appwrite signs a fresh timestamp on every attempt and recommends a 5 minute window.
-    # A tolerance of 0 disables the check (e.g. behind Hookdeck, whose retries keep the original headers)
+    # Optional window (APPWRITE_WEBHOOK_TOLERANCE_SECONDS): 0, the default, skips the check.
+    # Appwrite signs a fresh timestamp on every attempt and recommends 300 seconds; behind Hookdeck,
+    # retries and replays resend the original timestamp, so leave it off (or wide) there
     if tolerance_seconds > 0:
         current = int(now if now is not None else time.time())
         if abs(current - int(timestamp)) > tolerance_seconds:
@@ -62,6 +64,11 @@ def verify_appwrite_webhook(
 
 
 def tolerance_from_env() -> int:
+    """Optional timestamp window, read from APPWRITE_WEBHOOK_TOLERANCE_SECONDS.
+
+    Unset or 0 = no window (the default). A positive whole number of seconds rejects timestamps
+    further than that from now. Appwrite recommends 300 (5 minutes).
+    """
     value = os.environ.get("APPWRITE_WEBHOOK_TOLERANCE_SECONDS")
     return int(value) if value and re.fullmatch(r"[0-9]+", value, re.ASCII) else DEFAULT_TOLERANCE_SECONDS
 

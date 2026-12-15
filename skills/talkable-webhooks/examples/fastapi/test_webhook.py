@@ -34,6 +34,7 @@ SEND_REWARD = {"description": "Advocate reward", "amount": 10, "coupon_code": "T
 def key(monkeypatch):
     monkeypatch.setenv("TALKABLE_WEBHOOK_KEY", KEY)
     monkeypatch.delenv("TALKABLE_REQUIRE_TIMESTAMP", raising=False)
+    monkeypatch.delenv("TALKABLE_WEBHOOK_TOLERANCE_SECONDS", raising=False)
 
 
 @pytest.fixture
@@ -69,10 +70,15 @@ class TestKnownAnswers:
 
     def test_timestamp_mode(self):
         assert sign(DOCS_TIMESTAMP.encode() + b"." + DOCS_BODY, DOCS_KEY) == DOCS_TIMESTAMP_SIGNATURE
-        result = verify_talkable_signature(
-            DOCS_BODY, DOCS_TIMESTAMP_SIGNATURE, DOCS_TIMESTAMP, DOCS_KEY, now=int(DOCS_TIMESTAMP) + 10
+        # No window by default: the documented (old) timestamp verifies today
+        assert verify_talkable_signature(DOCS_BODY, DOCS_TIMESTAMP_SIGNATURE, DOCS_TIMESTAMP, DOCS_KEY) == (True, None)
+        ts = int(DOCS_TIMESTAMP)
+        args = (DOCS_BODY, DOCS_TIMESTAMP_SIGNATURE, DOCS_TIMESTAMP, DOCS_KEY)
+        assert verify_talkable_signature(*args, tolerance_seconds=300, now=ts + 300) == (True, None)
+        assert verify_talkable_signature(*args, tolerance_seconds=300, now=ts + 301) == (
+            False,
+            "Timestamp outside the tolerance window",
         )
-        assert result == (True, None)
 
     def test_through_the_endpoint(self, client, monkeypatch):
         monkeypatch.setenv("TALKABLE_WEBHOOK_KEY", DOCS_KEY)
@@ -133,9 +139,22 @@ class TestTimestampMode:
     def test_fresh_timestamp(self, client):
         assert send(client, SEND_REWARD, timestamp=now()).status_code == 200
 
+    def test_no_window_by_default(self, client, monkeypatch):
+        old = str(int(time.time()) - 86400)
+        assert send(client, SEND_REWARD, timestamp=old).status_code == 200
+        monkeypatch.setenv("TALKABLE_WEBHOOK_TOLERANCE_SECONDS", "0")
+        assert send(client, SEND_REWARD, timestamp=old).status_code == 200
+
     @pytest.mark.parametrize("offset", [-301, 301])
-    def test_stale_or_future(self, client, offset):
+    def test_stale_or_future_with_configured_window(self, client, monkeypatch, offset):
+        monkeypatch.setenv("TALKABLE_WEBHOOK_TOLERANCE_SECONDS", "300")
         assert send(client, SEND_REWARD, timestamp=str(int(time.time()) + offset)).status_code == 401
+
+    def test_within_configured_window(self, client, monkeypatch):
+        monkeypatch.setenv("TALKABLE_WEBHOOK_TOLERANCE_SECONDS", "300")
+        assert send(client, SEND_REWARD, timestamp=str(int(time.time()) - 240)).status_code == 200
+        # The window applies only when a timestamp is sent
+        assert send(client, SEND_REWARD).status_code == 200
 
     @pytest.mark.parametrize("timestamp", ["1.5e9", "-1762070400", "1762070400abc", "0x10"])
     def test_non_digit_timestamp(self, client, timestamp):

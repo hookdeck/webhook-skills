@@ -19,7 +19,7 @@ Minimal example of receiving Kaufland webhooks with `Shop-Signature` verificatio
    cp .env.example .env
    ```
 
-3. Set `KAUFLAND_SECRET_KEY` in `.env` to your Seller API secret key, and `KAUFLAND_CALLBACK_URL` to the `callback_url` exactly as registered in the subscription. Kaufland signs that URL, so take it from configuration: a URL rebuilt from `Host` or `X-Forwarded-*` headers changes behind proxies and tunnels and won't match
+3. Set `KAUFLAND_SECRET_KEY` in `.env` to your Seller API secret key, and `KAUFLAND_CALLBACK_URL` to the `callback_url` exactly as registered in the subscription. Kaufland signs that URL, so take it from configuration: a URL rebuilt from `Host` or `X-Forwarded-*` headers changes behind proxies and tunnels and won't match. Behind Hookdeck, set it to the Hookdeck source URL, because that is the URL Kaufland signed
 
 ## Run
 
@@ -43,7 +43,7 @@ To receive real webhooks locally, start a tunnel:
 npx hookdeck-cli listen 3000 kaufland --path /webhooks/kaufland
 ```
 
-Set `KAUFLAND_CALLBACK_URL` to the tunnel URL printed by the CLI (exactly as shown, no query parameters added), restart the server, then subscribe with `POST https://sellerapi.kaufland.com/v2/subscriptions?storefront=de` using that URL as `callback_url` (see `references/setup.md`). Hookdeck answers Kaufland's GET challenge at its edge; the handler here answers it too when Kaufland calls your server directly.
+Set `KAUFLAND_CALLBACK_URL` to the tunnel URL printed by the CLI (exactly as shown, no query parameters added), restart the server, then subscribe with `POST https://sellerapi.kaufland.com/v2/subscriptions?storefront=de` using that URL as `callback_url` (see `references/setup.md`). Hookdeck answers the `mode=subscribe` challenge when Kaufland calls a Hookdeck source; the handler here answers it too when Kaufland calls your server directly.
 
 ## How it works
 

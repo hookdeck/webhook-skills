@@ -8,7 +8,8 @@ notes: 'Talkable (talkable.com) referral marketing; Custom App webhooks. SIGNATU
   Hookdeck''s type does not verify that mode, so the Hookdeck section says to leave it off (the examples
   may support both). Confirm details against the docs. Env var TALKABLE_WEBHOOK_KEY (TALKABLE_REQUIRE_TIMESTAMP=true
   once the timestamp option is on). Timestamp mode (documented): header x-talkable-timestamp (Unix seconds),
-  message ''<timestamp>.<raw body>'', reject more than 300 s from now. Optional ''Canonical JSON body (RFC 8785)''
+  message ''<timestamp>.<raw body>''; Talkable recommends rejecting more than 300 s from now: make that window
+  opt-in via TALKABLE_WEBHOOK_TOLERANCE_SECONDS (unset or 0 = off), since Hookdeck retries/replays resend the original timestamp. Optional ''Canonical JSON body (RFC 8785)''
   does not change raw-body verification. Custom App bodies are flat JSON with no event-name field by default;
   actions: Referral create, Referral status change, Send reward, Event, Refund, Sync signups, Sync email/phone
   opt-ins, Unsubscribe, Offer share, Create coupon, loyalty actions/tier transitions, wallet install. Examples

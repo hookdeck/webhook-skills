@@ -49,7 +49,7 @@ Authentication headers depend on the auth mechanism (see `verification.md`). Wit
 - Failed webhook data is retried by a "flusher" until it is accepted. The flusher stops after 10 consecutive failures (or 2 timeouts) per webhook and tries again at its next run
 - Set the `biapi.manager.email` config key to get an email when the flusher fails (`webhooks.alerts_frequency` limits how often); a recovery email follows once it works again
 - A webhook's `health_data` property shows its average sending duration and success rate
-- The first sync of a connection can produce payloads of several MB: make sure your server accepts large bodies, or enable compression
+- The first sync of a connection can produce payloads of several MB: make sure your server accepts large bodies (compression exists, but which bytes are signed with it isn't documented; see `setup.md`)
 
 ## Full Event Reference
 
