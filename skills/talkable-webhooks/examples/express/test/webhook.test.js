@@ -51,6 +51,7 @@ describe('Talkable webhook verification', () => {
     jest.restoreAllMocks();
     process.env.TALKABLE_WEBHOOK_KEY = KEY;
     delete process.env.TALKABLE_REQUIRE_TIMESTAMP;
+    delete process.env.TALKABLE_WEBHOOK_TOLERANCE_SECONDS;
   });
 
   describe('known answers', () => {
@@ -61,10 +62,17 @@ describe('Talkable webhook verification', () => {
 
     it('timestamp mode', () => {
       expect(sign(`${DOCS_TIMESTAMP}.${DOCS_BODY}`, DOCS_KEY)).toBe(DOCS_TIMESTAMP_SIGNATURE);
-      const result = verifyTalkableSignature(Buffer.from(DOCS_BODY), DOCS_TIMESTAMP_SIGNATURE, DOCS_TIMESTAMP, DOCS_KEY, {
-        now: Number(DOCS_TIMESTAMP) + 10,
+      const verifyAt = (now, toleranceSeconds) =>
+        verifyTalkableSignature(Buffer.from(DOCS_BODY), DOCS_TIMESTAMP_SIGNATURE, DOCS_TIMESTAMP, DOCS_KEY, {
+          now,
+          toleranceSeconds,
+        });
+      // No window by default: the documented (old) timestamp verifies today
+      expect(verifyTalkableSignature(Buffer.from(DOCS_BODY), DOCS_TIMESTAMP_SIGNATURE, DOCS_TIMESTAMP, DOCS_KEY)).toEqual({
+        valid: true,
       });
-      expect(result).toEqual({ valid: true });
+      expect(verifyAt(Number(DOCS_TIMESTAMP) + 300, 300)).toEqual({ valid: true });
+      expect(verifyAt(Number(DOCS_TIMESTAMP) + 301, 300).error).toBe('Timestamp outside the tolerance window');
     });
 
     it('through the endpoint', async () => {
@@ -140,11 +148,23 @@ describe('Talkable webhook verification', () => {
       expect((await send(JSON.stringify(sendReward), { timestamp: nowSeconds() })).status).toBe(200);
     });
 
-    it('rejects a stale or future timestamp', async () => {
+    it('applies no timestamp window by default, or with TALKABLE_WEBHOOK_TOLERANCE_SECONDS=0', async () => {
+      const raw = JSON.stringify(sendReward);
+      const old = String(Math.floor(Date.now() / 1000) - 86400);
+      expect((await send(raw, { timestamp: old })).status).toBe(200);
+      process.env.TALKABLE_WEBHOOK_TOLERANCE_SECONDS = '0';
+      expect((await send(raw, { timestamp: old })).status).toBe(200);
+    });
+
+    it('with TALKABLE_WEBHOOK_TOLERANCE_SECONDS=300, rejects a stale or future timestamp', async () => {
+      process.env.TALKABLE_WEBHOOK_TOLERANCE_SECONDS = '300';
       const raw = JSON.stringify(sendReward);
       const now = Math.floor(Date.now() / 1000);
       expect((await send(raw, { timestamp: String(now - 301) })).status).toBe(401);
       expect((await send(raw, { timestamp: String(now + 301) })).status).toBe(401);
+      expect((await send(raw, { timestamp: String(now - 240) })).status).toBe(200);
+      // The window applies only when a timestamp is sent
+      expect((await send(raw)).status).toBe(200);
     });
 
     it('rejects a non-digit or empty timestamp', async () => {

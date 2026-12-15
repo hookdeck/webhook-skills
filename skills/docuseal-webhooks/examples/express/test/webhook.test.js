@@ -146,11 +146,32 @@ describe('DocuSeal webhook route', () => {
     }
   });
 
-  it('rejects timestamps more than 5 minutes old or in the future', async () => {
+  it('applies no timestamp window by default', async () => {
     const raw = JSON.stringify(formCompleted);
-    expect((await send(raw, { signature: sign(raw, now() - 301) })).status).toBe(401);
-    expect((await send(raw, { signature: sign(raw, now() + 301) })).status).toBe(401);
-    expect((await send(raw, { signature: sign(raw, now() - 240) })).status).toBe(200);
+    expect((await send(raw, { signature: sign(raw, now() - 86400) })).status).toBe(200);
+    expect((await send(raw, { signature: sign(raw, 1700000000) })).status).toBe(200);
+  });
+
+  it('treats DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS=0 as no window', async () => {
+    process.env.DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS = '0';
+    try {
+      const raw = JSON.stringify(formCompleted);
+      expect((await send(raw, { signature: sign(raw, now() - 86400) })).status).toBe(200);
+    } finally {
+      delete process.env.DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS;
+    }
+  });
+
+  it('with DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS=300, rejects stale or future timestamps', async () => {
+    process.env.DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS = '300';
+    try {
+      const raw = JSON.stringify(formCompleted);
+      expect((await send(raw, { signature: sign(raw, now() - 301) })).status).toBe(401);
+      expect((await send(raw, { signature: sign(raw, now() + 301) })).status).toBe(401);
+      expect((await send(raw, { signature: sign(raw, now() - 240) })).status).toBe(200);
+    } finally {
+      delete process.env.DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS;
+    }
   });
 
   it('returns 400 for invalid JSON with a valid signature', async () => {
@@ -179,14 +200,15 @@ describe('DocuSeal webhook route', () => {
 });
 
 describe('verifyDocusealSignature', () => {
-  it('checks the timestamp against the supplied clock', () => {
+  it('checks the timestamp only when a tolerance is given', () => {
     const body = Buffer.from('{"event_type":"form.viewed","data":{}}');
     const header = sign(body.toString(), 1700000000);
-    expect(verifyDocusealSignature(body, header, SECRET, 1700000000)).toEqual({ valid: true });
-    expect(verifyDocusealSignature(body, header, SECRET, 1700000300).valid).toBe(true);
-    expect(verifyDocusealSignature(body, header, SECRET, 1700000301).error).toBe(
-      'Timestamp outside the tolerance window'
-    );
+    const at = (nowSeconds, toleranceSeconds) => verifyDocusealSignature(body, header, SECRET, { nowSeconds, toleranceSeconds });
+    expect(at(1700000000, 300)).toEqual({ valid: true });
+    expect(at(1700000300, 300).valid).toBe(true);
+    expect(at(1700000301, 300).error).toBe('Timestamp outside the tolerance window');
+    expect(at(1700000301, 0)).toEqual({ valid: true });
+    expect(verifyDocusealSignature(body, header, SECRET, { nowSeconds: 1800000000 })).toEqual({ valid: true });
     expect(verifyDocusealSignature(body, undefined, SECRET).error).toBe('Missing signature header');
     expect(verifyDocusealSignature(body, ['a'], SECRET).valid).toBe(false);
   });

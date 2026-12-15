@@ -24,14 +24,15 @@ metadata:
 
 ## Verification (core)
 
-DocuSeal signs every webhook (HMAC tab under the webhook's **Security** settings) with `X-Docuseal-Signature: <timestamp>.<hex>`. The hex is the HMAC-SHA256 of **`<timestamp>.<raw body>`**, keyed with the **whole `whsec_...` secret** as UTF-8 (keep the prefix, don't base64-decode). The timestamp is Unix seconds; DocuSeal rejects anything more than 5 minutes away, and so do these examples.
+DocuSeal signs every webhook (HMAC tab under the webhook's **Security** settings) with `X-Docuseal-Signature: <timestamp>.<hex>`. The hex is the HMAC-SHA256 of **`<timestamp>.<raw body>`**, keyed with the **whole `whsec_...` secret** as UTF-8 (keep the prefix, don't base64-decode). The timestamp is Unix seconds. DocuSeal recommends rejecting timestamps more than 5 minutes away; the examples make that window opt-in (`DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS`, off by default), because behind Hookdeck retries and replays resend the original timestamp.
 
 Node:
 
 ```javascript
 const crypto = require('crypto');
 
-function verifyDocusealSignature(rawBody, header, secret, now = Math.floor(Date.now() / 1000)) {
+// toleranceSeconds: 0 = no timestamp window (the default); DocuSeal's sample uses 300
+function verifyDocusealSignature(rawBody, header, secret, toleranceSeconds = 0) {
   const match = typeof header === 'string' && /^(\d+)\.([0-9a-f]{64})$/.exec(header);
   if (!match) return false;
   const [, timestamp, signature] = match;
@@ -40,7 +41,7 @@ function verifyDocusealSignature(rawBody, header, secret, now = Math.floor(Date.
   );
   const received = Buffer.from(signature);
   if (received.length !== expected.length || !crypto.timingSafeEqual(received, expected)) return false;
-  return Math.abs(now - Number(timestamp)) <= 300;
+  return toleranceSeconds <= 0 || Math.abs(Date.now() / 1000 - Number(timestamp)) <= toleranceSeconds;
 }
 ```
 
@@ -49,17 +50,20 @@ Python:
 ```python
 import hashlib, hmac, re, time
 
-def verify_docuseal_signature(raw_body: bytes, header: str | None, secret: str) -> bool:
+# tolerance_seconds: 0 = no timestamp window (the default); DocuSeal's sample uses 300
+def verify_docuseal_signature(raw_body: bytes, header: str | None, secret: str, tolerance_seconds: int = 0) -> bool:
     match = re.fullmatch(r"(\d+)\.([0-9a-f]{64})", header or "", re.ASCII)
     if not match:
         return False
     timestamp, signature = match.groups()
     signed = timestamp.encode() + b"." + raw_body
     expected = hmac.new(secret.encode("utf-8"), signed, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(signature.encode(), expected.encode()) and abs(time.time() - int(timestamp)) <= 300
+    if not hmac.compare_digest(signature.encode(), expected.encode()):
+        return False
+    return tolerance_seconds <= 0 or abs(time.time() - int(timestamp)) <= tolerance_seconds
 ```
 
-Respond **401** when the header is missing, malformed, stale or doesn't match.
+Respond **401** when the header is missing, malformed or doesn't match (or is outside the window, if you set one).
 
 DocuSeal can also (or instead) add a **custom static header** to every request (the **Secret** tab under Security: a key and value you choose). Compare that value in constant time if you use it; the HMAC signature is the stronger check.
 
@@ -96,6 +100,7 @@ Data reflects what was available at dispatch time, so some fields can be missing
 
 ```bash
 DOCUSEAL_WEBHOOK_SECRET=whsec_your_docuseal_signing_secret   # The whole whsec_... value, prefix included
+# DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS=300                      # Optional timestamp window; unset or 0 = off (the default)
 ```
 
 ## Local Development
@@ -107,7 +112,7 @@ npx hookdeck-cli listen 3000 docuseal --path /webhooks/docuseal
 
 ## Hookdeck Event Gateway
 
-Hookdeck has a **DocuSeal** source type (`DOCUSEAL`) that verifies `X-Docuseal-Signature` for you: paste the **whole `whsec_...` secret** from the HMAC tab under **Security** on the webhook page into the source. Verification on the Hookdeck source is optional. Hookdeck applies **no timestamp window**: the timestamp is only part of the signed content, so keep the 5-minute check in your endpoint if you want replay protection. See [hookdeck-event-gateway](https://github.com/hookdeck/webhook-skills/tree/main/skills/hookdeck-event-gateway).
+Hookdeck has a **DocuSeal** source type (`DOCUSEAL`) that verifies `X-Docuseal-Signature` for you: paste the **whole `whsec_...` secret** from the HMAC tab under **Security** on the webhook page into the source. Verification on the Hookdeck source is optional. Hookdeck applies **no timestamp window**: the timestamp is only part of the signed content. DocuSeal recommends a 5-minute window, but Hookdeck retries and replays resend the original timestamp, so leave `DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS` unset (or set it wide) on an endpoint behind Hookdeck, and dedupe on `event_type` + `data.id` + `timestamp`. See [hookdeck-event-gateway](https://github.com/hookdeck/webhook-skills/tree/main/skills/hookdeck-event-gateway).
 
 ## Reference Materials
 

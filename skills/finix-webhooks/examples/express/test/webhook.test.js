@@ -150,11 +150,32 @@ describe('Finix webhook route', () => {
     }
   });
 
-  it('rejects timestamps more than 5 minutes old or in the future', async () => {
+  it('applies no timestamp window by default', async () => {
     const raw = JSON.stringify(transferCreated);
-    expect((await send(raw, { signature: sign(raw, now() - 301) })).status).toBe(401);
-    expect((await send(raw, { signature: sign(raw, now() + 301) })).status).toBe(401);
-    expect((await send(raw, { signature: sign(raw, now() - 240) })).status).toBe(200);
+    expect((await send(raw, { signature: sign(raw, now() - 86400) })).status).toBe(200);
+    expect((await send(raw, { signature: sign(raw, 1700000000) })).status).toBe(200);
+  });
+
+  it('treats FINIX_WEBHOOK_TOLERANCE_SECONDS=0 as no window', async () => {
+    process.env.FINIX_WEBHOOK_TOLERANCE_SECONDS = '0';
+    try {
+      const raw = JSON.stringify(transferCreated);
+      expect((await send(raw, { signature: sign(raw, now() - 86400) })).status).toBe(200);
+    } finally {
+      delete process.env.FINIX_WEBHOOK_TOLERANCE_SECONDS;
+    }
+  });
+
+  it('with FINIX_WEBHOOK_TOLERANCE_SECONDS=300, rejects stale or future timestamps', async () => {
+    process.env.FINIX_WEBHOOK_TOLERANCE_SECONDS = '300';
+    try {
+      const raw = JSON.stringify(transferCreated);
+      expect((await send(raw, { signature: sign(raw, now() - 301) })).status).toBe(401);
+      expect((await send(raw, { signature: sign(raw, now() + 301) })).status).toBe(401);
+      expect((await send(raw, { signature: sign(raw, now() - 240) })).status).toBe(200);
+    } finally {
+      delete process.env.FINIX_WEBHOOK_TOLERANCE_SECONDS;
+    }
   });
 
   it('acknowledges the empty validation request Finix sends when a webhook is created', async () => {
@@ -202,11 +223,14 @@ describe('verifyFinixSignature', () => {
 
   it('verifies "<timestamp>:<body>" with the documented key and timestamp', () => {
     const header = sign(DOCS_BODY, DOCS_TIMESTAMP, DOCS_KEY);
-    expect(verifyFinixSignature(Buffer.from(DOCS_BODY), header, DOCS_KEY, DOCS_TIMESTAMP)).toEqual({ valid: true });
-    expect(verifyFinixSignature(Buffer.from(DOCS_BODY), header, DOCS_KEY, DOCS_TIMESTAMP + 300).valid).toBe(true);
-    expect(verifyFinixSignature(Buffer.from(DOCS_BODY), header, DOCS_KEY, DOCS_TIMESTAMP + 301).error).toBe(
-      'Timestamp outside the tolerance window'
-    );
+    const at = (nowSeconds, toleranceSeconds) =>
+      verifyFinixSignature(Buffer.from(DOCS_BODY), header, DOCS_KEY, { nowSeconds, toleranceSeconds });
+    expect(at(DOCS_TIMESTAMP, 300)).toEqual({ valid: true });
+    expect(at(DOCS_TIMESTAMP + 300, 300).valid).toBe(true);
+    expect(at(DOCS_TIMESTAMP + 301, 300).error).toBe('Timestamp outside the tolerance window');
+    // No tolerance (the default): the timestamp is not checked once a signature matches
+    expect(at(DOCS_TIMESTAMP + 301, 0)).toEqual({ valid: true });
+    expect(verifyFinixSignature(Buffer.from(DOCS_BODY), header, DOCS_KEY)).toEqual({ valid: true });
   });
 
   it('parses the header strictly', () => {

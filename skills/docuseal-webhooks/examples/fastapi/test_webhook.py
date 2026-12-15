@@ -40,6 +40,7 @@ TEMPLATE_CREATED = {
 @pytest.fixture(autouse=True)
 def secret(monkeypatch):
     monkeypatch.setenv("DOCUSEAL_WEBHOOK_SECRET", SECRET)
+    monkeypatch.delenv("DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS", raising=False)
 
 
 @pytest.fixture
@@ -92,7 +93,18 @@ class TestValidEvents:
         assert send(client, raw).status_code == 200
         assert send(client, raw, content_type="text/plain").status_code == 200
 
-    def test_timestamp_within_window(self, client):
+    def test_no_window_by_default(self, client):
+        raw = json.dumps(FORM_COMPLETED).encode()
+        assert send(client, raw, signature=sign(raw, now() - 86400)).status_code == 200
+        assert send(client, raw, signature=sign(raw, 1700000000)).status_code == 200
+
+    def test_zero_tolerance_means_no_window(self, client, monkeypatch):
+        monkeypatch.setenv("DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS", "0")
+        raw = json.dumps(FORM_COMPLETED).encode()
+        assert send(client, raw, signature=sign(raw, now() - 86400)).status_code == 200
+
+    def test_timestamp_within_configured_window(self, client, monkeypatch):
+        monkeypatch.setenv("DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS", "300")
         raw = json.dumps(FORM_COMPLETED).encode()
         assert send(client, raw, signature=sign(raw, now() - 240)).status_code == 200
 
@@ -145,7 +157,8 @@ class TestSignatureRejection:
             assert send(client, raw, signature=signature).status_code == 401
 
     @pytest.mark.parametrize("offset", [-301, 301])
-    def test_timestamp_outside_window(self, client, offset):
+    def test_timestamp_outside_configured_window(self, client, monkeypatch, offset):
+        monkeypatch.setenv("DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS", "300")
         raw = json.dumps(FORM_COMPLETED).encode()
         assert send(client, raw, signature=sign(raw, now() + offset)).status_code == 401
 
@@ -170,12 +183,14 @@ class TestVerifyFunction:
     def test_clock(self):
         body = b'{"event_type":"form.viewed","data":{}}'
         header = sign(body, 1700000000)
-        assert verify_docuseal_signature(body, header, SECRET, now=1700000000) == (True, None)
-        assert verify_docuseal_signature(body, header, SECRET, now=1700000300)[0] is True
-        assert verify_docuseal_signature(body, header, SECRET, now=1700000301) == (
+        assert verify_docuseal_signature(body, header, SECRET, 300, now=1700000000) == (True, None)
+        assert verify_docuseal_signature(body, header, SECRET, 300, now=1700000300)[0] is True
+        assert verify_docuseal_signature(body, header, SECRET, 300, now=1700000301) == (
             False,
             "Timestamp outside the tolerance window",
         )
+        # No tolerance (the default): any timestamp passes once the HMAC matches
+        assert verify_docuseal_signature(body, header, SECRET, now=1800000000) == (True, None)
         assert verify_docuseal_signature(body, header + "\n", SECRET, now=1700000000)[0] is False
         assert verify_docuseal_signature(body, None, SECRET) == (False, "Missing signature header")
         # re.ASCII: non-ASCII digits are not accepted as a timestamp

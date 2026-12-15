@@ -78,12 +78,12 @@ Powens signs the path of the URL it called. Your server may see another one: a r
 - **Validate the date's format** (ISO 8601) before use, so a value can't shift bytes between the date and the body
 - **Base64, not hex.** Compare the whole base64 string after checking its format
 - **No timestamp window is required.** Powens' retries ("flusher") can deliver data much later; dedupe on `id_webhook_data` instead
-- **Compression:** if `webhooks.compression.enabled` is on, check which bytes are signed (see `setup.md`)
+- **Compression:** verify the bytes as received (Express: `express.raw({ type: '*/*', inflate: false })`, which refuses gzipped bodies with 415; Next.js and FastAPI don't inflate). Powens doesn't document which bytes are signed when `webhooks.compression.enabled` is on, so keep it off until tested (see `setup.md`)
 - **Respond 401** for a missing, malformed or mismatched signature
 
 ## How Does Hookdeck Verify Powens Webhooks?
 
-Hookdeck's **Powens** source type verifies `BI-Signature` with the `secret_key` you paste into the source, signing the source URL's path without the query string. Create an `hmac_signature` auth provider, associate it with your webhooks, and register the Hookdeck source URL **exactly as shown**, with no query parameters added, as the webhook URL. Hookdeck applies no timestamp window: `BI-Signature-Date` is only part of the signed content.
+Hookdeck's **Powens** source type verifies `BI-Signature` with the `secret_key` you paste into the source, signing the source URL's path without the query string. Create an `hmac_signature` auth provider, associate it with your webhooks, and register the Hookdeck source URL **exactly as shown**, with no query parameters added, as the webhook URL. Hookdeck applies no timestamp window: `BI-Signature-Date` is only part of the signed content. If your endpoint behind Hookdeck also verifies, set `POWENS_WEBHOOK_URL` to the Hookdeck source URL, since that is the URL Powens signed. Keep `webhooks.compression.enabled` **off** while Powens sends to Hookdeck, until you have tested it: Powens doesn't document which bytes are signed when the body is gzipped.
 
 ## How to Debug Verification Failures
 
@@ -93,4 +93,4 @@ Hookdeck's **Powens** source type verifies `BI-Signature` with the `secret_key` 
 | Every request fails | `POWENS_WEBHOOK_URL` path differs from the registered URL, or wrong `secret_key` |
 | Works directly, fails behind a proxy | The path was taken from the request instead of configuration |
 | Fails only for some payloads | Body parsed or re-serialised before verifying |
-| Fails only with compression on | The signature covers other bytes than the ones you hashed |
+| Fails only with compression on (415 in the Express example) | The body is gzipped and the signature covers other bytes than the ones you hashed: turn compression off |

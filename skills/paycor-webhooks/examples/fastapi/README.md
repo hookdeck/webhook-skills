@@ -21,7 +21,7 @@ Minimal example of receiving Paycor webhooks with `paycor-signature` verificatio
    cp .env.example .env
    ```
 
-3. Set `PAYCOR_EVENT_SECRET` in `.env` to the Event Secret from AppCreator, and `PAYCOR_NOTIFICATION_URL` to the Event Notification URL exactly as entered in AppCreator. Paycor signs that URL, so take it from configuration: a URL rebuilt from `Host` or `X-Forwarded-*` headers changes behind proxies and tunnels and won't match
+3. Set `PAYCOR_EVENT_SECRET` in `.env` to the Event Secret from AppCreator, and `PAYCOR_NOTIFICATION_URL` to the Event Notification URL exactly as entered in AppCreator. Paycor signs that URL, so take it from configuration: a URL rebuilt from `Host` or `X-Forwarded-*` headers changes behind proxies and tunnels and won't match. Behind Hookdeck, set it to the Hookdeck source URL, because that is the URL Paycor signed
 
 ## Run
 

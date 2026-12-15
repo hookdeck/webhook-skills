@@ -105,7 +105,7 @@ Set `KAUFLAND_CALLBACK_URL` to the tunnel URL and register that same URL as the 
 
 ## Hookdeck Event Gateway
 
-Hookdeck has a **Kaufland** source type: paste your **Seller API secret key** into the source and Hookdeck verifies `Shop-Signature` against the source URL. Give Kaufland the Hookdeck source URL **exactly as shown, with no query parameters added**, as the `callback_url`, because that URL is part of the signed content. Hookdeck's edge already answers the `mode=subscribe` challenge. Verification on the source is optional, and Hookdeck applies no timestamp window (the timestamp is only part of the signed content). See [hookdeck-event-gateway](https://github.com/hookdeck/webhook-skills/tree/main/skills/hookdeck-event-gateway).
+Hookdeck has a **Kaufland** source type: paste your **Seller API secret key** into the source and Hookdeck verifies `Shop-Signature` against the source URL. Give Kaufland the Hookdeck source URL **exactly as shown, with no query parameters added**, as the `callback_url`, because that URL is part of the signed content. If your endpoint behind Hookdeck also verifies, set `KAUFLAND_CALLBACK_URL` to that same Hookdeck source URL, because that is the URL Kaufland signed (not your endpoint's own URL). Hookdeck answers the `mode=subscribe` challenge. Verification on the source is optional, and Hookdeck applies no timestamp window (the timestamp is only part of the signed content). See [hookdeck-event-gateway](https://github.com/hookdeck/webhook-skills/tree/main/skills/hookdeck-event-gateway).
 
 ## Reference Materials
 

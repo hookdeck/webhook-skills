@@ -19,7 +19,7 @@ Subscribe to events before clients activate the app. If you add events after a c
 ## Store the Values Exactly
 
 - `PAYCOR_EVENT_SECRET`: the Event Secret, used as UTF-8 text
-- `PAYCOR_NOTIFICATION_URL`: the Event Notification URL **exactly** as entered in AppCreator (scheme, host, path, trailing slash, any query string)
+- `PAYCOR_NOTIFICATION_URL`: the Event Notification URL **exactly** as entered in AppCreator (scheme, host, path, trailing slash, any query string). Behind Hookdeck, that is the Hookdeck source URL, because that is the URL Paycor signed
 
 Paycor signs the URL as part of each notification. Paycor's C# sample reads it from the incoming request (`UriHelper.GetDisplayUrl(Request)`) and notes that it must match the Event Notification URL. Behind a load balancer, reverse proxy or tunnel, the URL your server sees is different (`http` instead of `https`, an internal host, a rewritten path), so the examples read it from configuration instead.
 

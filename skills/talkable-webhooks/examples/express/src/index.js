@@ -8,18 +8,29 @@ const app = express();
 
 // Standard base64 of the 64-character hex digest: 86 characters plus "=="
 const SIGNATURE_FORMAT = /^[A-Za-z0-9+/]{86}==$/;
-// Talkable recommends rejecting timestamps more than 300 seconds from now
-const TOLERANCE_SECONDS = 300;
+
+/**
+ * Optional timestamp window, read from TALKABLE_WEBHOOK_TOLERANCE_SECONDS. It applies only to
+ * deliveries that carry x-talkable-timestamp ("Add timestamp to signature" mode).
+ * Unset or 0 = no window (the default). A positive whole number of seconds rejects timestamps
+ * further than that from now. Talkable recommends 300; leave it off (or wide) behind Hookdeck,
+ * whose retries and replays resend the original timestamp.
+ */
+function toleranceFromEnv() {
+  const value = process.env.TALKABLE_WEBHOOK_TOLERANCE_SECONDS;
+  return typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : 0;
+}
 
 /**
  * Verify a Talkable Custom App webhook signature.
  *
  * x-talkable-signature is base64 of the lowercase HEX TEXT of HMAC-SHA256(webhook key, message).
  * The message is the raw body, or "<x-talkable-timestamp>.<raw body>" when the
- * "Add timestamp to signature" option is on. Returns { valid, error }.
+ * "Add timestamp to signature" option is on. options.toleranceSeconds > 0 also rejects a
+ * timestamp further than that from now; 0 (the default) skips the check. Returns { valid, error }.
  */
 function verifyTalkableSignature(rawBody, signatureHeader, timestampHeader, key, options = {}) {
-  const { requireTimestamp = false, now = Date.now() / 1000 } = options;
+  const { requireTimestamp = false, toleranceSeconds = 0, now = Date.now() / 1000 } = options;
   if (typeof signatureHeader !== 'string' || !SIGNATURE_FORMAT.test(signatureHeader)) {
     return { valid: false, error: 'Missing or malformed x-talkable-signature' };
   }
@@ -28,9 +39,6 @@ function verifyTalkableSignature(rawBody, signatureHeader, timestampHeader, key,
   if (timestampHeader !== undefined && timestampHeader !== null) {
     if (typeof timestampHeader !== 'string' || !/^\d+$/.test(timestampHeader)) {
       return { valid: false, error: 'Malformed x-talkable-timestamp' };
-    }
-    if (Math.abs(now - Number(timestampHeader)) > TOLERANCE_SECONDS) {
-      return { valid: false, error: 'Timestamp outside the tolerance window' };
     }
     message = Buffer.concat([Buffer.from(`${timestampHeader}.`), rawBody]);
   } else if (requireTimestamp) {
@@ -41,6 +49,14 @@ function verifyTalkableSignature(rawBody, signatureHeader, timestampHeader, key,
   const received = Buffer.from(signatureHeader);
   if (received.length !== expected.length || !crypto.timingSafeEqual(received, expected)) {
     return { valid: false, error: 'Signature mismatch' };
+  }
+  // Optional window: the timestamp is signed, so it can be trusted once the HMAC matches
+  if (
+    typeof timestampHeader === 'string' &&
+    toleranceSeconds > 0 &&
+    Math.abs(now - Number(timestampHeader)) > toleranceSeconds
+  ) {
+    return { valid: false, error: 'Timestamp outside the tolerance window' };
   }
   return { valid: true };
 }
@@ -106,7 +122,7 @@ app.post('/webhooks/talkable', express.raw({ type: '*/*' }), (req, res) => {
     req.headers['x-talkable-signature'],
     req.headers['x-talkable-timestamp'],
     key,
-    { requireTimestamp: process.env.TALKABLE_REQUIRE_TIMESTAMP === 'true' }
+    { requireTimestamp: process.env.TALKABLE_REQUIRE_TIMESTAMP === 'true', toleranceSeconds: toleranceFromEnv() }
   );
   if (!result.valid) {
     console.error(`Talkable webhook verification failed: ${result.error}`);
@@ -135,4 +151,4 @@ if (require.main === module) {
   app.listen(port, () => console.log(`Talkable webhook server listening on port ${port}`));
 }
 
-module.exports = { app, verifyTalkableSignature, detectAction, handleEvent };
+module.exports = { app, verifyTalkableSignature, toleranceFromEnv, detectAction, handleEvent };

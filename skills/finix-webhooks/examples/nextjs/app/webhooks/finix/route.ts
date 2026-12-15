@@ -1,7 +1,7 @@
 // Generated with: finix-webhooks skill
 // https://github.com/hookdeck/webhook-skills
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyFinixSignature, handleEvent, isObject, str } from '../../../lib/finix';
+import { verifyFinixSignature, toleranceFromEnv, handleEvent, isObject, str } from '../../../lib/finix';
 
 export async function POST(request: NextRequest) {
   const signingKey = process.env.FINIX_WEBHOOK_SECRET;
@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ received: true });
   }
 
-  const result = verifyFinixSignature(rawBody, header, signingKey);
+  const result = verifyFinixSignature(rawBody, header, signingKey, { toleranceSeconds: toleranceFromEnv() });
   if (!result.valid) {
     console.error(`Finix webhook signature verification failed: ${result.error}`);
     return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });

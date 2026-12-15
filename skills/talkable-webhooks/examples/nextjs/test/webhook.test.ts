@@ -49,6 +49,7 @@ let log: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   process.env.TALKABLE_WEBHOOK_KEY = KEY;
   delete process.env.TALKABLE_REQUIRE_TIMESTAMP;
+  delete process.env.TALKABLE_WEBHOOK_TOLERANCE_SECONDS;
   log = vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -61,10 +62,15 @@ describe('known answers', () => {
     expect(sign(DOCS_BODY, DOCS_KEY)).toBe(DOCS_SIGNATURE);
     expect(sign(`${DOCS_TIMESTAMP}.${DOCS_BODY}`, DOCS_KEY)).toBe(DOCS_TIMESTAMP_SIGNATURE);
     expect(verifyTalkableSignature(Buffer.from(DOCS_BODY), DOCS_SIGNATURE, null, DOCS_KEY)).toEqual({ valid: true });
-    const timed = verifyTalkableSignature(Buffer.from(DOCS_BODY), DOCS_TIMESTAMP_SIGNATURE, DOCS_TIMESTAMP, DOCS_KEY, {
-      now: Number(DOCS_TIMESTAMP) + 10,
-    });
-    expect(timed).toEqual({ valid: true });
+    const verifyAt = (now?: number, toleranceSeconds?: number) =>
+      verifyTalkableSignature(Buffer.from(DOCS_BODY), DOCS_TIMESTAMP_SIGNATURE, DOCS_TIMESTAMP, DOCS_KEY, {
+        now,
+        toleranceSeconds,
+      });
+    // No window by default: the documented (old) timestamp verifies today
+    expect(verifyAt()).toEqual({ valid: true });
+    expect(verifyAt(Number(DOCS_TIMESTAMP) + 300, 300)).toEqual({ valid: true });
+    expect(verifyAt(Number(DOCS_TIMESTAMP) + 301, 300).error).toBe('Timestamp outside the tolerance window');
   });
 
   it('through the route', async () => {
@@ -115,15 +121,26 @@ describe('Talkable webhook route', () => {
     }
   });
 
-  it('accepts a fresh timestamp and rejects stale, future or malformed ones', async () => {
+  it('accepts any signed timestamp by default and rejects malformed ones', async () => {
     const raw = JSON.stringify(sendReward);
     const now = Math.floor(Date.now() / 1000);
     expect((await send(raw, { timestamp: nowSeconds() })).status).toBe(200);
-    expect((await send(raw, { timestamp: String(now - 301) })).status).toBe(401);
-    expect((await send(raw, { timestamp: String(now + 301) })).status).toBe(401);
+    expect((await send(raw, { timestamp: String(now - 86400) })).status).toBe(200);
+    process.env.TALKABLE_WEBHOOK_TOLERANCE_SECONDS = '0';
+    expect((await send(raw, { timestamp: String(now - 86400) })).status).toBe(200);
     for (const timestamp of ['1.5e9', '-1762070400', `${now}abc`, '0x10']) {
       expect((await send(raw, { timestamp, signature: sign(`${timestamp}.${raw}`) })).status).toBe(401);
     }
+  });
+
+  it('with TALKABLE_WEBHOOK_TOLERANCE_SECONDS=300, rejects a stale or future timestamp', async () => {
+    process.env.TALKABLE_WEBHOOK_TOLERANCE_SECONDS = '300';
+    const raw = JSON.stringify(sendReward);
+    const now = Math.floor(Date.now() / 1000);
+    expect((await send(raw, { timestamp: String(now - 301) })).status).toBe(401);
+    expect((await send(raw, { timestamp: String(now + 301) })).status).toBe(401);
+    expect((await send(raw, { timestamp: String(now - 240) })).status).toBe(200);
+    expect((await send(raw)).status).toBe(200);
   });
 
   it('binds the signature to the timestamp', async () => {

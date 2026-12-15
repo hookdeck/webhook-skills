@@ -19,7 +19,7 @@ Minimal example of receiving Talkable Custom App webhooks with `X-Talkable-Signa
    cp .env.example .env
    ```
 
-3. Add the webhook key to `.env` as `TALKABLE_WEBHOOK_KEY`. Set `TALKABLE_REQUIRE_TIMESTAMP=true` once "Add timestamp to signature" is on
+3. Add the webhook key to `.env` as `TALKABLE_WEBHOOK_KEY`. Set `TALKABLE_REQUIRE_TIMESTAMP=true` once "Add timestamp to signature" is on. Optionally set `TALKABLE_WEBHOOK_TOLERANCE_SECONDS` to enable a timestamp window (unset or `0` = off, the default; Talkable recommends 300). Leave it off behind Hookdeck, whose retries and replays resend the original timestamp
 
 ## Run
 
@@ -35,7 +35,7 @@ Server runs on http://localhost:3000, with the webhook endpoint at `POST /webhoo
 npm test
 ```
 
-The tests sign requests the way Talkable does (base64 of the hex HMAC-SHA256, over the body or `<timestamp>.<body>`), check known answers for both modes, and cover wrong keys, tampered bodies, stale or malformed timestamps, and missing or malformed signatures.
+The tests sign requests the way Talkable does (base64 of the hex HMAC-SHA256, over the body or `<timestamp>.<body>`), check known answers for both modes, and cover wrong keys, tampered bodies, malformed timestamps, the optional timestamp window (off by default), and missing or malformed signatures.
 
 To receive real webhooks locally, start a tunnel:
 

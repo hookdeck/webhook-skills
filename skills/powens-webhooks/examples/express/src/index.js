@@ -71,8 +71,11 @@ function handleEvent(body) {
   }
 }
 
-// Read the raw body for ANY content type so the exact bytes are verified before parsing
-app.post('/webhooks/powens', express.raw({ type: '*/*', limit: '50mb' }), (req, res) => {
+// Read the raw body for ANY content type so the exact bytes are verified before parsing.
+// inflate: false keeps the bytes exactly as received: Powens doesn't document whether a gzipped
+// body (webhooks.compression.enabled) is signed compressed or decompressed, so a request with
+// Content-Encoding: gzip is refused (415) instead of being silently inflated. Keep compression off.
+app.post('/webhooks/powens', express.raw({ type: '*/*', inflate: false, limit: '50mb' }), (req, res) => {
   const secret = process.env.POWENS_WEBHOOK_SECRET;
   const path = signedPathFromUrl(process.env.POWENS_WEBHOOK_URL || '');
   if (!secret || !path) {

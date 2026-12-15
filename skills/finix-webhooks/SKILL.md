@@ -25,21 +25,22 @@ metadata:
 
 ## Verification (core)
 
-Every Finix webhook carries `Finix-Signature: timestamp=1764948460, sig=0f02...efd5`. The `sig` is the lowercase hex HMAC-SHA256 of **`<timestamp>:<raw body>`** (a colon, the body exactly as delivered), keyed with the webhook's **signing key** (`secret_signing_key`) as UTF-8 text, not hex-decoded. Finix says to accept the event if **any** `sig` matches (compare case-insensitively) and to reject timestamps older than about **5 minutes**.
+Every Finix webhook carries `Finix-Signature: timestamp=1764948460, sig=0f02...efd5`. The `sig` is the lowercase hex HMAC-SHA256 of **`<timestamp>:<raw body>`** (a colon, the body exactly as delivered), keyed with the webhook's **signing key** (`secret_signing_key`) as UTF-8 text, not hex-decoded. Finix says to accept the event if **any** `sig` matches (compare case-insensitively) and recommends rejecting timestamps older than about **5 minutes**. The examples make that window opt-in (`FINIX_WEBHOOK_TOLERANCE_SECONDS`, off by default), because behind Hookdeck retries and replays resend the original timestamp.
 
 Node:
 
 ```javascript
 const crypto = require('crypto');
 
-function verifyFinixSignature(rawBody, header, key, now = Math.floor(Date.now() / 1000)) {
+// toleranceSeconds: 0 = no timestamp window (the default); Finix recommends 300
+function verifyFinixSignature(rawBody, header, key, toleranceSeconds = 0) {
   const pairs = String(header || '').split(',').map((p) => p.trim().split('='));
   const ts = pairs.filter(([k]) => k === 'timestamp').map(([, v]) => v);
   const sigs = pairs.filter(([k]) => k === 'sig').map(([, v]) => String(v).toLowerCase());
   if (ts.length !== 1 || !/^\d+$/.test(ts[0]) || !sigs.length || !sigs.every((s) => /^[0-9a-f]{64}$/.test(s))) return false;
   const expected = Buffer.from(crypto.createHmac('sha256', key).update(`${ts[0]}:`).update(rawBody).digest('hex'));
   const ok = sigs.some((s) => crypto.timingSafeEqual(Buffer.from(s), expected)); // both 64 bytes
-  return ok && Math.abs(now - Number(ts[0])) <= 300;
+  return ok && (toleranceSeconds <= 0 || Math.abs(Date.now() / 1000 - Number(ts[0])) <= toleranceSeconds);
 }
 ```
 
@@ -48,7 +49,8 @@ Python:
 ```python
 import hashlib, hmac, re, time
 
-def verify_finix_signature(raw_body: bytes, header: str | None, key: str) -> bool:
+# tolerance_seconds: 0 = no timestamp window (the default); Finix recommends 300
+def verify_finix_signature(raw_body: bytes, header: str | None, key: str, tolerance_seconds: int = 0) -> bool:
     pairs = [p.strip().partition("=") for p in (header or "").split(",")]
     ts = [v for k, _, v in pairs if k == "timestamp"]
     sigs = [v.lower() for k, _, v in pairs if k == "sig"]
@@ -57,10 +59,10 @@ def verify_finix_signature(raw_body: bytes, header: str | None, key: str) -> boo
         return False
     expected = hmac.new(key.encode(), ts[0].encode() + b":" + raw_body, hashlib.sha256).hexdigest().encode()
     ok = any(hmac.compare_digest(s.encode(), expected) for s in sigs)
-    return ok and abs(time.time() - int(ts[0])) <= 300
+    return ok and (tolerance_seconds <= 0 or abs(time.time() - int(ts[0])) <= tolerance_seconds)
 ```
 
-Respond **401** when the header is missing, malformed, stale or doesn't match. The examples parse the header more strictly (unknown keys and duplicate timestamps are rejected).
+Respond **401** when the header is missing, malformed or doesn't match (or is outside the window, if you set one). The examples parse the header more strictly (unknown keys and duplicate timestamps are rejected).
 
 **Worked example caveat:** the signature printed in Finix's docs (`0f0250ab...efd5` for timestamp `1764948460` and key `a1fc2b78...9976`) does not reproduce from the documented body under any JSON spacing we tried. The tests here sign with the documented algorithm instead; see [references/verification.md](references/verification.md).
 
@@ -96,6 +98,7 @@ Some events are sent to Core customers only. See [references/overview.md](refere
 
 ```bash
 FINIX_WEBHOOK_SECRET=your_finix_secret_signing_key   # secret_signing_key from the webhook, used as UTF-8
+# FINIX_WEBHOOK_TOLERANCE_SECONDS=300                # Optional timestamp window; unset or 0 = off (the default)
 ```
 
 ## Local Development
@@ -107,7 +110,7 @@ npx hookdeck-cli listen 3000 finix --path /webhooks/finix
 
 ## Hookdeck Event Gateway
 
-Hookdeck has a **Finix** source type (`FINIX`) that verifies `Finix-Signature` for you: paste the **signing key** (`secret_signing_key`) returned when the webhook was created into the source. Verification on the Hookdeck source is optional. Hookdeck applies **no timestamp window**: the timestamp is only part of the signed content, so keep the 5-minute check in your endpoint if you want replay protection. Hookdeck's Finix source expects the documented single `timestamp=..., sig=...` form. See [hookdeck-event-gateway](https://github.com/hookdeck/webhook-skills/tree/main/skills/hookdeck-event-gateway).
+Hookdeck has a **Finix** source type (`FINIX`) that verifies `Finix-Signature` for you: paste the **signing key** (`secret_signing_key`) returned when the webhook was created into the source. Verification on the Hookdeck source is optional. Hookdeck applies **no timestamp window**: the timestamp is only part of the signed content. Finix recommends a 5-minute window, but Hookdeck retries and replays resend the original timestamp, so leave `FINIX_WEBHOOK_TOLERANCE_SECONDS` unset (or set it wide) on an endpoint behind Hookdeck, and dedupe on the event `id`. Hookdeck's Finix source expects the documented single `timestamp=..., sig=...` form. See [hookdeck-event-gateway](https://github.com/hookdeck/webhook-skills/tree/main/skills/hookdeck-event-gateway).
 
 ## Reference Materials
 

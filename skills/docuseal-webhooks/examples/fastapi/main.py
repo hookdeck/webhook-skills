@@ -17,22 +17,36 @@ app = FastAPI()
 
 # X-Docuseal-Signature: <unix seconds>.<64 lowercase hex>
 SIGNATURE_HEADER_FORMAT = re.compile(r"(\d+)\.([0-9a-f]{64})", re.ASCII)
-# DocuSeal's own sample and verifier reject timestamps more than 5 minutes away
-TOLERANCE_SECONDS = 300
 
 FORM_EVENTS = {"form.viewed", "form.started", "form.completed", "form.declined"}
 SUBMISSION_EVENTS = {"submission.created", "submission.completed", "submission.expired", "submission.archived"}
 TEMPLATE_EVENTS = {"template.created", "template.updated", "template.archived"}
 
 
+def tolerance_from_env() -> int:
+    """Optional timestamp window, read from DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS.
+
+    Unset or 0 = no window (the default). A positive whole number of seconds rejects timestamps
+    further than that from now. DocuSeal's sample uses 300 (5 minutes); leave it off (or wide)
+    behind Hookdeck, whose retries and replays resend the original timestamp.
+    """
+    value = os.environ.get("DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS", "")
+    return int(value) if re.fullmatch(r"[0-9]+", value, re.ASCII) else 0
+
+
 def verify_docuseal_signature(
-    raw_body: bytes, header: str | None, secret: str, now: int | None = None
+    raw_body: bytes,
+    header: str | None,
+    secret: str,
+    tolerance_seconds: int = 0,
+    now: int | None = None,
 ) -> tuple[bool, str | None]:
     """Verify a DocuSeal webhook signature (HMAC mode).
 
     DocuSeal sends ``X-Docuseal-Signature: <timestamp>.<hex>``, where hex is the HMAC-SHA256 of
     ``<timestamp>.<raw body>``, keyed with the whole whsec_... secret as UTF-8 (prefix included,
-    not base64-decoded). Returns (valid, error).
+    not base64-decoded). tolerance_seconds > 0 also rejects timestamps further than that from
+    now; 0 (the default) skips the check. Returns (valid, error).
     """
     if not header:
         return False, "Missing signature header"
@@ -48,7 +62,7 @@ def verify_docuseal_signature(
         return False, "Signature mismatch"
     # The timestamp is signed, so it can be trusted once the HMAC matches
     current = int(time.time()) if now is None else now
-    if abs(current - int(timestamp)) > TOLERANCE_SECONDS:
+    if tolerance_seconds > 0 and abs(current - int(timestamp)) > tolerance_seconds:
         return False, "Timestamp outside the tolerance window"
     return True, None
 
@@ -63,7 +77,7 @@ async def verified_body(
         raise HTTPException(status_code=500, detail="Webhook secret not configured")
     # Read the exact bytes BEFORE parsing: the signature covers "<timestamp>.<raw body>"
     raw_body = await request.body()
-    valid, error = verify_docuseal_signature(raw_body, x_docuseal_signature, secret)
+    valid, error = verify_docuseal_signature(raw_body, x_docuseal_signature, secret, tolerance_from_env())
     if not valid:
         print(f"DocuSeal webhook signature verification failed: {error}")
         raise HTTPException(status_code=401, detail="Invalid signature")

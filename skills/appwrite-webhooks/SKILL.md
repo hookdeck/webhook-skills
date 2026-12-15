@@ -25,14 +25,15 @@ metadata:
 
 ## Verification (core)
 
-Appwrite Cloud and self-hosted **2.8+** send `X-Appwrite-Webhook-Signature-256: sha256=<hex>`: the lowercase hex HMAC-SHA256, keyed with the webhook's **signature key** (UTF-8), of `<X-Appwrite-Webhook-Delivery-Id>.<X-Appwrite-Webhook-Timestamp>.<raw body>`. Appwrite recommends rejecting timestamps more than 5 minutes off.
+Appwrite Cloud and self-hosted **2.8+** send `X-Appwrite-Webhook-Signature-256: sha256=<hex>`: the lowercase hex HMAC-SHA256, keyed with the webhook's **signature key** (UTF-8), of `<X-Appwrite-Webhook-Delivery-Id>.<X-Appwrite-Webhook-Timestamp>.<raw body>`. Appwrite recommends rejecting timestamps more than 5 minutes off; the examples make that window opt-in (`APPWRITE_WEBHOOK_TOLERANCE_SECONDS`, off by default), because behind Hookdeck retries and replays resend the original timestamp.
 
 Node:
 
 ```javascript
 const crypto = require('crypto');
 
-function verifyAppwrite(rawBody, deliveryId, timestamp, signature, secret) {
+// toleranceSeconds: 0 = no timestamp window (the default); Appwrite recommends 300
+function verifyAppwrite(rawBody, deliveryId, timestamp, signature, secret, toleranceSeconds = 0) {
   if (typeof signature !== 'string' || !/^sha256=[0-9a-f]{64}$/.test(signature)) return false;
   if (typeof deliveryId !== 'string' || !/^[A-Za-z0-9_-]{1,255}$/.test(deliveryId)) return false;
   if (typeof timestamp !== 'string' || !/^\d{1,12}$/.test(timestamp)) return false;
@@ -41,7 +42,7 @@ function verifyAppwrite(rawBody, deliveryId, timestamp, signature, secret) {
   const expected = Buffer.from(`sha256=${digest}`);
   const received = Buffer.from(signature);
   if (received.length !== expected.length || !crypto.timingSafeEqual(received, expected)) return false;
-  return Math.abs(Date.now() / 1000 - Number(timestamp)) <= 300; // 5 minute window
+  return toleranceSeconds <= 0 || Math.abs(Date.now() / 1000 - Number(timestamp)) <= toleranceSeconds;
 }
 ```
 
@@ -50,17 +51,18 @@ Python:
 ```python
 import hashlib, hmac, re, time
 
-def verify_appwrite(raw_body: bytes, delivery_id, timestamp, signature, secret: str) -> bool:
+# tolerance: 0 = no timestamp window (the default); Appwrite recommends 300
+def verify_appwrite(raw_body: bytes, delivery_id, timestamp, signature, secret: str, tolerance: int = 0) -> bool:
     if not signature or not re.fullmatch(r"sha256=[0-9a-f]{64}", signature, re.ASCII): return False
     if not delivery_id or not re.fullmatch(r"[A-Za-z0-9_-]{1,255}", delivery_id, re.ASCII): return False
     if not timestamp or not re.fullmatch(r"[0-9]{1,12}", timestamp, re.ASCII): return False
     signed = f"{delivery_id}.{timestamp}.".encode("ascii") + raw_body
     digest = hmac.new(secret.encode("utf-8"), signed, hashlib.sha256).hexdigest()
     if not hmac.compare_digest(signature.encode("ascii"), f"sha256={digest}".encode("ascii")): return False
-    return abs(time.time() - int(timestamp)) <= 300
+    return tolerance <= 0 or abs(time.time() - int(timestamp)) <= tolerance
 ```
 
-Respond **401** for a missing, malformed, mismatched or stale signature. The older `X-Appwrite-Webhook-Signature` header (base64 HMAC-SHA1 of the webhook URL + body) is deprecated: it's the only signature on self-hosted versions before 2.8, and these examples don't accept it.
+Respond **401** for a missing, malformed or mismatched signature (or a stale one, if you set a window). The older `X-Appwrite-Webhook-Signature` header (base64 HMAC-SHA1 of the webhook URL + body) is deprecated: it's the only signature on self-hosted versions before 2.8, and these examples don't accept it.
 
 > **For complete handlers with route wiring, event dispatch, and tests**, see:
 > - [examples/express/](examples/express/) (`express.raw({ type: '*/*' })` so the exact bytes are verified)
@@ -93,7 +95,7 @@ See [references/overview.md](references/overview.md) for headers and more events
 
 ```bash
 APPWRITE_WEBHOOK_SECRET=your_webhook_signature_key   # The webhook's signature key
-APPWRITE_WEBHOOK_TOLERANCE_SECONDS=300               # Timestamp window; 0 disables it
+# APPWRITE_WEBHOOK_TOLERANCE_SECONDS=300             # Optional timestamp window; unset or 0 = off (the default)
 ```
 
 ## Local Development
@@ -105,7 +107,7 @@ npx hookdeck-cli listen 3000 appwrite --path /webhooks/appwrite
 
 ## Hookdeck Event Gateway
 
-Hookdeck has an **Appwrite** source type: paste the webhook's **signature key** into the source and Hookdeck verifies `X-Appwrite-Webhook-Signature-256` before forwarding. Verification on the source is optional. Hookdeck applies no timestamp window: the timestamp is only part of the signed content. Hookdeck retries and replays forward the original headers, so an endpoint behind Hookdeck that also verifies should disable or widen its own timestamp window and dedupe on the delivery ID. See [hookdeck-event-gateway](https://github.com/hookdeck/webhook-skills/tree/main/skills/hookdeck-event-gateway).
+Hookdeck has an **Appwrite** source type: paste the webhook's **signature key** into the source and Hookdeck verifies `X-Appwrite-Webhook-Signature-256` before forwarding. Verification on the source is optional. Hookdeck applies no timestamp window: the timestamp is only part of the signed content. Appwrite recommends a 5-minute window, but Hookdeck retries and replays resend the original timestamp, so leave `APPWRITE_WEBHOOK_TOLERANCE_SECONDS` unset (or set it wide) on an endpoint behind Hookdeck, and dedupe on the delivery ID. See [hookdeck-event-gateway](https://github.com/hookdeck/webhook-skills/tree/main/skills/hookdeck-event-gateway).
 
 ## Reference Materials
 

@@ -4,8 +4,6 @@ import crypto from 'crypto';
 
 // Standard base64 of the 64-character hex digest: 86 characters plus "=="
 const SIGNATURE_FORMAT = /^[A-Za-z0-9+/]{86}==$/;
-// Talkable recommends rejecting timestamps more than 300 seconds from now
-const TOLERANCE_SECONDS = 300;
 
 export interface VerifyResult {
   valid: boolean;
@@ -14,7 +12,21 @@ export interface VerifyResult {
 
 export interface VerifyOptions {
   requireTimestamp?: boolean;
+  /** Reject a timestamp further than this many seconds from now; 0 (the default) = no window */
+  toleranceSeconds?: number;
   now?: number;
+}
+
+/**
+ * Optional timestamp window, read from TALKABLE_WEBHOOK_TOLERANCE_SECONDS. It applies only to
+ * deliveries that carry x-talkable-timestamp ("Add timestamp to signature" mode).
+ * Unset or 0 = no window (the default). A positive whole number of seconds rejects timestamps
+ * further than that from now. Talkable recommends 300; leave it off (or wide) behind Hookdeck,
+ * whose retries and replays resend the original timestamp.
+ */
+export function toleranceFromEnv(): number {
+  const value = process.env.TALKABLE_WEBHOOK_TOLERANCE_SECONDS;
+  return typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : 0;
 }
 
 /**
@@ -22,7 +34,8 @@ export interface VerifyOptions {
  *
  * x-talkable-signature is base64 of the lowercase HEX TEXT of HMAC-SHA256(webhook key, message).
  * The message is the raw body, or "<x-talkable-timestamp>.<raw body>" when the
- * "Add timestamp to signature" option is on.
+ * "Add timestamp to signature" option is on. options.toleranceSeconds > 0 also rejects a
+ * timestamp further than that from now; 0 (the default) skips the check.
  */
 export function verifyTalkableSignature(
   rawBody: Buffer,
@@ -32,6 +45,7 @@ export function verifyTalkableSignature(
   options: VerifyOptions = {}
 ): VerifyResult {
   const requireTimestamp = options.requireTimestamp ?? false;
+  const toleranceSeconds = options.toleranceSeconds ?? 0;
   const now = options.now ?? Date.now() / 1000;
   if (typeof signatureHeader !== 'string' || !SIGNATURE_FORMAT.test(signatureHeader)) {
     return { valid: false, error: 'Missing or malformed x-talkable-signature' };
@@ -42,9 +56,6 @@ export function verifyTalkableSignature(
     if (!/^\d+$/.test(timestampHeader)) {
       return { valid: false, error: 'Malformed x-talkable-timestamp' };
     }
-    if (Math.abs(now - Number(timestampHeader)) > TOLERANCE_SECONDS) {
-      return { valid: false, error: 'Timestamp outside the tolerance window' };
-    }
     message = Buffer.concat([Buffer.from(`${timestampHeader}.`), rawBody]);
   } else if (requireTimestamp) {
     return { valid: false, error: 'Missing x-talkable-timestamp' };
@@ -54,6 +65,14 @@ export function verifyTalkableSignature(
   const received = Buffer.from(signatureHeader);
   if (received.length !== expected.length || !crypto.timingSafeEqual(received, expected)) {
     return { valid: false, error: 'Signature mismatch' };
+  }
+  // Optional window: the timestamp is signed, so it can be trusted once the HMAC matches
+  if (
+    typeof timestampHeader === 'string' &&
+    toleranceSeconds > 0 &&
+    Math.abs(now - Number(timestampHeader)) > toleranceSeconds
+  ) {
+    return { valid: false, error: 'Timestamp outside the tolerance window' };
   }
   return { valid: true };
 }
