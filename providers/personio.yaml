@@ -1,0 +1,36 @@
+name: personio
+displayName: "Personio"
+docs:
+  webhooks: https://developer.personio.de/reference/webhooks
+notes: >
+  Personio HR platform, v2 webhooks. SIGNATURE SCHEME: headers X-Personio-Webhook-Timestamp (ISO-8601
+  UTC, e.g. 2026-06-24T15:00:00Z), X-Personio-Webhook-Signature (COMMA-separated lowercase hex
+  entries, two during a 7-day rotation grace window), X-Personio-Webhook-Signature-Key-Ids. Signature
+  = hex HMAC-SHA256 over '<timestamp header>.<raw body>', key = the signing secret used verbatim as
+  UTF-8 (no decoding). Accept if any entry matches. Published test vector (use it in tests): secret
+  5e54aea2f2746789e0a569d6208f2cf40944b3ba262f344628816bd8ea20dc28, timestamp 2026-06-24T15:00:00Z,
+  body {"event":"ping"}, signature a8bf1302902ef5eb7e215be6609aa86462adeb7cbc378811801fea691e0f064d.
+  Build the signed message as BYTES: literal separators as UTF-8, header values as the exact header
+  string (never trimmed, parsed or re-formatted), and the raw body bytes as received, concatenated
+  with Buffer.concat / b''.join. Never JSON.parse/JSON.stringify the body before verifying. Compare in
+  constant time: Node checks lengths, then crypto.timingSafeEqual on equal-length Buffers, and
+  validates the signature's format (length and alphabet) before any Buffer.from(sig, 'hex'|'base64');
+  Python uses hmac.compare_digest on bytes. Missing or empty signature (or signed header), malformed
+  value or mismatch: 401.  Timestamp window: do NOT reject old timestamps by default. Hookdeck retries
+  and replays resend the original headers and timestamp, so a fixed window would reject legitimate
+  retries. Offer an opt-in tolerance (PERSONIO_WEBHOOK_TOLERANCE_SECONDS, unset or 0 = off) and say so
+  in SKILL.md and verification.md.  Events: Dispatch on the body's event type field. Handle a few
+  common ones and log the rest. Method: POST. Express examples must read the raw body with
+  express.raw({ type: '*/*' }) (Next.js: await request.arrayBuffer(); FastAPI: await request.body());
+  parse the body only after the check. Env var for the secret: PERSONIO_WEBHOOK_SECRET. Hookdeck's
+  source type is PERSONIO, labelled 'Personio'. Hookdeck shows this setup note for the source, and
+  SKILL.md and references/setup.md must tell the user the same thing, verbatim: "Paste the signing
+  secret's value from the response that created it (POST /v2/webhooks/{id}/signing-secret); Personio
+  returns it only once. During a rotation Personio signs with both secrets, so either one verifies."
+testScenario:
+  events:
+    - "person.created"
+    - "person.updated"
+    - "employment.created"
+catalog:
+  summary: "Verify Personio webhooks (`X-Personio-Webhook-Signature` comma list, hex HMAC-SHA256 of `timestamp.body`), handle person.created, employment.updated and other HR events"

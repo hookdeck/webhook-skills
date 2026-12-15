@@ -1,0 +1,41 @@
+name: mixmax
+displayName: "Mixmax"
+docs:
+  webhooks: https://developer.mixmax.com/reference/rules-and-webhooks-guide
+  verification: https://developer.mixmax.com/reference/verifying-webhooks
+  events: https://developer.mixmax.com/reference/callrecordingavailablewebhook
+notes: >
+  Mixmax, sales engagement for Gmail. Webhooks are rule actions (postToWebhook) plus the call
+  recording webhook. SIGNATURE SCHEME: headers X-Mixmax-Webhook-Id (new UUID per attempt),
+  X-Mixmax-Timestamp (Unix seconds), X-Mixmax-Signature ('v1,<base64>'). Signature = standard base64
+  HMAC-SHA256 over '<webhook-id>.<timestamp>.<raw body>'; the HMAC key is the secret with whsec_
+  removed, BASE64-DECODED. Published test vector (use it in tests): secret
+  whsec_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=, id 00000000-0000-4000-8000-000000000000,
+  timestamp 1791468381, body as on the verifying-webhooks page, signature
+  v1,97yqJFN2Tx0WlGgkygjuwQaZHhjsIy1E+eP6ejjShHk=. Webhook actions saved before Mixmax started signing
+  have no secret until rotated (PATCH ... {rotateSigningSecret: true}); rotation switches immediately.
+  Build the signed message as BYTES: literal separators as UTF-8, header values as the exact header
+  string (never trimmed, parsed or re-formatted), and the raw body bytes as received, concatenated
+  with Buffer.concat / b''.join. Never JSON.parse/JSON.stringify the body before verifying. Compare in
+  constant time: Node checks lengths, then crypto.timingSafeEqual on equal-length Buffers, and
+  validates the signature's format (length and alphabet) before any Buffer.from(sig, 'hex'|'base64');
+  Python uses hmac.compare_digest on bytes. Missing or empty signature (or signed header), malformed
+  value or mismatch: 401.  Timestamp window: do NOT reject old timestamps by default. Hookdeck retries
+  and replays resend the original headers and timestamp, so a fixed window would reject legitimate
+  retries. Offer an opt-in tolerance (MIXMAX_WEBHOOK_TOLERANCE_SECONDS, unset or 0 = off) and say so
+  in SKILL.md and verification.md.  Events: Dispatch on the body's `eventName` field (rule-triggered
+  webhooks carry the rule's trigger payload). Handle a few common ones and log the rest. Method: POST.
+  Express examples must read the raw body with express.raw({ type: '*/*' }) (Next.js: await
+  request.arrayBuffer(); FastAPI: await request.body()); parse the body only after the check. Env var
+  for the secret: MIXMAX_WEBHOOK_SECRET. Hookdeck's source type is MIXMAX, labelled 'Mixmax'. Hookdeck
+  shows this setup note for the source, and SKILL.md and references/setup.md must tell the user the
+  same thing, verbatim: "Paste the signing secret (it starts with whsec_) that Mixmax showed when you
+  saved the webhook. Webhook actions saved before Mixmax began signing have no secret until you rotate
+  one; leave verification off for those."
+testScenario:
+  events:
+    - "call:recording-available"
+    - "call:completed"
+    - "call:started"
+catalog:
+  summary: "Verify Mixmax webhooks (`X-Mixmax-Signature: v1,…`, base64 HMAC-SHA256 of `webhook-id.timestamp.body` keyed with the base64-decoded whsec_ secret), handle call:recording-available, call:completed and rule webhooks"

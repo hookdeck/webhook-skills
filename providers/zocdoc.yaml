@@ -1,0 +1,36 @@
+name: zocdoc
+displayName: "Zocdoc"
+docs:
+  webhooks: https://api-docs.zocdoc.com/guides/webhooks
+notes: >
+  Zocdoc healthcare booking API. The webhook URL and shared key are arranged with the Zocdoc API team.
+  SIGNATURE SCHEME: headers webhook-timestamp (Unix seconds) and webhook-signature:
+  'v1:<base64>;v2:<base64>' (version-prefixed entries separated by SEMICOLONS; accept if any matches).
+  Signature = standard base64 HMAC-SHA256 over '<webhook-timestamp>.<raw body>'; the HMAC key is the
+  BASE64-DECODED shared key. Zocdoc does not retry on status codes, only on connection
+  failures/timeouts (5 s), up to 15 attempts over about 4 days. Build the signed message as BYTES:
+  literal separators as UTF-8, header values as the exact header string (never trimmed, parsed or
+  re-formatted), and the raw body bytes as received, concatenated with Buffer.concat / b''.join. Never
+  JSON.parse/JSON.stringify the body before verifying. Compare in constant time: Node checks lengths,
+  then crypto.timingSafeEqual on equal-length Buffers, and validates the signature's format (length
+  and alphabet) before any Buffer.from(sig, 'hex'|'base64'); Python uses hmac.compare_digest on bytes.
+  Missing or empty signature (or signed header), malformed value or mismatch: 401.  Timestamp window:
+  do NOT reject old timestamps by default. Hookdeck retries and replays resend the original headers
+  and timestamp, so a fixed window would reject legitimate retries. Offer an opt-in tolerance
+  (ZOCDOC_WEBHOOK_TOLERANCE_SECONDS, unset or 0 = off) and say so in SKILL.md and verification.md.
+  Events: Dispatch on the body's `event_type` field. Handle a few common ones and log the rest.
+  Method: POST. Express examples must read the raw body with express.raw({ type: '*/*' }) (Next.js:
+  await request.arrayBuffer(); FastAPI: await request.body()); parse the body only after the check.
+  Env var for the secret: ZOCDOC_WEBHOOK_SECRET. Hookdeck's source type is ZOCDOC, labelled 'Zocdoc'.
+  Hookdeck shows this setup note for the source, and SKILL.md and references/setup.md must tell the
+  user the same thing, verbatim: "Paste the base64 shared key the Zocdoc API team gave you. It must be
+  canonical base64. Zocdoc's docs show an example sandbox key that isn't, so if you make your own sandbox
+  key, generate one with `openssl rand -base64 32` instead of copying the example." (The docs' example
+  key g9Y9...3zR= has non-zero padding bits; tests must use a canonical key.)
+testScenario:
+  events:
+    - "appointment_updated"
+    - "insurance_plans_updated"
+    - "insurance_carriers_updated"
+catalog:
+  summary: "Verify Zocdoc webhooks (`webhook-signature: v1:…;v2:…`, base64 HMAC-SHA256 of `timestamp.body` keyed with the base64-decoded shared key), handle appointment_updated and insurance plan events"

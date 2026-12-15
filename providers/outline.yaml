@@ -1,0 +1,34 @@
+name: outline
+displayName: "Outline"
+docs:
+  webhooks: https://www.getoutline.com/developers
+  verification: https://docs.getoutline.com/s/guide/doc/webhooks-gB7HYhS6yq
+notes: >
+  Outline, team knowledge base / wiki (getoutline.com, also self-hosted). Webhook subscriptions are
+  set in Settings > Webhooks. SIGNATURE SCHEME: header Outline-Signature: 't=<unix
+  MILLISECONDS>,s=<hex>'. Signature = lowercase hex HMAC-SHA256 over '<t>.<raw body>', key = the
+  subscription's signing secret as UTF-8. (Outline signs JSON.stringify(payload) and sends that same
+  string as the body, so the raw body matches.) Build the signed message as BYTES: literal separators
+  as UTF-8, header values as the exact header string (never trimmed, parsed or re-formatted), and the
+  raw body bytes as received, concatenated with Buffer.concat / b''.join. Never
+  JSON.parse/JSON.stringify the body before verifying. Compare in constant time: Node checks lengths,
+  then crypto.timingSafeEqual on equal-length Buffers, and validates the signature's format (length
+  and alphabet) before any Buffer.from(sig, 'hex'|'base64'); Python uses hmac.compare_digest on bytes.
+  Missing or empty signature (or signed header), malformed value or mismatch: 401.  Timestamp window:
+  do NOT reject old timestamps by default. Hookdeck retries and replays resend the original headers
+  and timestamp, so a fixed window would reject legitimate retries. Offer an opt-in tolerance
+  (OUTLINE_WEBHOOK_TOLERANCE_SECONDS, unset or 0 = off) and say so in SKILL.md and verification.md.
+  Events: Dispatch on the body's `event` field; the model is in `payload.model`. Handle a few common
+  ones and log the rest. Method: POST. Express examples must read the raw body with express.raw({
+  type: '*/*' }) (Next.js: await request.arrayBuffer(); FastAPI: await request.body()); parse the body
+  only after the check. Env var for the secret: OUTLINE_WEBHOOK_SECRET. Hookdeck's source type is
+  OUTLINE, labelled 'Outline'. Hookdeck shows this setup note for the source, and SKILL.md and
+  references/setup.md must tell the user the same thing, verbatim: "Paste the signing secret from the
+  webhook's settings in Outline."
+testScenario:
+  events:
+    - "documents.publish"
+    - "documents.update"
+    - "documents.create"
+catalog:
+  summary: "Verify Outline webhooks (`Outline-Signature: t=…,s=…`, hex HMAC-SHA256 of `t.body`), handle documents.publish, documents.update, collections.create and comments.create events"

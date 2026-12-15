@@ -1,0 +1,34 @@
+name: finch
+displayName: "Finch"
+docs:
+  webhooks: https://developer.tryfinch.com/developer-resources/Webhooks
+notes: >
+  Finch (tryfinch.com), unified employment/HRIS and payroll API. SIGNATURE SCHEME: headers
+  Finch-Event-Id, Finch-Timestamp (Unix seconds), Finch-Signature: a SPACE-separated list of
+  '<version>,<base64>' entries (more than one during a secret rotation); accept if any v1 entry
+  matches. Signature = standard base64 HMAC-SHA256 over '<Finch-Event-Id>.<Finch-Timestamp>.<raw
+  body>'; the HMAC key is the BASE64-DECODED webhook secret (strip an optional whsec_ prefix first).
+  The secret is shown only once, in the Finch Developer Dashboard. Build the signed message as BYTES:
+  literal separators as UTF-8, header values as the exact header string (never trimmed, parsed or
+  re-formatted), and the raw body bytes as received, concatenated with Buffer.concat / b''.join. Never
+  JSON.parse/JSON.stringify the body before verifying. Compare in constant time: Node checks lengths,
+  then crypto.timingSafeEqual on equal-length Buffers, and validates the signature's format (length
+  and alphabet) before any Buffer.from(sig, 'hex'|'base64'); Python uses hmac.compare_digest on bytes.
+  Missing or empty signature (or signed header), malformed value or mismatch: 401.  Timestamp window:
+  do NOT reject old timestamps by default. Hookdeck retries and replays resend the original headers
+  and timestamp, so a fixed window would reject legitimate retries. Offer an opt-in tolerance
+  (FINCH_WEBHOOK_TOLERANCE_SECONDS, unset or 0 = off) and say so in SKILL.md and verification.md.
+  Events: Dispatch on the body's `event_type` field. Handle a few common ones and log the rest.
+  Method: POST. Express examples must read the raw body with express.raw({ type: '*/*' }) (Next.js:
+  await request.arrayBuffer(); FastAPI: await request.body()); parse the body only after the check.
+  Env var for the secret: FINCH_WEBHOOK_SECRET. Hookdeck's source type is FINCH, labelled 'Finch'.
+  Hookdeck shows this setup note for the source, and SKILL.md and references/setup.md must tell the
+  user the same thing, verbatim: "Paste the webhook secret the Finch Developer Dashboard showed when
+  you registered the webhook (it is shown only once). While a secret rotation is in progress, Hookdeck accepts any matching v1 signature Finch sends."
+testScenario:
+  events:
+    - "account.updated"
+    - "job.data_sync_all.completed"
+    - "directory.created"
+catalog:
+  summary: "Verify Finch webhooks (`Finch-Signature: v1,…` list, base64 HMAC-SHA256 of `event-id.timestamp.body` keyed with the base64-decoded secret), handle account, directory, employment and payment events"

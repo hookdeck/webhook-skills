@@ -1,0 +1,32 @@
+name: printful
+displayName: "Printful"
+docs:
+  webhooks: https://developers.printful.com/docs/v2-beta/#tag/Webhook-v2
+  events: https://developers.printful.com/docs/v2-beta/#tag/Webhook-v2
+  verification: https://developers.printful.com/docs/v2-beta/#tag/Examples
+notes: >
+  Printful print-on-demand, API v2 webhooks (v1 webhooks are not signed). SIGNATURE SCHEME: header
+  x-pf-webhook-signature = lowercase hex HMAC-SHA256 of the raw body. The HMAC key is the HEX-DECODED
+  secret_key from the webhook configuration (Printful returns the secret as a hex string; decode it to
+  bytes, do not use the hex text as the key). Build the signed message as BYTES: literal separators as
+  UTF-8, header values as the exact header string (never trimmed, parsed or re-formatted), and the raw
+  body bytes as received, concatenated with Buffer.concat / b''.join. Never JSON.parse/JSON.stringify
+  the body before verifying. Compare in constant time: Node checks lengths, then
+  crypto.timingSafeEqual on equal-length Buffers, and validates the signature's format (length and
+  alphabet) before any Buffer.from(sig, 'hex'|'base64'); Python uses hmac.compare_digest on bytes.
+  Missing or empty signature (or signed header), malformed value or mismatch: 401.  No timestamp is
+  signed, so there is no replay window to enforce.  Events: Dispatch on the body's `type` field.
+  Handle a few common ones and log the rest. Method: POST. Express examples must read the raw body
+  with express.raw({ type: '*/*' }) (Next.js: await request.arrayBuffer(); FastAPI: await
+  request.body()); parse the body only after the check. Env var for the secret:
+  PRINTFUL_WEBHOOK_SECRET. Hookdeck's source type is PRINTFUL, labelled 'Printful'. Hookdeck shows
+  this setup note for the source, and SKILL.md and references/setup.md must tell the user the same
+  thing, verbatim: "Paste the secret_key from your Printful webhook configuration (API v2) exactly as
+  returned: a hex string. v1 webhooks are not signed."
+testScenario:
+  events:
+    - "shipment_sent"
+    - "order_created"
+    - "order_updated"
+catalog:
+  summary: "Verify Printful v2 webhooks (`x-pf-webhook-signature`: hex HMAC-SHA256 of the body keyed with the hex-decoded secret_key), handle shipment_sent, order_created and catalog_stock_updated events"
