@@ -19,10 +19,20 @@ app = FastAPI()
 # Standard base64 of the 64-character hex digest: 86 characters plus "=="
 SIGNATURE_FORMAT = re.compile(r"[A-Za-z0-9+/]{86}==", re.ASCII)
 TIMESTAMP_FORMAT = re.compile(r"\d+", re.ASCII)
-# Talkable recommends rejecting timestamps more than 300 seconds from now
-TOLERANCE_SECONDS = 300
 
 EMAIL_ACTIONS = {"refund", "offer_share", "sync_signups", "sync_email_optins", "sync_phone_optins", "unsubscribe"}
+
+
+def tolerance_from_env() -> int:
+    """Optional timestamp window, read from TALKABLE_WEBHOOK_TOLERANCE_SECONDS.
+
+    It applies only to deliveries that carry x-talkable-timestamp ("Add timestamp to signature"
+    mode). Unset or 0 = no window (the default). A positive whole number of seconds rejects
+    timestamps further than that from now. Talkable recommends 300; leave it off (or wide) behind
+    Hookdeck, whose retries and replays resend the original timestamp.
+    """
+    value = os.environ.get("TALKABLE_WEBHOOK_TOLERANCE_SECONDS", "")
+    return int(value) if re.fullmatch(r"[0-9]+", value, re.ASCII) else 0
 
 
 def verify_talkable_signature(
@@ -31,13 +41,15 @@ def verify_talkable_signature(
     timestamp_header: str | None,
     key: str,
     require_timestamp: bool = False,
+    tolerance_seconds: int = 0,
     now: float | None = None,
 ) -> tuple[bool, str | None]:
     """Verify a Talkable Custom App webhook signature. Returns (valid, error).
 
     x-talkable-signature is base64 of the lowercase HEX TEXT of HMAC-SHA256(webhook key, message).
     The message is the raw body, or "<x-talkable-timestamp>.<raw body>" when the
-    "Add timestamp to signature" option is on.
+    "Add timestamp to signature" option is on. tolerance_seconds > 0 also rejects a timestamp
+    further than that from now; 0 (the default) skips the check.
     """
     # Validate the exact format first; fullmatch also rejects a trailing newline
     if not signature_header or not SIGNATURE_FORMAT.fullmatch(signature_header):
@@ -47,9 +59,6 @@ def verify_talkable_signature(
     if timestamp_header is not None:
         if not TIMESTAMP_FORMAT.fullmatch(timestamp_header):
             return False, "Malformed x-talkable-timestamp"
-        current = time.time() if now is None else now
-        if abs(current - int(timestamp_header)) > TOLERANCE_SECONDS:
-            return False, "Timestamp outside the tolerance window"
         message = timestamp_header.encode("ascii") + b"." + raw_body
     elif require_timestamp:
         return False, "Missing x-talkable-timestamp"
@@ -57,6 +66,11 @@ def verify_talkable_signature(
     expected = base64.b64encode(hex_digest.encode("ascii"))
     if not hmac.compare_digest(signature_header.encode("ascii"), expected):
         return False, "Signature mismatch"
+    # Optional window: the timestamp is signed, so it can be trusted once the HMAC matches
+    if timestamp_header is not None and tolerance_seconds > 0:
+        current = time.time() if now is None else now
+        if abs(current - int(timestamp_header)) > tolerance_seconds:
+            return False, "Timestamp outside the tolerance window"
     return True, None
 
 
@@ -77,6 +91,7 @@ async def verified_body(
         x_talkable_timestamp,
         key,
         require_timestamp=os.environ.get("TALKABLE_REQUIRE_TIMESTAMP") == "true",
+        tolerance_seconds=tolerance_from_env(),
     )
     if not valid:
         print(f"Talkable webhook verification failed: {error}")

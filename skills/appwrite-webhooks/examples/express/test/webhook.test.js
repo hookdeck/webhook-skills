@@ -162,13 +162,24 @@ describe('Appwrite webhook verification', () => {
     }
   });
 
-  it('rejects a stale timestamp, unless the tolerance is disabled', async () => {
+  it('applies no timestamp window by default, or with APPWRITE_WEBHOOK_TOLERANCE_SECONDS=0', async () => {
     const raw = JSON.stringify(user);
-    const timestamp = String(Math.floor(Date.now() / 1000) - 600);
+    const timestamp = String(Math.floor(Date.now() / 1000) - 86400);
     const signature = sign(raw, { timestamp });
-    expect((await send(raw, { timestamp, signature })).status).toBe(401);
+    expect((await send(raw, { timestamp, signature })).status).toBe(200);
     process.env.APPWRITE_WEBHOOK_TOLERANCE_SECONDS = '0';
     expect((await send(raw, { timestamp, signature })).status).toBe(200);
+  });
+
+  it('with APPWRITE_WEBHOOK_TOLERANCE_SECONDS=300, rejects stale or future timestamps', async () => {
+    process.env.APPWRITE_WEBHOOK_TOLERANCE_SECONDS = '300';
+    const raw = JSON.stringify(user);
+    for (const offset of [-301, 301]) {
+      const timestamp = String(Math.floor(Date.now() / 1000) + offset);
+      expect((await send(raw, { timestamp, signature: sign(raw, { timestamp }) })).status).toBe(401);
+    }
+    const timestamp = String(Math.floor(Date.now() / 1000) - 240);
+    expect((await send(raw, { timestamp, signature: sign(raw, { timestamp }) })).status).toBe(200);
   });
 
   it('returns 400 for invalid JSON with a valid signature', async () => {
@@ -195,6 +206,16 @@ describe('verifyAppwriteWebhook', () => {
   it('accepts a valid signature at the signed time', () => {
     const signature = sign(body.toString(), { timestamp });
     expect(verifyAppwriteWebhook({ rawBody: body, deliveryId: DELIVERY_ID, timestamp, signature, secret: SECRET, now })).toEqual({ valid: true });
+  });
+
+  it('checks the timestamp only when a tolerance is given', () => {
+    const signature = sign(body.toString(), { timestamp });
+    const at = (ms, toleranceSeconds) =>
+      verifyAppwriteWebhook({ rawBody: body, deliveryId: DELIVERY_ID, timestamp, signature, secret: SECRET, now: ms, toleranceSeconds });
+    expect(at(now + 300000, 300)).toEqual({ valid: true });
+    expect(at(now + 301000, 300).error).toBe('Timestamp outside the tolerance window');
+    expect(at(now + 301000, 0)).toEqual({ valid: true });
+    expect(at(now + 86400000, undefined)).toEqual({ valid: true });
   });
 
   it('rejects non-string headers without throwing', () => {

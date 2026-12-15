@@ -116,15 +116,27 @@ describe('Appwrite webhook route', () => {
     }
   });
 
-  it('rejects a stale timestamp, unless the tolerance is disabled', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+  it('applies no timestamp window by default, or with APPWRITE_WEBHOOK_TOLERANCE_SECONDS=0', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     const raw = JSON.stringify(user);
-    const timestamp = String(Math.floor(Date.now() / 1000) - 600);
+    const timestamp = String(Math.floor(Date.now() / 1000) - 86400);
     const signature = sign(raw, { timestamp });
-    expect((await send(raw, { timestamp, signature })).status).toBe(401);
+    expect((await send(raw, { timestamp, signature })).status).toBe(200);
     process.env.APPWRITE_WEBHOOK_TOLERANCE_SECONDS = '0';
     expect((await send(raw, { timestamp, signature })).status).toBe(200);
+  });
+
+  it('with APPWRITE_WEBHOOK_TOLERANCE_SECONDS=300, rejects stale or future timestamps', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    process.env.APPWRITE_WEBHOOK_TOLERANCE_SECONDS = '300';
+    const raw = JSON.stringify(user);
+    for (const offset of [-301, 301]) {
+      const timestamp = String(Math.floor(Date.now() / 1000) + offset);
+      expect((await send(raw, { timestamp, signature: sign(raw, { timestamp }) })).status).toBe(401);
+    }
+    const timestamp = String(Math.floor(Date.now() / 1000) - 240);
+    expect((await send(raw, { timestamp, signature: sign(raw, { timestamp }) })).status).toBe(200);
   });
 
   it('returns 400 for invalid JSON or a non-object body with a valid signature', async () => {
@@ -148,6 +160,19 @@ describe('verifyAppwriteWebhook', () => {
     expect(verifyAppwriteWebhook({ rawBody, deliveryId: DELIVERY_ID, timestamp, signature, secret: SECRET, now })).toEqual({ valid: true });
     expect(verifyAppwriteWebhook({ rawBody, deliveryId: DELIVERY_ID, timestamp, signature: null, secret: SECRET, now }).valid).toBe(false);
     expect(verifyAppwriteWebhook({ rawBody, deliveryId: 'a.b', timestamp, signature, secret: SECRET, now }).valid).toBe(false);
+  });
+
+  it('checks the timestamp only when a tolerance is given', () => {
+    const rawBody = Buffer.from('{"$id":"1"}');
+    const timestamp = '1765792800';
+    const now = 1765792800 * 1000;
+    const signature = sign(rawBody.toString(), { timestamp });
+    const at = (ms: number, toleranceSeconds?: number) =>
+      verifyAppwriteWebhook({ rawBody, deliveryId: DELIVERY_ID, timestamp, signature, secret: SECRET, now: ms, toleranceSeconds });
+    expect(at(now + 300000, 300)).toEqual({ valid: true });
+    expect(at(now + 301000, 300).error).toBe('Timestamp outside the tolerance window');
+    expect(at(now + 301000, 0)).toEqual({ valid: true });
+    expect(at(now + 86400000)).toEqual({ valid: true });
   });
 
   it('parses the events header', () => {

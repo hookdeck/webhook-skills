@@ -133,11 +133,24 @@ class TestSignatureRejection:
         raw = json.dumps(USER).encode()
         assert send(client, raw, timestamp=ts, signature=sign(raw, ts)).status_code == 401
 
-    def test_stale_timestamp(self, client, monkeypatch):
+    def test_no_window_by_default(self, client, monkeypatch):
         raw = json.dumps(USER).encode()
-        ts = str(int(time.time()) - 600)
-        assert send(client, raw, timestamp=ts, signature=sign(raw, ts)).status_code == 401
+        ts = str(int(time.time()) - 86400)
+        assert send(client, raw, timestamp=ts, signature=sign(raw, ts)).status_code == 200
         monkeypatch.setenv("APPWRITE_WEBHOOK_TOLERANCE_SECONDS", "0")
+        assert send(client, raw, timestamp=ts, signature=sign(raw, ts)).status_code == 200
+
+    @pytest.mark.parametrize("offset", [-301, 301])
+    def test_timestamp_outside_configured_window(self, client, monkeypatch, offset):
+        monkeypatch.setenv("APPWRITE_WEBHOOK_TOLERANCE_SECONDS", "300")
+        raw = json.dumps(USER).encode()
+        ts = str(int(time.time()) + offset)
+        assert send(client, raw, timestamp=ts, signature=sign(raw, ts)).status_code == 401
+
+    def test_timestamp_within_configured_window(self, client, monkeypatch):
+        monkeypatch.setenv("APPWRITE_WEBHOOK_TOLERANCE_SECONDS", "300")
+        raw = json.dumps(USER).encode()
+        ts = str(int(time.time()) - 240)
         assert send(client, raw, timestamp=ts, signature=sign(raw, ts)).status_code == 200
 
 
@@ -162,6 +175,13 @@ class TestHelpers:
         assert verify_appwrite_webhook(body, DELIVERY_ID, ts, signature + "\n", SECRET, now=1765792800)[0] is False
         assert verify_appwrite_webhook(body, "a.b", ts, signature, SECRET, now=1765792800)[0] is False
         assert verify_appwrite_webhook(body, DELIVERY_ID, ts, "é" * 71, SECRET, now=1765792800)[0] is False
+        # Window only when a tolerance is given
+        assert verify_appwrite_webhook(body, DELIVERY_ID, ts, signature, SECRET, 300, now=1765793100) == (True, None)
+        assert verify_appwrite_webhook(body, DELIVERY_ID, ts, signature, SECRET, 300, now=1765793101) == (
+            False,
+            "Timestamp outside the tolerance window",
+        )
+        assert verify_appwrite_webhook(body, DELIVERY_ID, ts, signature, SECRET, now=1765879200) == (True, None)
         # Non-ASCII digits are not accepted as a timestamp
         assert verify_appwrite_webhook(body, DELIVERY_ID, "１７００", signature, SECRET, tolerance_seconds=0)[0] is False
 

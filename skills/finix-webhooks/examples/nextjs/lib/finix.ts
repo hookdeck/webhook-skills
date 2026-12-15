@@ -4,8 +4,17 @@ import crypto from 'crypto';
 
 const TIMESTAMP_FORMAT = /^\d+$/;
 const SIG_FORMAT = /^[0-9a-fA-F]{64}$/;
-// Finix recommends rejecting events whose timestamp is more than 5 minutes old
-export const TOLERANCE_SECONDS = 300;
+
+/**
+ * Optional timestamp window, read from FINIX_WEBHOOK_TOLERANCE_SECONDS.
+ * Unset or 0 = no window (the default). A positive whole number of seconds rejects timestamps
+ * further than that from now. Finix recommends 300 (5 minutes); leave it off (or wide) behind
+ * Hookdeck, whose retries and replays resend the original timestamp.
+ */
+export function toleranceFromEnv(): number {
+  const value = process.env.FINIX_WEBHOOK_TOLERANCE_SECONDS;
+  return typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : 0;
+}
 
 export interface ParsedFinixSignature {
   timestamp: string;
@@ -45,6 +54,12 @@ export interface VerificationResult {
   error?: string;
 }
 
+export interface VerifyOptions {
+  /** Reject timestamps further than this many seconds from now; 0 (the default) = no window */
+  toleranceSeconds?: number;
+  nowSeconds?: number;
+}
+
 /**
  * Verify a Finix webhook signature: hex HMAC-SHA256 of `<timestamp>:<raw body>`, keyed with
  * the webhook's signing key as UTF-8 text (not hex-decoded).
@@ -53,8 +68,10 @@ export function verifyFinixSignature(
   rawBody: Buffer,
   header: string | null | undefined,
   signingKey: string,
-  nowSeconds: number = Math.floor(Date.now() / 1000)
+  options: VerifyOptions = {}
 ): VerificationResult {
+  const toleranceSeconds = options.toleranceSeconds ?? 0;
+  const nowSeconds = options.nowSeconds ?? Math.floor(Date.now() / 1000);
   if (!header) return { valid: false, error: 'Missing Finix-Signature header' };
   const parsed = parseFinixSignature(header);
   if (!parsed) return { valid: false, error: 'Malformed Finix-Signature header' };
@@ -69,7 +86,7 @@ export function verifyFinixSignature(
   if (!matched) return { valid: false, error: 'Signature mismatch' };
 
   // The timestamp is signed, so it can be trusted once a signature matches
-  if (Math.abs(nowSeconds - Number(parsed.timestamp)) > TOLERANCE_SECONDS) {
+  if (toleranceSeconds > 0 && Math.abs(nowSeconds - Number(parsed.timestamp)) > toleranceSeconds) {
     return { valid: false, error: 'Timestamp outside the tolerance window' };
   }
   return { valid: true };

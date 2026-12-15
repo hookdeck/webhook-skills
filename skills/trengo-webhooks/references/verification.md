@@ -77,7 +77,7 @@ The timestamp is signed, but Trengo's docs give no tolerance and don't say wheth
 
 ## How Does Hookdeck Verify Trengo Webhooks?
 
-Hookdeck's **Trengo** source type checks `Trengo-Signature` (`<timestamp>;<hex>` over `<timestamp>.<body>`) with the signing secret you paste into the source. Verification on the source is optional, and Hookdeck applies no timestamp window (the timestamp is only part of the signed content).
+Hookdeck's **Trengo** source type checks `Trengo-Signature` (`<timestamp>;<hex>` over `<timestamp>.<body>`) with the signing secret you paste into the source. Verification on the source is optional, and Hookdeck applies no timestamp window (the timestamp is only part of the signed content). If you route by `?type=`, add it to the Hookdeck source URL you give Trengo for each webhook; the query string isn't signed.
 
 ## How to Debug Verification Failures
 

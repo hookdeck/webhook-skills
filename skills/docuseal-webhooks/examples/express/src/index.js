@@ -8,17 +8,32 @@ const app = express();
 
 // X-Docuseal-Signature: <unix seconds>.<64 lowercase hex>
 const SIGNATURE_HEADER_FORMAT = /^(\d+)\.([0-9a-f]{64})$/;
-// DocuSeal's own sample and verifier reject timestamps more than 5 minutes away
-const TOLERANCE_SECONDS = 300;
+
+/**
+ * Optional timestamp window, read from DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS.
+ * Unset or 0 = no window (the default). A positive whole number of seconds rejects timestamps
+ * further than that from now. DocuSeal's sample uses 300 (5 minutes); leave it off (or wide)
+ * behind Hookdeck, whose retries and replays resend the original timestamp.
+ */
+function toleranceFromEnv() {
+  const value = process.env.DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS;
+  return typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : 0;
+}
 
 /**
  * Verify a DocuSeal webhook signature (HMAC mode).
  *
  * DocuSeal sends `X-Docuseal-Signature: <timestamp>.<hex>`, where hex is the HMAC-SHA256 of
  * `<timestamp>.<raw body>`, keyed with the whole whsec_... secret as UTF-8 (prefix included,
- * not base64-decoded). Returns { valid, error }.
+ * not base64-decoded). toleranceSeconds > 0 also rejects timestamps further than that from
+ * nowSeconds; 0 (the default) skips the check. Returns { valid, error }.
  */
-function verifyDocusealSignature(rawBody, header, secret, nowSeconds = Math.floor(Date.now() / 1000)) {
+function verifyDocusealSignature(
+  rawBody,
+  header,
+  secret,
+  { toleranceSeconds = 0, nowSeconds = Math.floor(Date.now() / 1000) } = {}
+) {
   if (typeof header !== 'string' || header === '') return { valid: false, error: 'Missing signature header' };
   // Validate the format first: digits-only timestamp, then exactly 64 lowercase hex characters
   const match = SIGNATURE_HEADER_FORMAT.exec(header);
@@ -37,7 +52,7 @@ function verifyDocusealSignature(rawBody, header, secret, nowSeconds = Math.floo
     return { valid: false, error: 'Signature mismatch' };
   }
   // The timestamp is signed, so it can be trusted once the HMAC matches
-  if (Math.abs(nowSeconds - Number(timestamp)) > TOLERANCE_SECONDS) {
+  if (toleranceSeconds > 0 && Math.abs(nowSeconds - Number(timestamp)) > toleranceSeconds) {
     return { valid: false, error: 'Timestamp outside the tolerance window' };
   }
   return { valid: true };
@@ -94,7 +109,9 @@ app.post('/webhooks/docuseal', express.raw({ type: '*/*' }), (req, res) => {
   }
 
   const rawBody = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
-  const result = verifyDocusealSignature(rawBody, req.headers['x-docuseal-signature'], secret);
+  const result = verifyDocusealSignature(rawBody, req.headers['x-docuseal-signature'], secret, {
+    toleranceSeconds: toleranceFromEnv(),
+  });
   if (!result.valid) {
     console.error(`DocuSeal webhook signature verification failed: ${result.error}`);
     return res.status(401).send('Invalid signature');
@@ -123,4 +140,4 @@ if (require.main === module) {
   app.listen(port, () => console.log(`DocuSeal webhook server listening on port ${port}`));
 }
 
-module.exports = { app, verifyDocusealSignature, handleEvent, TOLERANCE_SECONDS };
+module.exports = { app, verifyDocusealSignature, toleranceFromEnv, handleEvent };

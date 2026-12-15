@@ -10,8 +10,9 @@ notes: 'DocuSeal (docuseal.com) document signing. SIGNATURE SCHEME (HMAC tab und
   can alternatively send a custom static header (key/value) instead of HMAC; mention it. Env var DOCUSEAL_WEBHOOK_SECRET.
   Events in event_type: form.viewed, form.started, form.completed, form.declined, submission.created,
   submission.completed, submission.expired, submission.archived, template.created, template.updated,
-  template.archived (confirmed in the API reference Webhooks section). Signature check uses a 5-minute
-  timestamp tolerance, as in DocuSeal''s own sample. Hookdeck''s
+  template.archived (confirmed in the API reference Webhooks section). DocuSeal''s own sample uses a 5-minute
+  timestamp tolerance; make it opt-in via DOCUSEAL_WEBHOOK_TOLERANCE_SECONDS (unset or 0 = off), since
+  Hookdeck retries and replays resend the original timestamp. Hookdeck''s
   source type is DOCUSEAL, labelled ''DocuSeal''. Compare in constant time; validate the signature''s
   format (length and alphabet) before decoding it. Node: check lengths, then crypto.timingSafeEqual on
   equal-length Buffers; never Buffer.from(sig, ''hex''|''base64'') on an unvalidated value. Python: hmac.compare_digest

@@ -12,7 +12,8 @@ const SIGNATURE_FORMAT = /^sha256=[0-9a-f]{64}$/;
 const DELIVERY_ID_FORMAT = /^[A-Za-z0-9_-]{1,255}$/;
 // Unix time in seconds: digits only, checked before it is used
 const TIMESTAMP_FORMAT = /^\d{1,12}$/;
-const DEFAULT_TOLERANCE_SECONDS = 300;
+// No timestamp window unless APPWRITE_WEBHOOK_TOLERANCE_SECONDS is set
+const DEFAULT_TOLERANCE_SECONDS = 0;
 
 /**
  * Verify an Appwrite webhook (Appwrite Cloud and self-hosted 2.8+).
@@ -45,8 +46,9 @@ function verifyAppwriteWebhook({ rawBody, deliveryId, timestamp, signature, secr
     return { valid: false, error: 'Signature mismatch' };
   }
 
-  // Appwrite signs a fresh timestamp on every attempt and recommends a 5 minute window.
-  // A tolerance of 0 disables the check (e.g. behind Hookdeck, whose retries keep the original headers)
+  // Optional window (APPWRITE_WEBHOOK_TOLERANCE_SECONDS): 0, the default, skips the check.
+  // Appwrite signs a fresh timestamp on every attempt and recommends 300 seconds; behind Hookdeck,
+  // retries and replays resend the original timestamp, so leave it off (or wide) there
   const tolerance = toleranceSeconds ?? DEFAULT_TOLERANCE_SECONDS;
   if (tolerance > 0) {
     const nowSeconds = Math.floor((now ?? Date.now()) / 1000);
@@ -57,6 +59,11 @@ function verifyAppwriteWebhook({ rawBody, deliveryId, timestamp, signature, secr
   return { valid: true };
 }
 
+/**
+ * Optional timestamp window, read from APPWRITE_WEBHOOK_TOLERANCE_SECONDS.
+ * Unset or 0 = no window (the default). A positive whole number of seconds rejects timestamps
+ * further than that from now. Appwrite recommends 300 (5 minutes).
+ */
 function toleranceFromEnv() {
   const value = process.env.APPWRITE_WEBHOOK_TOLERANCE_SECONDS;
   return typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : DEFAULT_TOLERANCE_SECONDS;
@@ -146,4 +153,4 @@ if (require.main === module) {
   app.listen(port, () => console.log(`Appwrite webhook server listening on port ${port}`));
 }
 
-module.exports = { app, verifyAppwriteWebhook, parseEvents, handleEvent };
+module.exports = { app, verifyAppwriteWebhook, toleranceFromEnv, parseEvents, handleEvent };

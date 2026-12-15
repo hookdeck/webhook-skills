@@ -56,7 +56,7 @@ def verify_kaufland(raw_body: bytes, signature, timestamp, callback_url: str, se
     return hmac.compare_digest(signature.encode("ascii"), expected.encode("ascii"))
 ```
 
-`callback_url` comes from configuration (`KAUFLAND_CALLBACK_URL`), never from the request.
+`callback_url` comes from configuration (`KAUFLAND_CALLBACK_URL`), never from the request. Behind Hookdeck it is the Hookdeck source URL, since that is the URL Kaufland called and signed.
 
 ## Why Not Rebuild the URL From the Request?
 
@@ -81,7 +81,7 @@ Reading the URL from configuration avoids all of these. If you register several 
 
 ## How Does Hookdeck Verify Kaufland Notifications?
 
-Hookdeck's **Kaufland** source type verifies `Shop-Signature` with the Seller API secret key you paste into the source, signing the source URL. Give Kaufland the Hookdeck source URL **exactly as shown**, with no query parameters added, as the `callback_url`; Hookdeck's edge already answers the `mode=subscribe` challenge. Hookdeck applies no timestamp window: the timestamp is only part of the signed content.
+Hookdeck's **Kaufland** source type verifies `Shop-Signature` with the Seller API secret key you paste into the source, signing the source URL. Give Kaufland the Hookdeck source URL **exactly as shown**, with no query parameters added, as the `callback_url`; Hookdeck answers the `mode=subscribe` challenge. If your endpoint behind Hookdeck also verifies, set `KAUFLAND_CALLBACK_URL` to the Hookdeck source URL, because that is the URL Kaufland signed. Hookdeck applies no timestamp window: the timestamp is only part of the signed content.
 
 ## How to Debug Verification Failures
 

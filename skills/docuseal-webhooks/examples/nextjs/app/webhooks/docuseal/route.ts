@@ -1,7 +1,7 @@
 // Generated with: docuseal-webhooks skill
 // https://github.com/hookdeck/webhook-skills
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyDocusealSignature, handleEvent, isObject, idOf } from '../../../lib/docuseal';
+import { verifyDocusealSignature, toleranceFromEnv, handleEvent, isObject, idOf } from '../../../lib/docuseal';
 
 export async function POST(request: NextRequest) {
   const secret = process.env.DOCUSEAL_WEBHOOK_SECRET;
@@ -13,7 +13,9 @@ export async function POST(request: NextRequest) {
   // Read the exact bytes BEFORE parsing: the signature covers "<timestamp>.<raw body>"
   const rawBody = Buffer.from(await request.arrayBuffer());
 
-  const result = verifyDocusealSignature(rawBody, request.headers.get('x-docuseal-signature'), secret);
+  const result = verifyDocusealSignature(rawBody, request.headers.get('x-docuseal-signature'), secret, {
+    toleranceSeconds: toleranceFromEnv(),
+  });
   if (!result.valid) {
     console.error(`DocuSeal webhook signature verification failed: ${result.error}`);
     return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });

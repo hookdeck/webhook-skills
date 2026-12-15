@@ -43,11 +43,13 @@ In the administration console, associate the auth provider with each webhook tha
 ## Configure Your Endpoint
 
 - `POWENS_WEBHOOK_SECRET`: the auth provider's `secret_key`
-- `POWENS_WEBHOOK_URL`: the webhook URL exactly as registered. Only its **path** is signed, but read it from configuration rather than the incoming request: behind a reverse proxy, tunnel or Hookdeck, the path your server sees differs from the one Powens called
+- `POWENS_WEBHOOK_URL`: the webhook URL exactly as registered. Only its **path** is signed, but read it from configuration rather than the incoming request: behind a reverse proxy, tunnel or Hookdeck, the path your server sees differs from the one Powens called. Behind Hookdeck, set it to the Hookdeck source URL, since that is the URL Powens signed
 
 ## Compression
 
-`webhooks.compression.enabled` gzips the body and sets `Content-Encoding: gzip`. Powens' docs don't say whether the signature covers the compressed or the decompressed bytes, and frameworks differ (Express's `express.raw()` inflates by default; Next.js and FastAPI hand you the compressed bytes). Leave compression off with HMAC signatures, or test against a real delivery before relying on it.
+`webhooks.compression.enabled` gzips the body and sets `Content-Encoding: gzip`. Powens' docs don't say whether the signature covers the compressed or the decompressed bytes. The examples verify the bytes exactly as received: Express uses `express.raw({ type: '*/*', inflate: false })`, so it refuses a gzipped request with 415 rather than inflating it (by default `express.raw()` would inflate it); Next.js (`request.arrayBuffer()`) and FastAPI (`request.body()`) hand you the compressed bytes, so verification or JSON parsing fails. Leave compression off with HMAC signatures, or test against a real delivery before relying on it.
+
+Behind Hookdeck, keep compression off until you have tested it: which bytes Powens signs for a gzipped body isn't documented, so neither Hookdeck's source verification nor your endpoint's can be assumed to match.
 
 ## Other Auth Mechanisms
 

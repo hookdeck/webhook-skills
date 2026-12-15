@@ -29,24 +29,27 @@ metadata:
 Talkable sends `x-talkable-signature`: the **standard base64 of the lowercase hex text** of the HMAC-SHA256 of the message, keyed with the Custom App's **webhook key** (UTF-8). It encodes the 64-character hex string, not the 32 digest bytes, so the header is 88 characters ending in `==`.
 
 - **Default:** the message is the **raw request body**
-- **"Add timestamp to signature" on:** Talkable adds `x-talkable-timestamp` (Unix seconds) and the message is `<timestamp>.<raw body>`. Reject timestamps more than 300 seconds from now
+- **"Add timestamp to signature" on:** Talkable adds `x-talkable-timestamp` (Unix seconds) and the message is `<timestamp>.<raw body>`. Talkable recommends rejecting timestamps more than 300 seconds from now; the examples make that window opt-in (`TALKABLE_WEBHOOK_TOLERANCE_SECONDS`, off by default), because behind Hookdeck retries and replays resend the original timestamp
 
 Node:
 
 ```javascript
 const crypto = require('crypto');
 
-function verifyTalkableSignature(rawBody, header, timestamp, key) {
+// toleranceSeconds: 0 = no timestamp window (the default); Talkable recommends 300
+function verifyTalkableSignature(rawBody, header, timestamp, key, toleranceSeconds = 0) {
   if (typeof header !== 'string' || !/^[A-Za-z0-9+/]{86}==$/.test(header)) return false;
   let message = rawBody;
   if (timestamp !== undefined && timestamp !== null) {
-    if (!/^\d+$/.test(timestamp) || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
+    if (!/^\d+$/.test(timestamp)) return false;
     message = Buffer.concat([Buffer.from(`${timestamp}.`), rawBody]);
   }
   const hex = crypto.createHmac('sha256', key).update(message).digest('hex');
   const expected = Buffer.from(Buffer.from(hex).toString('base64'));
   const received = Buffer.from(header);
-  return received.length === expected.length && crypto.timingSafeEqual(received, expected);
+  if (received.length !== expected.length || !crypto.timingSafeEqual(received, expected)) return false;
+  // Optional window, checked once the (signed) timestamp is verified
+  return timestamp == null || toleranceSeconds <= 0 || Math.abs(Date.now() / 1000 - Number(timestamp)) <= toleranceSeconds;
 }
 ```
 
@@ -55,19 +58,25 @@ Python:
 ```python
 import base64, hashlib, hmac, re, time
 
-def verify_talkable_signature(raw_body: bytes, header: str | None, timestamp: str | None, key: str) -> bool:
+# tolerance_seconds: 0 = no timestamp window (the default); Talkable recommends 300
+def verify_talkable_signature(
+    raw_body: bytes, header: str | None, timestamp: str | None, key: str, tolerance_seconds: int = 0
+) -> bool:
     if not header or not re.fullmatch(r"[A-Za-z0-9+/]{86}==", header, re.ASCII):
         return False
     message = raw_body
     if timestamp is not None:
-        if not re.fullmatch(r"\d+", timestamp, re.ASCII) or abs(time.time() - int(timestamp)) > 300:
+        if not re.fullmatch(r"\d+", timestamp, re.ASCII):
             return False
         message = timestamp.encode("ascii") + b"." + raw_body
     hex_digest = hmac.new(key.encode("utf-8"), message, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(header.encode("ascii"), base64.b64encode(hex_digest.encode("ascii")))
+    if not hmac.compare_digest(header.encode("ascii"), base64.b64encode(hex_digest.encode("ascii"))):
+        return False
+    # Optional window, checked once the (signed) timestamp is verified
+    return timestamp is None or tolerance_seconds <= 0 or abs(time.time() - int(timestamp)) <= tolerance_seconds
 ```
 
-Like Talkable's own examples, these treat any `x-talkable-timestamp` header as signed. Once the timestamp option is on, set `TALKABLE_REQUIRE_TIMESTAMP=true` in the examples to reject requests without it (otherwise an old untimestamped request can still be replayed). Respond **401** when the signature is missing, malformed, stale or doesn't match.
+Like Talkable's own examples, these treat any `x-talkable-timestamp` header as signed. Once the timestamp option is on, set `TALKABLE_REQUIRE_TIMESTAMP=true` in the examples to reject requests without it (otherwise an old untimestamped request can still be replayed). Respond **401** when the signature is missing, malformed or doesn't match (or the timestamp is outside the window, if you set one).
 
 > **For complete handlers with route wiring, event dispatch, and tests**, see:
 > - [examples/express/](examples/express/) (`express.raw({ type: '*/*' })` so the exact bytes are verified)
@@ -101,6 +110,7 @@ Also: Unsubscribe, Sync loyalty actions, Sync loyalty tier transitions, Send wal
 ```bash
 TALKABLE_WEBHOOK_KEY=your_talkable_webhook_key   # Custom App → Settings → Signature options → Show → Copy
 TALKABLE_REQUIRE_TIMESTAMP=false                 # true once "Add timestamp to signature" is on
+# TALKABLE_WEBHOOK_TOLERANCE_SECONDS=300         # Optional timestamp window; unset or 0 = off (the default)
 ```
 
 ## Local Development
@@ -114,7 +124,7 @@ Talkable rejects `localhost` and private IPs as the Endpoint URL, so register th
 
 ## Hookdeck Event Gateway
 
-Hookdeck has a **Talkable** source type (`TALKABLE`) that verifies `x-talkable-signature` for you: paste the Custom App's webhook key as the source's secret. Hookdeck verifies only the default mode (signature over the raw body), so **leave "Add timestamp to signature" off** when Talkable sends to Hookdeck; with it on, every request fails verification. The "Canonical JSON body (RFC 8785)" option is fine either way. Verification on the source is optional, and Hookdeck applies no timestamp window. See [hookdeck-event-gateway](https://github.com/hookdeck/webhook-skills/tree/main/skills/hookdeck-event-gateway).
+Hookdeck has a **Talkable** source type (`TALKABLE`) that verifies `x-talkable-signature` for you: paste the Custom App's webhook key as the source's secret. Hookdeck verifies only the default mode (signature over the raw body), so **leave "Add timestamp to signature" off** when Talkable sends to Hookdeck; with it on, every request fails verification. The "Canonical JSON body (RFC 8785)" option is fine either way. Verification on the source is optional, and Hookdeck applies no timestamp window. If you turn the timestamp option on anyway and verify it only in your endpoint (Hookdeck source verification off), leave `TALKABLE_WEBHOOK_TOLERANCE_SECONDS` unset (or set it wide): Talkable recommends 300 seconds, but Hookdeck retries and replays resend the original timestamp. See [hookdeck-event-gateway](https://github.com/hookdeck/webhook-skills/tree/main/skills/hookdeck-event-gateway).
 
 ## Reference Materials
 

@@ -11,7 +11,7 @@ Notifications are signed with the same **Secret Key** you use to sign Seller API
 
 ## Decide the Callback URL First
 
-Kaufland signs the callback URL as part of each notification, so your endpoint needs the exact URL you register (scheme, host, path, trailing slash and any query string), byte for byte. Store it as `KAUFLAND_CALLBACK_URL` rather than rebuilding it from the request: behind a load balancer, reverse proxy or tunnel, `Host`, `X-Forwarded-Proto` and the path your server sees differ from what Kaufland called. The `callback_url` can be at most 255 characters.
+Kaufland signs the callback URL as part of each notification, so your endpoint needs the exact URL you register (scheme, host, path, trailing slash and any query string), byte for byte. Store it as `KAUFLAND_CALLBACK_URL` rather than rebuilding it from the request: behind a load balancer, reverse proxy or tunnel, `Host`, `X-Forwarded-Proto` and the path your server sees differ from what Kaufland called. The `callback_url` can be at most 255 characters. Behind Hookdeck, set `KAUFLAND_CALLBACK_URL` to the Hookdeck source URL, because that is the URL Kaufland signed.
 
 ## Subscribe to an Event
 

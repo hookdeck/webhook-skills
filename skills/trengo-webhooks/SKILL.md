@@ -105,7 +105,7 @@ npx hookdeck-cli listen 3000 trengo --path /webhooks/trengo
 
 ## Hookdeck Event Gateway
 
-Hookdeck has a **Trengo** source type (`TRENGO`) that verifies `Trengo-Signature` for you: paste the **webhook's signing secret** into the source. Verification on the Hookdeck source is optional. Hookdeck applies **no timestamp window**: the timestamp is only part of the signed content. See [hookdeck-event-gateway](https://github.com/hookdeck/webhook-skills/tree/main/skills/hookdeck-event-gateway).
+Hookdeck has a **Trengo** source type (`TRENGO`) that verifies `Trengo-Signature` for you: paste the **webhook's signing secret** into the source. Verification on the Hookdeck source is optional. Hookdeck applies **no timestamp window**: the timestamp is only part of the signed content. If you route by `?type=`, add it to the Hookdeck source URL you give Trengo (one webhook per type, e.g. `https://hkdk.events/<source-id>?type=INBOUND`); the query string isn't signed, so this doesn't affect verification. See [hookdeck-event-gateway](https://github.com/hookdeck/webhook-skills/tree/main/skills/hookdeck-event-gateway).
 
 ## Reference Materials
 

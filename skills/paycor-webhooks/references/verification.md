@@ -50,7 +50,7 @@ def verify_paycor(raw_body: bytes, signature, date, notification_url: str, secre
     return hmac.compare_digest(signature.encode("ascii"), expected)
 ```
 
-`notification_url` comes from configuration (`PAYCOR_NOTIFICATION_URL`), never from the request.
+`notification_url` comes from configuration (`PAYCOR_NOTIFICATION_URL`), never from the request. Behind Hookdeck it is the Hookdeck source URL, since that is the URL Paycor called and signed.
 
 ## Why Not Rebuild the URL From the Request?
 
@@ -67,7 +67,7 @@ Paycor's C# sample uses the URL of the incoming request, which only works when n
 
 ## How Does Hookdeck Verify Paycor Notifications?
 
-Hookdeck's **Paycor** source type verifies `paycor-signature` with the Event Secret you paste into the source, signing the source URL. Enter the Hookdeck source URL **exactly as shown**, with no query parameters added, as the Event Notification URL in AppCreator. Hookdeck applies no timestamp window: `Date` is only part of the signed content.
+Hookdeck's **Paycor** source type verifies `paycor-signature` with the Event Secret you paste into the source, signing the source URL. Enter the Hookdeck source URL **exactly as shown**, with no query parameters added, as the Event Notification URL in AppCreator. If your endpoint behind Hookdeck also verifies, set `PAYCOR_NOTIFICATION_URL` to the Hookdeck source URL, because that is the URL Paycor signed. Hookdeck applies no timestamp window: `Date` is only part of the signed content.
 
 ## How to Debug Verification Failures
 
