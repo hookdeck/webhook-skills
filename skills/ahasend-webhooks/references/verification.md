@@ -71,7 +71,7 @@ def verify_ahasend(raw_body: bytes, webhook_id, timestamp, sig_header, secret) -
 
 These work if you configure them for a raw key, but each enforces a timestamp window (see below):
 
-- **Node.js, `@ahasend/sdk`**: `new WebhookVerifier(secret, { toleranceSeconds })` from `@ahasend/sdk/webhooks`, then `await verifier.verify(headers, rawBody)` or `await verifier.parse(headers, rawBody)`. It uses the whole secret as the key. `toleranceSeconds` defaults to 300 and must be a positive integer, so the window cannot be turned off.
+- **Node.js, `@ahasend/sdk`**: `new WebhookVerifier(secret, { toleranceSeconds })` from `@ahasend/sdk/webhooks`, then `await verifier.verify(headers, rawBody)` or `await verifier.parse(headers, rawBody)`. It uses the whole secret as the key. It requires a positive `toleranceSeconds` (default 300), so the window can only be made very large, not disabled; the examples verify manually so Hookdeck retries and replays, which resend the original timestamp, aren't rejected.
 - **Node.js, `standardwebhooks`**: `new Webhook(secret, { format: 'raw' })`. The default constructor base64-decodes the secret and rejects every AhaSend delivery.
 - **Python, `standardwebhooks`**: pass bytes, `Webhook(secret.encode('utf-8'))`. A `str` secret is base64-decoded (after stripping `whsec_`), which derives the wrong key.
 - **Go**: `webhooks.NewWebhookVerifier(secret)` from `github.com/AhaSend/ahasend-go`, or `standardwebhooks.NewWebhookRaw([]byte(secret))`.

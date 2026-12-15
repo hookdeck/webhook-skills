@@ -24,8 +24,7 @@ notes: >
   Env var for the secret: FINCH_WEBHOOK_SECRET. Hookdeck's source type is FINCH, labelled 'Finch'.
   Hookdeck shows this setup note for the source, and SKILL.md and references/setup.md must tell the
   user the same thing, verbatim: "Paste the webhook secret the Finch Developer Dashboard showed when
-  you registered the webhook (it is shown only once). While a secret rotation is in progress, Hookdeck
-  checks only the first signature Finch sends."
+  you registered the webhook (it is shown only once). While a secret rotation is in progress, Hookdeck accepts any matching v1 signature Finch sends."
 testScenario:
   events:
     - "account.updated"

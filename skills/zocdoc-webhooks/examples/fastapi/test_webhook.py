@@ -79,6 +79,12 @@ class TestDecodeZocdocKey:
         assert decode_zocdoc_key(SHARED_KEY) == KEY
         assert decode_zocdoc_key(SHARED_KEY.rstrip("=")) == KEY
 
+    def test_trims_surrounding_whitespace(self):
+        assert decode_zocdoc_key(SHARED_KEY + "\n") == KEY
+        assert decode_zocdoc_key("  " + SHARED_KEY + "\r\n") == KEY
+        assert decode_zocdoc_key("   ") is None
+        assert decode_zocdoc_key(SHARED_KEY[:10] + " " + SHARED_KEY[10:]) is None  # inner space
+
     def test_rejects_docs_example_key(self):
         assert decode_zocdoc_key(DOCS_EXAMPLE_KEY) is None
 
@@ -216,6 +222,12 @@ class TestWebhookEndpoint:
     )
     def test_acknowledges_event_types(self, payload):
         assert send(json.dumps(payload).encode()).status_code == 200
+
+
+class TestKeyWithSurroundingWhitespace:
+    def test_trailing_newline_is_trimmed_and_verifies(self, monkeypatch):
+        monkeypatch.setenv("ZOCDOC_WEBHOOK_SECRET", SHARED_KEY + "\n")
+        assert send(BODY).status_code == 200
 
 
 class TestMisconfiguredKey:

@@ -205,8 +205,9 @@ class TestWebhookEndpoint:
     def test_missing_timestamp(self):
         assert send(BODY, timestamp=None, signature=sign(BODY, "")).status_code == 401
 
-    def test_signed_non_json_body(self):
-        assert send(b"not json").status_code == 400
+    @pytest.mark.parametrize("raw", [b"not json", b"[1,2,3]", b'"hello"', b"null"])
+    def test_acknowledges_signed_non_object_body(self, raw):
+        assert send(raw).status_code == 200
 
     @pytest.mark.parametrize(
         "payload",

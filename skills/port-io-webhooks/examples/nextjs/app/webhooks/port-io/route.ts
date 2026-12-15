@@ -20,15 +20,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Timestamp outside tolerance' }, { status: 401 });
   }
 
-  // Parse only after verification
+  // Parse only after verification. The body is user-defined by the payload
+  // mapping, so a non-JSON or non-object body is still a genuine Port request:
+  // log it and acknowledge it rather than rejecting it.
   let body: any;
   try {
     body = JSON.parse(rawBody.toString('utf8'));
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+    console.log('Received Port webhook with a non-JSON body:', rawBody.toString('utf8'));
+    return NextResponse.json({ received: true });
   }
   if (body === null || typeof body !== 'object' || Array.isArray(body)) {
-    return NextResponse.json({ error: 'Invalid payload' }, { status: 400 });
+    console.log('Received Port webhook with a non-object JSON body:', body);
+    return NextResponse.json({ received: true });
   }
 
   const portContext = body.port_context || {};

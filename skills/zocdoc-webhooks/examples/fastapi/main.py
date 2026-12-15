@@ -23,13 +23,16 @@ ENTRY_RE = re.compile(r"v[0-9]+:([A-Za-z0-9+/]{43}=)")
 BASE64_RE = re.compile(r"[A-Za-z0-9+/]+={0,2}")
 
 
-def decode_zocdoc_key(shared_key: Optional[str]) -> Optional[bytes]:
+def decode_zocdoc_key(raw_key: Optional[str]) -> Optional[bytes]:
     """Decode the shared key from the Zocdoc API team.
 
-    The HMAC key is the BASE64-DECODED key, not its text. Only canonical
-    standard base64 is accepted (no stray characters or non-zero padding bits).
-    Returns None if the key is missing or not canonical base64.
+    The HMAC key is the BASE64-DECODED key, not its text. Leading/trailing
+    whitespace (e.g. a trailing newline from a pasted key) is trimmed first;
+    after that, only canonical standard base64 is accepted (no stray characters
+    or non-zero padding bits). Returns None if the key is missing or not
+    canonical base64.
     """
+    shared_key = raw_key.strip() if isinstance(raw_key, str) else ""
     if not shared_key or not BASE64_RE.fullmatch(shared_key):
         return None
     unpadded = shared_key.rstrip("=")

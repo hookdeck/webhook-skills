@@ -1,7 +1,7 @@
 name: port-io
 displayName: "Port (port.io)"
 docs:
-  webhooks: https://docs.port.io/actions-and-automations/setup-backend/webhook/
+  webhooks: https://docs.port.io/workflows/actions-and-automations/setup-backend/webhook/
   verification: https://docs.port.io/workflows/actions-and-automations/setup-backend/webhook/signature-verification
 notes: >
   Port (port.io), internal developer portal. Self-service actions and automations with a Webhook

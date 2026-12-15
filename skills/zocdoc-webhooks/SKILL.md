@@ -60,7 +60,7 @@ function verifyZocdocSignature(rawBody, signatureHeader, timestamp, key) {
 Rules that matter:
 
 - Verify the **raw body** bytes (`express.raw({ type: '*/*' })`, `request.arrayBuffer()`, `await request.body()`). Never parse and re-serialize first.
-- **Decode the key** from canonical base64 (reject anything else); using the key text as the HMAC key fails every request.
+- **Decode the key** from canonical base64 after trimming surrounding whitespace (reject anything else); using the key text as the HMAC key fails every request.
 - Missing, empty, malformed or mismatched signature or timestamp: `401`. Missing or invalid key: `500`.
 - **No timestamp window by default.** Zocdoc suggests 5 minutes, but Hookdeck retries and replays resend the original timestamp. Opt in with `ZOCDOC_WEBHOOK_TOLERANCE_SECONDS` (unset or `0` = off).
 

@@ -210,9 +210,14 @@ describe('POST /webhooks/port-io', () => {
     expect(res.status).toBe(401);
   });
 
-  it('returns 400 for a signed body that is not JSON', async () => {
-    const res = await POST(makeRequest('not json'));
-    expect(res.status).toBe(400);
+  it.each([
+    ['not JSON', 'not json'],
+    ['a JSON array', '[1,2,3]'],
+    ['a JSON string', '"hello"'],
+    ['JSON null', 'null'],
+  ])('acknowledges a signed body that is %s', async (_name, raw) => {
+    const res = await POST(makeRequest(raw));
+    expect(res.status).toBe(200);
   });
 
   it.each([

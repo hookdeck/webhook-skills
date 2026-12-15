@@ -24,7 +24,7 @@ The secret is base64. Your code base64-decodes it to get the HMAC key (the examp
 
 Create a Hookdeck source of type **Finch** and register its URL in the Finch Developer Dashboard. Hookdeck's setup note for this source:
 
-> Paste the webhook secret the Finch Developer Dashboard showed when you registered the webhook (it is shown only once). While a secret rotation is in progress, Hookdeck checks only the first signature Finch sends.
+> Paste the webhook secret the Finch Developer Dashboard showed when you registered the webhook (it is shown only once). While a secret rotation is in progress, Hookdeck accepts any matching v1 signature Finch sends.
 
 Hookdeck retries and replays resend Finch's original `Finch-Timestamp`, so keep the timestamp tolerance off in your handler (the default in the examples), or set `FINCH_WEBHOOK_TOLERANCE_SECONDS` only if you accept that retried deliveries older than the window will be rejected.
 

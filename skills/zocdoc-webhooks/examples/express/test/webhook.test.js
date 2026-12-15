@@ -66,6 +66,13 @@ describe('decodeZocdocKey', () => {
     expect(decodeZocdocKey(SHARED_KEY.replace(/=+$/, ''))).toEqual(key); // unpadded is fine
   });
 
+  it('trims leading/trailing whitespace before the canonical check', () => {
+    expect(decodeZocdocKey(`${SHARED_KEY}\n`)).toEqual(key);
+    expect(decodeZocdocKey(`  ${SHARED_KEY}\r\n`)).toEqual(key);
+    expect(decodeZocdocKey('   ')).toBeNull();
+    expect(decodeZocdocKey(`${SHARED_KEY.slice(0, 10)} ${SHARED_KEY.slice(10)}`)).toBeNull(); // inner space
+  });
+
   it("rejects the non-canonical example key from Zocdoc's docs", () => {
     expect(decodeZocdocKey('g9Y9hjTUk9KKH7ffBRbtRmJYo2OISsdMK4flbfDa3zR=')).toBeNull();
   });
@@ -233,6 +240,16 @@ describe('POST /webhooks/zocdoc', () => {
   ])('acknowledges %s', async (_type, payload) => {
     const res = await send(JSON.stringify(payload));
     expect(res.status).toBe(200);
+  });
+
+  describe('with a pasted key that has surrounding whitespace', () => {
+    afterEach(() => { process.env.ZOCDOC_WEBHOOK_SECRET = SHARED_KEY; });
+
+    it('trims a trailing newline and verifies', async () => {
+      process.env.ZOCDOC_WEBHOOK_SECRET = `${SHARED_KEY}\n`;
+      const res = await send(body);
+      expect(res.status).toBe(200);
+    });
   });
 
   describe('with a misconfigured key', () => {

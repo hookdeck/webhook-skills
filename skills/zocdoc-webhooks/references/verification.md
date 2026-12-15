@@ -74,7 +74,7 @@ def verify_zocdoc_signature(raw_body, signature_header, timestamp, key):
 
 ### Decoding the shared key
 
-Decode `ZOCDOC_WEBHOOK_SECRET` once, strictly: standard base64 alphabet, optional `=` padding, and it must re-encode to the same string. Node's `Buffer.from(s, 'base64')` silently skips invalid characters and Python's `b64decode` (without `validate=True`) does too, so a typo would otherwise become a different key with no error. The examples return `500` if the key is missing or not canonical.
+Trim leading and trailing whitespace from `ZOCDOC_WEBHOOK_SECRET` (a pasted key often ends in a newline; Hookdeck trims it too), then decode it once, strictly: standard base64 alphabet, optional `=` padding, and it must re-encode to the same string. Node's `Buffer.from(s, 'base64')` silently skips invalid characters and Python's `b64decode` (without `validate=True`) does too, so a typo would otherwise become a different key with no error. The examples return `500` if the key is missing or not canonical.
 
 ## How Do I Get a Valid Sandbox Key?
 

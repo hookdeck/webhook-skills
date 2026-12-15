@@ -83,7 +83,7 @@ Port's docs suggest comparing `x-port-timestamp` with your clock to block replay
 - **Strip `v1,` only.** Port's samples use `split(",")[1]`; a strict `^v1,<44 base64 chars>$` match is safer and rejects other versions, missing prefixes and junk. Base64 is case-sensitive.
 - **Wrong secret.** Use the organization `CLIENT_SECRET`, not the client ID, an API token, or a Port secret you created under `.secrets`.
 - **Comparison.** Compare in constant time (`crypto.timingSafeEqual` after a length check; `hmac.compare_digest` on bytes), never with `===` / `==` as Port's samples do.
-- **Status codes.** Missing or empty signature or timestamp, malformed signature, or mismatch: `401`. Signed body that isn't a JSON object: `400`.
+- **Status codes.** Missing or empty signature or timestamp, malformed signature, or mismatch: `401`. A correctly signed body that isn't JSON, or isn't a JSON object (an array, string, number or `null`), is still a genuine Port request, since the payload mapping is user-defined: the examples log it and return `200`.
 - **Header case.** Node, Next.js and Starlette lower-case header names, so read `x-port-signature` / `x-port-timestamp`. Proxies such as AWS API Gateway may change casing; look headers up case-insensitively.
 - **Other backends.** The Azure pipeline backend page describes a SHA-1 signature over the payload, in the format Azure DevOps incoming webhooks expect. That's separate from the generic Webhook backend scheme above.
 

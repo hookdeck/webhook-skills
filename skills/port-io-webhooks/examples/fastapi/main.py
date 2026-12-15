@@ -119,13 +119,17 @@ async def port_io_webhook(request: Request):
     if not is_timestamp_fresh(timestamp, _tolerance()):
         return JSONResponse({"error": "Timestamp outside tolerance"}, status_code=401)
 
-    # Parse only after verification
+    # Parse only after verification. The body is user-defined by the payload
+    # mapping, so a non-JSON or non-object body is still a genuine Port request:
+    # log it and acknowledge it rather than rejecting it.
     try:
         body = json.loads(raw_body)
     except ValueError:
-        return JSONResponse({"error": "Invalid JSON"}, status_code=400)
+        print(f"Received Port webhook with a non-JSON body: {raw_body!r}")
+        return JSONResponse({"received": True})
     if not isinstance(body, dict):
-        return JSONResponse({"error": "Invalid payload"}, status_code=400)
+        print(f"Received Port webhook with a non-object JSON body: {body!r}")
+        return JSONResponse({"received": True})
 
     port_context = body.get("port_context") if isinstance(body.get("port_context"), dict) else {}
     run_id = port_context.get("runId")

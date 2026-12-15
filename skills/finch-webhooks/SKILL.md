@@ -29,7 +29,7 @@ Finch, the unified HRIS and payroll API, sends a `POST` with a JSON body to the 
 
 ## Signing Secret
 
-Paste the webhook secret the Finch Developer Dashboard showed when you registered the webhook (it is shown only once). While a secret rotation is in progress, Hookdeck checks only the first signature Finch sends.
+Paste the webhook secret the Finch Developer Dashboard showed when you registered the webhook (it is shown only once). While a secret rotation is in progress, Hookdeck accepts any matching v1 signature Finch sends.
 
 Store it as `FINCH_WEBHOOK_SECRET`. It is base64: the HMAC key is the **decoded** bytes.
 

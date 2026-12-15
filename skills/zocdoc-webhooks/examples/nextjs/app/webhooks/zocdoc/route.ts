@@ -9,10 +9,13 @@ const BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 
 /**
  * Decode the shared key from the Zocdoc API team. The HMAC key is the
- * BASE64-DECODED key, not its text. Only canonical standard base64 is accepted:
- * Node's decoder silently drops stray characters and padding bits.
+ * BASE64-DECODED key, not its text. Leading/trailing whitespace (e.g. a
+ * trailing newline from a pasted key) is trimmed first; after that, only
+ * canonical standard base64 is accepted: Node's decoder silently drops stray
+ * characters and padding bits.
  */
-export function decodeZocdocKey(sharedKey: string | undefined): Buffer | null {
+export function decodeZocdocKey(rawKey: string | undefined): Buffer | null {
+  const sharedKey = typeof rawKey === 'string' ? rawKey.trim() : '';
   if (!sharedKey || !BASE64_RE.test(sharedKey)) {
     return null;
   }

@@ -102,15 +102,19 @@ app.post('/webhooks/port-io',
       return res.status(401).send('Timestamp outside tolerance');
     }
 
-    // Parse only after verification
+    // Parse only after verification. The body is user-defined by the payload
+    // mapping, so a non-JSON or non-object body is still a genuine Port request:
+    // log it and acknowledge it rather than rejecting it.
     let body;
     try {
       body = JSON.parse(rawBody.toString('utf8'));
     } catch {
-      return res.status(400).send('Invalid JSON');
+      console.log('Received Port webhook with a non-JSON body:', rawBody.toString('utf8'));
+      return res.status(200).json({ received: true });
     }
     if (body === null || typeof body !== 'object' || Array.isArray(body)) {
-      return res.status(400).send('Invalid payload');
+      console.log('Received Port webhook with a non-object JSON body:', body);
+      return res.status(200).json({ received: true });
     }
 
     const portContext = body.port_context || {};
