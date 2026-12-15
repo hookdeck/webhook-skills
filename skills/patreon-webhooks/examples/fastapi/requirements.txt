@@ -1,0 +1,5 @@
+fastapi>=0.168.1
+uvicorn>=0.57.0
+python-dotenv>=1.2.4
+pytest>=9.2.0
+httpx>=0.29.0

@@ -3,6 +3,7 @@ displayName: "Billit"
 docs:
   webhooks: https://docs.billit.be/docs/webhooks
   verification: https://docs.billit.be/docs/verify-signature
+  events: https://docs.billit.be/docs/use-webhooks-to-catch-e-invoice-statuses
 notes: >
   Billit (billit.be), Belgian e-invoicing and Peppol platform. Webhooks are created through the API
   (POST /v1/webhooks); the create response returns the Secret. SIGNATURE SCHEME: header
@@ -17,9 +18,14 @@ notes: >
   value or mismatch: 401.  Timestamp window: do NOT reject old timestamps by default. Hookdeck retries
   and replays resend the original headers and timestamp, so a fixed window would reject legitimate
   retries. Offer an opt-in tolerance (BILLIT_WEBHOOK_TOLERANCE_SECONDS, unset or 0 = off) and say so
-  in SKILL.md and verification.md.  Events: Billit payloads carry EntityType (Order or Message) and
-  UpdateType (I = insert, U = update, D = delete) plus an id such as OrderID; dispatch on
-  EntityType/UpdateType. The testScenario events name the entity types. Handle a few common ones and
+  in SKILL.md and verification.md.  Events: Billit payloads carry UpdatedEntityType (Order or
+  Message), WebhookUpdateTypeTC (I = insert, U = update, D = delete) and UpdatedEntityID; Message
+  payloads put the OrderID in EntityDetail.OrderMessage and the e-invoice status in
+  EntityDetail.AdditionalMessageInformation.EInvoiceFlowState (Sent, Accepted, Delivered, Refused).
+  EntityType / EntityUpdateType are the subscription fields in POST /v1/webhooks, not payload
+  fields (the verify-signature page's sample body shows OrderID/EntityType, so read those as a
+  fallback). Dispatch on UpdatedEntityType/WebhookUpdateTypeTC. The testScenario events name the
+  entity types. Handle a few common ones and
   log the rest. Method: POST. Express examples must read the raw body with express.raw({ type: '*/*'
   }) (Next.js: await request.arrayBuffer(); FastAPI: await request.body()); parse the body only after
   the check. Env var for the secret: BILLIT_WEBHOOK_SECRET. Hookdeck's source type is BILLIT, labelled
@@ -31,4 +37,4 @@ testScenario:
     - "Order"
     - "Message"
 catalog:
-  summary: "Verify Billit webhooks (`Billit-Signature: t=…,s=…`, hex HMAC-SHA256 of `t.body`), handle Order and Message updates (UpdateType I/U/D)"
+  summary: "Verify Billit webhooks (`Billit-Signature: t=…,s=…`, hex HMAC-SHA256 of `t.body`), handle Order and Message updates (`WebhookUpdateTypeTC` I/U/D)"

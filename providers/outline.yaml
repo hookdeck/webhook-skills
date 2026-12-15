@@ -2,7 +2,7 @@ name: outline
 displayName: "Outline"
 docs:
   webhooks: https://www.getoutline.com/developers
-  verification: https://www.getoutline.com/developers#section/Webhooks
+  verification: https://docs.getoutline.com/s/guide/doc/webhooks-gB7HYhS6yq
 notes: >
   Outline, team knowledge base / wiki (getoutline.com, also self-hosted). Webhook subscriptions are
   set in Settings > Webhooks. SIGNATURE SCHEME: header Outline-Signature: 't=<unix
@@ -31,4 +31,4 @@ testScenario:
     - "documents.update"
     - "documents.create"
 catalog:
-  summary: "Verify Outline webhooks (`Outline-Signature: t=…,s=…`, hex HMAC-SHA256 of `t.body`), handle documents.publish, documents.update and collection events"
+  summary: "Verify Outline webhooks (`Outline-Signature: t=…,s=…`, hex HMAC-SHA256 of `t.body`), handle documents.publish, documents.update, collections.create and comments.create events"

@@ -1,8 +1,9 @@
 name: ahasend
 displayName: "AhaSend"
 docs:
-  webhooks: https://ahasend.com/docs/api-reference/webhooks/overview
+  webhooks: https://ahasend.com/docs/integrations/webhooks
   verification: https://ahasend.com/docs/api-reference/webhooks/security
+  events: https://ahasend.com/docs/api-reference/webhooks
 notes: >
   AhaSend transactional email. Webhooks follow the Standard Webhooks spec. SIGNATURE SCHEME: headers
   webhook-id, webhook-timestamp (Unix seconds), webhook-signature (space-separated list of v1,<base64>

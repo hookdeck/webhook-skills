@@ -2,6 +2,8 @@ name: printful
 displayName: "Printful"
 docs:
   webhooks: https://developers.printful.com/docs/v2-beta/#tag/Webhook-v2
+  events: https://developers.printful.com/docs/v2-beta/#tag/Webhook-v2
+  verification: https://developers.printful.com/docs/v2-beta/#tag/Examples
 notes: >
   Printful print-on-demand, API v2 webhooks (v1 webhooks are not signed). SIGNATURE SCHEME: header
   x-pf-webhook-signature = lowercase hex HMAC-SHA256 of the raw body. The HMAC key is the HEX-DECODED
@@ -27,4 +29,4 @@ testScenario:
     - "order_created"
     - "order_updated"
 catalog:
-  summary: "Verify Printful v2 webhooks (`x-pf-webhook-signature`: hex HMAC-SHA256 of the body keyed with the hex-decoded secret_key), handle shipment_sent, order_created and catalog events"
+  summary: "Verify Printful v2 webhooks (`x-pf-webhook-signature`: hex HMAC-SHA256 of the body keyed with the hex-decoded secret_key), handle shipment_sent, order_created and catalog_stock_updated events"

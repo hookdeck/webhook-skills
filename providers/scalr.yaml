@@ -2,6 +2,7 @@ name: scalr
 displayName: "Scalr"
 docs:
   webhooks: https://docs.scalr.io/docs/webhooks
+  events: https://docs.scalr.io/reference/list_event_definitions
 notes: >
   Scalr, Terraform/OpenTofu automation platform. Webhooks fire on run events. SIGNATURE SCHEME: header
   X-Signature = lowercase hex HMAC-SHA256 over '<raw body><Date header>' (the raw body bytes

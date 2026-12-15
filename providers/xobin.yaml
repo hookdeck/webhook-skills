@@ -2,6 +2,8 @@ name: xobin
 displayName: "Xobin"
 docs:
   webhooks: https://app.xobin.com/api/docs/track-applicant-webhooks.html
+  setup: https://app.xobin.com/api/docs/tracks/track-webhook-settings.html
+  events: https://app.xobin.com/api/docs/webhook-authentication.html
 notes: >
   Xobin skills assessment and hiring platform, track applicant webhooks. SIGNATURE SCHEME: header
   x-xobin-signature = base64url (URL-safe alphabet, NO padding) HMAC-SHA256 of the raw body, key = the
@@ -24,5 +26,7 @@ notes: >
 testScenario:
   events:
     - "tracks.applicant.completed"
+    - "assessments.create"
+    - "assessments.updates"
 catalog:
-  summary: "Verify Xobin webhooks (`x-xobin-signature`: unpadded base64url HMAC-SHA256 of the body), handle tracks.applicant.completed events"
+  summary: "Verify Xobin webhooks (`x-xobin-signature`: unpadded base64url HMAC-SHA256 of the body), handle tracks.applicant.completed, assessments.create and assessments.updates events"

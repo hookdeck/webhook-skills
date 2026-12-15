@@ -2,6 +2,7 @@ name: frame-io
 displayName: "Frame.io"
 docs:
   webhooks: https://next.developer.frame.io/platform/docs/guides/webhooks
+  events: https://developer.frame.io/platform/v4/api-reference/webhooks/create
 notes: >
   Frame.io (Adobe) video review and collaboration, V4 API webhooks (legacy V2 webhooks use the same
   signing). SIGNATURE SCHEME: headers X-Frameio-Request-Timestamp (Unix seconds) and

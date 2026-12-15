@@ -2,6 +2,7 @@ name: rootly
 displayName: "Rootly"
 docs:
   webhooks: https://docs.rootly.com/configuration/webhooks
+  events: https://docs.rootly.com/configuration/event-payloads
 notes: >
   Rootly incident management. Webhook endpoints are configured under Configuration > Webhooks.
   SIGNATURE SCHEME: header X-Rootly-Signature: 't=<unix seconds>,v1=<hex>'. Signature = lowercase hex

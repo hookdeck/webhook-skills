@@ -1,8 +1,9 @@
 name: pinwheel
 displayName: "Pinwheel"
 docs:
-  webhooks: https://docs.pinwheelapi.com/public/docs/webhooks
+  webhooks: https://docs.pinwheelapi.com/public/docs/webhooks-1
   verification: https://docs.pinwheelapi.com/public/docs/webhook-signature-verification
+  events: https://docs.pinwheelapi.com/public/reference/account-webhook-events
 notes: >
   Pinwheel, payroll connectivity (direct deposit switching, income and employment data). SIGNATURE
   SCHEME: headers x-timestamp (Unix seconds) and x-pinwheel-signature ('v2=<hex>'). Signature =
@@ -31,4 +32,4 @@ testScenario:
     - "paystubs.added"
     - "employment.added"
 catalog:
-  summary: "Verify Pinwheel webhooks (`x-pinwheel-signature: v2=…`, hex HMAC-SHA256 of `v2:timestamp:body` keyed with the API secret), handle direct_deposit_switch.added, paystubs.added and income events"
+  summary: "Verify Pinwheel webhooks (`x-pinwheel-signature: v2=…`, hex HMAC-SHA256 of `v2:timestamp:body` keyed with the API secret), handle direct_deposit_switch.added, paystubs.added, income.added and employment.added events"

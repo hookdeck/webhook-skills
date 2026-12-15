@@ -2,6 +2,8 @@ name: patreon
 displayName: "Patreon"
 docs:
   webhooks: https://docs.patreon.com/#webhooks
+  verification: https://docs.patreon.com/#webhooks
+  events: https://docs.patreon.com/#triggers-v2
 notes: >
   Patreon creator memberships. Webhooks are created in the developer portal (or the API) per campaign.
   SIGNATURE SCHEME: header X-Patreon-Signature = lowercase hex HMAC-MD5 (MD5, not SHA-256) of the raw

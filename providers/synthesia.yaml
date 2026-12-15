@@ -1,9 +1,9 @@
 name: synthesia
 displayName: "Synthesia"
 docs:
-  webhooks: https://docs.synthesia.io/reference/webhooks
-  verification: https://docs.synthesia.io/reference/verifying-synthesia-signatures
-  events: https://docs.synthesia.io/reference/webhook-events
+  webhooks: https://developers.synthesia.io/docs/webhooks
+  verification: https://developers.synthesia.io/docs/verifying-synthesia-signatures
+  events: https://developers.synthesia.io/docs/webhook-events
 notes: >
   Synthesia AI video generation. Webhooks are created through the API; the secret is returned only at
   creation. SIGNATURE SCHEME: headers Synthesia-Timestamp (Unix seconds) and Synthesia-Signature (bare

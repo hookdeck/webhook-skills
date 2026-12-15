@@ -23,7 +23,10 @@ notes: >
   await request.arrayBuffer(); FastAPI: await request.body()); parse the body only after the check.
   Env var for the secret: ZOCDOC_WEBHOOK_SECRET. Hookdeck's source type is ZOCDOC, labelled 'Zocdoc'.
   Hookdeck shows this setup note for the source, and SKILL.md and references/setup.md must tell the
-  user the same thing, verbatim: "Paste the base64 shared key the Zocdoc API team gave you."
+  user the same thing, verbatim: "Paste the base64 shared key the Zocdoc API team gave you. It must be
+  canonical base64. Zocdoc's docs show an example sandbox key that isn't, so if you make your own sandbox
+  key, generate one with `openssl rand -base64 32` instead of copying the example." (The docs' example
+  key g9Y9...3zR= has non-zero padding bits; tests must use a canonical key.)
 testScenario:
   events:
     - "appointment_updated"

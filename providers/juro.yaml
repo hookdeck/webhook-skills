@@ -2,6 +2,8 @@ name: juro
 displayName: "Juro"
 docs:
   webhooks: https://api-docs.juro.com/
+  verification: https://api-docs.juro.com/#security
+  events: https://api-docs.juro.com/#events
 notes: >
   Juro, contract automation / CLM. Webhooks are configured in Juro's integrations settings with an
   optional secret key. SIGNATURE SCHEME: header Signature: 'sha256 <hex>'. Signature = lowercase hex
