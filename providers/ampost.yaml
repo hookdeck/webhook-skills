@@ -1,0 +1,40 @@
+name: ampost
+displayName: "Ampost"
+docs:
+  webhooks: https://ampost.io/docs/webhooks
+  verification: https://ampost.io/docs/webhooks
+notes: >
+  Ampost (ampost.io), an API and MCP server for scheduling and publishing posts to many social
+  networks. Webhooks report post results (whole post and per account), approval-mode decisions,
+  social-account changes and analytics syncs. Up to 10 webhooks per workspace, each with its own URL,
+  events and whsec_ secret; the full secret is returned only by webhooks_create and by
+  webhooks_update with rotateSecret: true. SIGNATURE SCHEME: Ampost-Signature is `sha256=<hex>`, the
+  lowercase hex HMAC-SHA256 of the Ampost-Timestamp header value, a literal ".", then the raw body
+  bytes. Ampost-Timestamp is Unix seconds when that attempt was signed. The HMAC key is the whole
+  whsec_ secret's UTF-8 bytes, not stripped or decoded. This is NOT Standard Webhooks; do not use
+  the standardwebhooks or svix libraries and say so. Env var: AMPOST_WEBHOOK_SECRET. Build the signed
+  message as bytes (timestamp latin1, ".", raw body), validate the 64-hex digest before decoding,
+  compare in constant time; missing/empty/malformed/mismatch is 401. Timestamp window: the docs say
+  to reject timestamps older than 300 seconds, but do NOT reject old timestamps by default, because
+  Hookdeck retries and replays resend the original headers; offer AMPOST_WEBHOOK_TOLERANCE_SECONDS
+  (unset or 0 = off). Other headers: Ampost-Event-Id (the event id, stable across retries and
+  redeliveries; deduplicate on it), Ampost-Event-Type, Ampost-Delivery-Id. Body envelope
+  {id, type, createdAt, data}; dispatch on `type`. Events (17 subscribable + webhook.test):
+  post.scheduled, post.unscheduled, post.discarded, post.published, post.partial, post.failed,
+  post.platform.published, post.platform.failed, post.platform.deleted, post.platform.edited,
+  post.approval_requested, post.approved, post.rejected, account.connected, account.disconnected,
+  account.needs_reconnect, analytics.synced, webhook.test. Delivery: POST, answer 2xx within 10 s;
+  retries after 1 min, 5 min, 30 min, 2 h, 6 h, 12 h and 24 h (8 attempts); events can arrive out of
+  order; after 5 deliveries in a row fail all retries the webhook is turned off. Hookdeck's source
+  type is AMPOST, labelled 'Ampost'. Hookdeck shows this setup note, and SKILL.md and
+  references/setup.md must repeat it verbatim: "Paste the whole signing secret, including the whsec_
+  prefix. Ampost uses it as a plain HMAC key. Ampost shows the full secret only when you create the
+  webhook or rotate its secret." Express examples must read the raw body with
+  express.raw({ type: '*/*' }).
+testScenario:
+  events:
+    - "post.published"
+    - "post.failed"
+    - "account.needs_reconnect"
+catalog:
+  summary: "Verify Ampost webhooks (`Ampost-Signature`: `sha256=` hex HMAC-SHA256 of `{timestamp}.{body}`, `whsec_` secret used as-is), handle post and social-account events like `post.published` and `account.needs_reconnect`"

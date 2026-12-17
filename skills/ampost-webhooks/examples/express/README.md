@@ -1,0 +1,50 @@
+# Ampost Webhooks - Express Example
+
+Minimal example of receiving Ampost webhooks with signature verification.
+
+## Prerequisites
+
+- Node.js 18+
+- Ampost account with a webhook secret
+
+## Setup
+
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+2. Copy environment variables:
+   ```bash
+   cp .env.example .env
+   ```
+
+3. Add your Ampost webhook secret to `.env`. Paste the whole secret, including the whsec_ prefix. Ampost uses it as a plain HMAC key. Ampost shows the full secret only when you create the webhook or rotate its secret.
+
+## Run
+
+```bash
+npm start
+```
+
+Server runs on http://localhost:3000
+
+## Test
+
+```bash
+npm test
+```
+
+### Using Hookdeck CLI
+
+```bash
+# Forward webhooks to localhost
+npx hookdeck-cli listen 3000 ampost --path /webhooks/ampost
+```
+
+Then use the Hookdeck URL as your Ampost webhook URL.
+
+## Endpoint
+
+- `POST /webhooks/ampost` - Verifies `Ampost-Signature` (`sha256=<hex>` HMAC-SHA256 of `<Ampost-Timestamp>.<raw body>`) and dispatches on the body's `type`: `post.published`, `post.partial`, `post.failed`, `post.platform.published`, `post.platform.failed`, `account.needs_reconnect`, `account.disconnected` and `webhook.test` (others are logged). The raw body is read with `express.raw({ type: '*/*' })`. Invalid signatures get `401`.
+- Optional `AMPOST_WEBHOOK_TOLERANCE_SECONDS` rejects old timestamps (off by default).
