@@ -5,7 +5,7 @@
     "email": "phil@hookdeck.com"
   },
   "metadata": {
-    "description": "Webhook integration skills for AI coding agents: provider skills (Stripe, Shopify, GitHub, and 886 others) plus framework-agnostic handler patterns and Hookdeck infrastructure plugins for receiving, verifying, and delivering webhooks across Express, Next.js, and FastAPI.",
+    "description": "Webhook integration skills for AI coding agents: provider skills (Stripe, Shopify, GitHub, and 887 others) plus framework-agnostic handler patterns and Hookdeck infrastructure plugins for receiving, verifying, and delivering webhooks across Express, Next.js, and FastAPI.",
     "version": "0.1.0"
   },
   "plugins": [
@@ -665,6 +665,27 @@
       "keywords": [
         "webhooks",
         "amplitude"
+      ]
+    },
+    {
+      "name": "ampost-webhooks",
+      "description": "Receive and verify Ampost webhooks (ampost.io, the social media publishing API). Use when setting up an Ampost webhook handler, debugging Ampost-Signature verification, or handling post.published, post.partial, post.failed, post.platform.failed, account.needs_reconnect, account.disconnected and webhook.test events. The signature is sha256= plus a hex HMAC-SHA256 over the Ampost-Timestamp header, a dot, and the raw body, keyed with the whole whsec_ secret. It is not Standard Webhooks.",
+      "source": "./skills/ampost-webhooks",
+      "strict": false,
+      "skills": [
+        "./"
+      ],
+      "category": "integration",
+      "license": "MIT",
+      "author": {
+        "name": "Hookdeck",
+        "email": "phil@hookdeck.com"
+      },
+      "repository": "https://github.com/hookdeck/webhook-skills",
+      "homepage": "https://github.com/hookdeck/webhook-skills/tree/main/skills/ampost-webhooks",
+      "keywords": [
+        "webhooks",
+        "ampost"
       ]
     },
     {
@@ -19129,7 +19150,7 @@
     },
     {
       "name": "webhook-skills",
-      "description": "Bundle of all webhook integration skills in this repo: 889 provider skills (Stripe, Shopify, GitHub, and 886 others) for verifying signatures and handling provider-specific events, framework-agnostic webhook handler patterns covering idempotency, error handling and retries, three Hookdeck infrastructure skills for the Event Gateway and Outpost, a webhook DX audit skill for scoring how a platform sends outbound webhooks, and a Black Friday / Cyber Monday (BFCM) playbook for preparing for peak traffic and recovering missed webhooks. Each provider skill includes Express, Next.js, and FastAPI examples. Install this plugin to get all 895 skills; install individual `<name>-webhooks@webhook-skills` plugins for narrower per-provider use.",
+      "description": "Bundle of all webhook integration skills in this repo: 890 provider skills (Stripe, Shopify, GitHub, and 887 others) for verifying signatures and handling provider-specific events, framework-agnostic webhook handler patterns covering idempotency, error handling and retries, three Hookdeck infrastructure skills for the Event Gateway and Outpost, a webhook DX audit skill for scoring how a platform sends outbound webhooks, and a Black Friday / Cyber Monday (BFCM) playbook for preparing for peak traffic and recovering missed webhooks. Each provider skill includes Express, Next.js, and FastAPI examples. Install this plugin to get all 896 skills; install individual `<name>-webhooks@webhook-skills` plugins for narrower per-provider use.",
       "source": "./",
       "strict": false,
       "skills": [
@@ -19164,6 +19185,7 @@
         "./skills/alipay-webhooks",
         "./skills/ampersand-webhooks",
         "./skills/amplitude-webhooks",
+        "./skills/ampost-webhooks",
         "./skills/anarlog-webhooks",
         "./skills/anchor-webhooks",
         "./skills/api-video-webhooks",
