@@ -3,14 +3,18 @@
 ## Prerequisites
 
 - [Hookdeck CLI](https://hookdeck.com/docs/cli) installed
-- Hookdeck account (free tier available at [dashboard.hookdeck.com](https://dashboard.hookdeck.com))
+- Hookdeck account (free tier available at [dashboard.hookdeck.com](https://dashboard.hookdeck.com)). An AI agent with no browser and no API key can create one itself, or request access to the user's existing account, by following [agent sign-up (auth.md)](https://hookdeck.com/auth.md).
 
 ```bash
 # Install CLI
 # Or: npm install -g hookdeck-cli
 
-# Login to your account
+# Login to your account (needs a browser)
 hookdeck login
+
+# No browser? Use the command for the credential you have:
+hookdeck ci --api-key "$HOOKDECK_API_KEY"   # a Project API key
+hookdeck login --cli-key <access_token>     # an access token from agent sign-up (CLI v2.5.0+)
 ```
 
 ## Getting Your Webhook URL
