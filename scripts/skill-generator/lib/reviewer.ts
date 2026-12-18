@@ -2,7 +2,7 @@
  * Review and iteration logic for skills
  */
 
-import { readFileSync, writeFileSync, existsSync } from 'fs';
+import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'fs';
 import { join } from 'path';
 import type {
   ProviderConfig,
@@ -13,6 +13,20 @@ import type {
 } from './types';
 import { runReviewSkill, runFixIssues } from './cli';
 import { runTests, runValidation } from './generator';
+
+export interface ReviewAndIterateDeps {
+  runReviewSkill: typeof runReviewSkill;
+  runFixIssues: typeof runFixIssues;
+  runTests: typeof runTests;
+  runValidation: typeof runValidation;
+}
+
+const DEFAULT_DEPS: ReviewAndIterateDeps = {
+  runReviewSkill,
+  runFixIssues,
+  runTests,
+  runValidation,
+};
 
 /**
  * Thresholds for accepting a skill
@@ -76,19 +90,22 @@ function readTodoFile(skillDir: string): string | null {
 }
 
 /**
- * Write TODO.md with remaining issues
+ * Write TODO.md with remaining issues, or remove a stale TODO.md when none remain.
  */
-function writeTodoFile(
+export function writeTodoFile(
   skillDir: string, 
   issues: ReviewIssue[], 
   suggestions: string[],
   dryRun?: boolean
 ): void {
+  const todoPath = join(skillDir, 'TODO.md');
   if (issues.length === 0 && suggestions.length === 0) {
+    if (!dryRun && existsSync(todoPath)) {
+      unlinkSync(todoPath);
+    }
     return; // Nothing to write
   }
   
-  const todoPath = join(skillDir, 'TODO.md');
   const timestamp = new Date().toISOString().split('T')[0];
   
   let content = `# TODO - Known Issues and Improvements\n\n`;
@@ -151,20 +168,82 @@ function writeTodoFile(
 }
 
 /**
+ * Apply a parsed review verdict: update or remove TODO.md when accepted, or
+ * signal that another fix pass is needed.
+ */
+function applyReviewOutcome(
+  skillDir: string,
+  result: ReviewResult,
+  logger: Logger,
+  dryRun?: boolean
+): { reviewResult: PhaseResult; needsFix: boolean } {
+  const issues = result.issues;
+  const criticalIssues = issues.filter(i => i.severity === 'critical');
+  const majorIssues = issues.filter(i => i.severity === 'major');
+  const minorIssues = issues.filter(i => i.severity === 'minor');
+  const issuesSummary = `${criticalIssues.length} critical, ${majorIssues.length} major, ${minorIssues.length} minor`;
+
+  // Approval only short-circuits when there is nothing left to fix; an
+  // "approved" verdict that still lists issues goes through the thresholds.
+  if (result.approved && issues.length === 0) {
+    if (existsSync(join(skillDir, 'TODO.md'))) {
+      writeTodoFile(skillDir, [], result.suggestions, dryRun);
+    }
+    logger.success('Review passed!');
+    return {
+      reviewResult: {
+        passed: true,
+        details: `Approved with ${result.suggestions.length} suggestions`,
+      },
+      needsFix: false,
+    };
+  }
+
+  // Check if issues are within acceptance thresholds
+  if (issuesWithinThresholds(issues)) {
+    writeTodoFile(skillDir, issues, result.suggestions, dryRun);
+    logger.success(`Review accepted within thresholds: ${issuesSummary}`);
+    logger.info(`Remaining issues written to TODO.md`);
+    return {
+      reviewResult: {
+        passed: true,
+        details: `Accepted within thresholds (${issuesSummary})`,
+      },
+      needsFix: false,
+    };
+  }
+
+  logger.warn(`Review found issues: ${issuesSummary}`);
+  for (const issue of issues) {
+    logger.warn(`  [${issue.severity}] ${issue.file}: ${issue.description}`);
+  }
+
+  return {
+    reviewResult: {
+      passed: false,
+      details: `Found ${issuesSummary} (exceeds thresholds)`,
+    },
+    needsFix: true,
+  };
+}
+
+/**
  * Run tests and review with iteration loop
  */
 export async function reviewAndIterate(
   provider: ProviderConfig,
-  options: ReviewAndIterateOptions
+  options: ReviewAndIterateOptions,
+  depsOverride?: Partial<ReviewAndIterateDeps>
 ): Promise<ReviewAndIterateResult> {
   const { workingDir, logger, dryRun, skipTests, skipReview, maxIterations, model, cliTool, parallel } = options;
+  const deps: ReviewAndIterateDeps = { ...DEFAULT_DEPS, ...depsOverride };
   
   logger.info(`Starting review for ${provider.displayName || provider.name}`);
   logger.info(`Acceptance thresholds: critical=${ACCEPTANCE_THRESHOLDS.maxCritical}, major≤${ACCEPTANCE_THRESHOLDS.maxMajor}, minor≤${ACCEPTANCE_THRESHOLDS.maxMinor}, total≤${ACCEPTANCE_THRESHOLDS.maxTotal}`);
   
   // Check for existing TODO.md from previous runs
   const skillDir = join(workingDir, 'skills', `${provider.name}-webhooks`);
-  const existingTodo = readTodoFile(skillDir);
+  let existingTodo = readTodoFile(skillDir);
   if (existingTodo) {
     logger.info(`Found existing TODO.md with issues from previous run`);
   }
@@ -177,15 +256,17 @@ export async function reviewAndIterate(
   let testingResult: PhaseResult = { passed: true, details: 'Skipped' };
   let reviewResult: PhaseResult = { passed: true, details: 'Skipped' };
   let lastReviewIssues: ReviewIssue[] = [];
+  let ranFixesSinceLastCheck = false;
   
   while (iteration < maxIterations) {
     logger.info(`--- Iteration ${iteration + 1}/${maxIterations} ---`);
     iterationsRun = iteration + 1;
+    existingTodo = readTodoFile(skillDir);
     
     // Phase 0: Deterministic checks (the same ones CI runs on provider PRs):
     // required files, plus providers/<name>.yaml with testScenario and
     // catalog.summary.
-    const validation = await runValidation(provider, { workingDir, logger, dryRun });
+    const validation = await deps.runValidation(provider, { workingDir, logger, dryRun });
     validationResult = {
       passed: validation.passed,
       details: validation.passed ? 'Passed' : `Failed: ${validation.errors.join('; ')}`,
@@ -202,7 +283,7 @@ export async function reviewAndIterate(
       }));
       totalIssuesFound += validationIssues.length;
       
-      await runFixIssues(provider, JSON.stringify(validationIssues, null, 2), {
+      await deps.runFixIssues(provider, JSON.stringify(validationIssues, null, 2), {
         workingDir,
         logger,
         dryRun,
@@ -212,6 +293,7 @@ export async function reviewAndIterate(
         existingTodo,
       });
       
+      ranFixesSinceLastCheck = true;
       totalIssuesFixed += validationIssues.length; // Assume fixed, will verify next iteration
       iteration++;
       continue;
@@ -220,7 +302,7 @@ export async function reviewAndIterate(
     // Phase 1: Run tests
     if (!skipTests) {
       logger.info('Running tests...');
-      const tests = await runTests(provider, { workingDir, logger, dryRun });
+      const tests = await deps.runTests(provider, { workingDir, logger, dryRun });
       
       testingResult = {
         passed: tests.passed,
@@ -232,9 +314,6 @@ export async function reviewAndIterate(
       if (!tests.passed) {
         // Tests failed - need to fix
         const failedTests = tests.frameworks.filter(f => !f.passed);
-        const errorDetails = failedTests
-          .map(f => `${f.framework}: ${f.error || f.output}`)
-          .join('\n\n');
         
         logger.warn(`Tests failed: ${testingResult.details}`);
         
@@ -250,7 +329,7 @@ export async function reviewAndIterate(
         totalIssuesFound += testIssues.length;
         
         // Try to fix
-        await runFixIssues(provider, JSON.stringify(testIssues, null, 2), {
+        await deps.runFixIssues(provider, JSON.stringify(testIssues, null, 2), {
           workingDir,
           logger,
           dryRun,
@@ -260,6 +339,7 @@ export async function reviewAndIterate(
           existingTodo,
         });
         
+        ranFixesSinceLastCheck = true;
         totalIssuesFixed += testIssues.length; // Assume fixed, will verify next iteration
         iteration++;
         continue;
@@ -271,7 +351,7 @@ export async function reviewAndIterate(
     // Phase 2: Review content accuracy
     if (!skipReview) {
       logger.info('Reviewing content accuracy...');
-      const review = await runReviewSkill(provider, { workingDir, logger, dryRun, model, cliTool, parallel });
+      const review = await deps.runReviewSkill(provider, { workingDir, logger, dryRun, model, cliTool, parallel });
       
       if (!review.success) {
         reviewResult = { passed: false, details: 'Review failed to run' };
@@ -282,56 +362,16 @@ export async function reviewAndIterate(
       if (review.reviewResult) {
         lastReviewIssues = review.reviewResult.issues;
         totalIssuesFound += lastReviewIssues.length;
+        ranFixesSinceLastCheck = false;
         
-        // Check if approved or within thresholds
-        const criticalIssues = lastReviewIssues.filter(i => i.severity === 'critical');
-        const majorIssues = lastReviewIssues.filter(i => i.severity === 'major');
-        const minorIssues = lastReviewIssues.filter(i => i.severity === 'minor');
-        
-        const issuesSummary = `${criticalIssues.length} critical, ${majorIssues.length} major, ${minorIssues.length} minor`;
-        
-        // Approval only short-circuits when there is nothing left to fix; an
-        // "approved" verdict that still lists issues goes through the thresholds.
-        if (review.reviewResult.approved && lastReviewIssues.length === 0) {
-          reviewResult = {
-            passed: true,
-            details: `Approved with ${review.reviewResult.suggestions.length} suggestions`,
-          };
-          logger.success('Review passed!');
-          break; // Success!
-        }
-        
-        // Check if issues are within acceptance thresholds
-        if (issuesWithinThresholds(lastReviewIssues)) {
-          reviewResult = {
-            passed: true,
-            details: `Accepted within thresholds (${issuesSummary})`,
-          };
-          
-          // Write remaining issues to TODO.md
-          const skillDir = join(workingDir, 'skills', `${provider.name}-webhooks`);
-          writeTodoFile(skillDir, lastReviewIssues, review.reviewResult.suggestions, dryRun);
-          
-          logger.success(`Review accepted within thresholds: ${issuesSummary}`);
-          logger.info(`Remaining issues written to TODO.md`);
-          break; // Success - within thresholds
-        }
-        
-        // Issues exceed thresholds - need to fix
-        reviewResult = {
-          passed: false,
-          details: `Found ${issuesSummary} (exceeds thresholds)`,
-        };
-        
-        logger.warn(`Review found issues: ${issuesSummary}`);
-        
-        // Log issues
-        for (const issue of lastReviewIssues) {
-          logger.warn(`  [${issue.severity}] ${issue.file}: ${issue.description}`);
+        const outcome = applyReviewOutcome(skillDir, review.reviewResult, logger, dryRun);
+        reviewResult = outcome.reviewResult;
+        if (!outcome.needsFix) {
+          break;
         }
         
         // Try to fix
-        await runFixIssues(provider, JSON.stringify(lastReviewIssues, null, 2), {
+        await deps.runFixIssues(provider, JSON.stringify(lastReviewIssues, null, 2), {
           workingDir,
           logger,
           dryRun,
@@ -341,6 +381,7 @@ export async function reviewAndIterate(
           existingTodo,
         });
         
+        ranFixesSinceLastCheck = true;
         totalIssuesFixed += lastReviewIssues.length; // Assume fixed, will verify next iteration
       } else {
         // Couldn't parse the verdict. Fail closed: an unreadable review is not
@@ -353,6 +394,7 @@ export async function reviewAndIterate(
       }
     } else {
       // Review skipped
+      ranFixesSinceLastCheck = false;
       break;
     }
     
@@ -360,14 +402,59 @@ export async function reviewAndIterate(
   }
   
   // Check if we exhausted iterations without success
-  const success = validationResult.passed && testingResult.passed && reviewResult.passed;
+  let success = validationResult.passed && testingResult.passed && reviewResult.passed;
+
+  // If the final iteration ran fixes right before hitting maxIterations,
+  // run one read-only verification pass so the final status and TODO.md
+  // reflect the post-fix state rather than stale pre-fix issues.
+  if (!success && iteration >= maxIterations && ranFixesSinceLastCheck) {
+    logger.info('Running final verification pass after last fix iteration...');
+    const finalValidation = await deps.runValidation(provider, { workingDir, logger, dryRun });
+    validationResult = {
+      passed: finalValidation.passed,
+      details: finalValidation.passed ? 'Passed' : `Failed: ${finalValidation.errors.join('; ')}`,
+    };
+
+    if (finalValidation.passed && !skipTests) {
+      const finalTests = await deps.runTests(provider, { workingDir, logger, dryRun });
+      testingResult = {
+        passed: finalTests.passed,
+        details: finalTests.frameworks
+          .map(f => `${f.framework}: ${f.passed ? 'PASS' : 'FAIL'}`)
+          .join(', '),
+      };
+    }
+
+    if (finalValidation.passed && testingResult.passed && !skipReview) {
+      const finalReview = await deps.runReviewSkill(provider, { workingDir, logger, dryRun, model, cliTool, parallel });
+      if (!finalReview.success) {
+        reviewResult = { passed: false, details: 'Review failed to run' };
+      } else if (finalReview.reviewResult) {
+        lastReviewIssues = finalReview.reviewResult.issues;
+        totalIssuesFound += lastReviewIssues.length;
+        ranFixesSinceLastCheck = false;
+
+        const outcome = applyReviewOutcome(skillDir, finalReview.reviewResult, logger, dryRun);
+        reviewResult = outcome.reviewResult;
+      } else {
+        reviewResult = {
+          passed: false,
+          details: 'Review ran but its JSON verdict could not be parsed',
+        };
+      }
+    } else if (skipReview) {
+      ranFixesSinceLastCheck = false;
+    }
+
+    success = validationResult.passed && testingResult.passed && reviewResult.passed;
+  }
   
   if (!success && iteration >= maxIterations) {
     logger.error(`Exhausted ${maxIterations} iterations without success`);
     
-    // Write remaining issues to TODO.md even on failure
-    if (lastReviewIssues.length > 0) {
-      const skillDir = join(workingDir, 'skills', `${provider.name}-webhooks`);
+    // Write remaining issues to TODO.md even on failure, but avoid writing
+    // unverified pre-fix issues if fixes ran after the last review.
+    if (lastReviewIssues.length > 0 && !ranFixesSinceLastCheck) {
       writeTodoFile(skillDir, lastReviewIssues, [], dryRun);
       logger.info(`Remaining issues written to TODO.md for future reference`);
     }
@@ -390,8 +477,9 @@ export async function reviewAndIterate(
  */
 export async function reviewExistingSkill(
   provider: ProviderConfig,
-  options: ReviewAndIterateOptions
+  options: ReviewAndIterateOptions,
+  depsOverride?: Partial<ReviewAndIterateDeps>
 ): Promise<ReviewAndIterateResult> {
   // Same logic as reviewAndIterate, but doesn't require generation phase
-  return reviewAndIterate(provider, options);
+  return reviewAndIterate(provider, options, depsOverride);
 }

@@ -5,7 +5,8 @@
   "scripts": {
     "start": "ts-node index.ts",
     "generate": "ts-node index.ts generate",
-    "review": "ts-node index.ts review"
+    "review": "ts-node index.ts review",
+    "test": "ts-node lib/reviewer.test.ts"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
