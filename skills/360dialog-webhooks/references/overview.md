@@ -6,9 +6,11 @@
 whenever a customer messages your number, a message you sent changes status, or an operational
 error occurs. A valid webhook URL is required to receive messages at all.
 
-The authentication you configure yourself is an `Authorization: Basic` header. A signature
-header, `x-360dialog-signature`, is only sent when a signing secret is configured for the
-number (see [verification.md](verification.md)).
+The authentication you configure yourself is an `Authorization: Basic` header. 360dialog also
+signs callbacks with an `x-360dialog-signature` header, validated with your account's single
+webhook secret — signing is automatic, with nothing to configure and no per-number toggle. The
+docs don't publish the algorithm, so it isn't verifiable from documentation alone
+(see [verification.md](verification.md)).
 
 ## Delivery Behaviour
 
