@@ -24,18 +24,33 @@ and a captured request can be replayed. So:
 - Rotate it if it leaks (set the webhook URL again with new headers).
 - Make handlers idempotent on message and status IDs.
 
-## The Optional Signature
+## The `x-360dialog-signature` Header
 
-360dialog's [Meta Business Agent](https://docs.360dialog.com/docs/mba/webhooks) and
-[RCS](https://docs.360dialog.com/docs/messaging-api/api-reference/rcs-webhooks) pages describe an
-`x-360dialog-signature` header on WhatsApp webhooks: the hex HMAC-SHA256 of the raw body, keyed
-with the number's signing secret, sent only when a secret is configured. They don't say how to set
-that secret, and the webhook configuration API only takes `url` and `headers`, so ask 360dialog
-support. If your deliveries carry the header, also compare it over the exact bytes you received:
+360dialog's [Meta Business Agent webhooks page](https://docs.360dialog.com/docs/mba/webhooks) is
+the only page in the doc set that mentions `x-360dialog-signature`. Signing there is described as
+automatic and account-wide, not optional and not per number: MBA callbacks — including the
+non-standard `standby` field — are "signed exactly like your normal message callbacks", and you
+"validate them with your existing webhook secret; no new secret or verification path is needed",
+with "nothing to configure on your side". The RCS pages no longer mention the header at all
+(re-checked 2026-12-21).
+
+What the docs never state, on any page: the algorithm, the digest encoding, which bytes are
+signed, or how to obtain the webhook secret — the webhook configuration API accepts only `url` and
+`headers`, with no field for a signing secret. **So the header cannot be validated from the
+published documentation alone.** Ask 360dialog support for the secret and the exact construction
+before you depend on it.
+
+If you want a starting point to compare against a real delivery, the usual shape for a header like
+this is a hex HMAC-SHA256 over the raw body — **unconfirmed for 360dialog**, so read a mismatch as
+"wrong construction", not "forged request":
 
 ```javascript
+// Illustrative only: 360dialog publishes neither the algorithm nor the encoding.
 const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
 ```
+
+Until that is confirmed, the Basic auth credential below is the only documented and verifiable
+authentication for 360dialog webhooks.
 
 ## Implementation
 

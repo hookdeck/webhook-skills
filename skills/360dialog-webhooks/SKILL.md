@@ -17,15 +17,18 @@ metadata:
 360dialog (WhatsApp Business API provider) sends webhooks to your server for inbound WhatsApp
 messages, message status changes and errors. Bodies follow Meta's Cloud API format. The
 authentication you can set from 360dialog's docs is an `Authorization: Basic base64(USER:PASS)`
-header in the `headers` object when you set the webhook URL. 360dialog also describes an
-optional `x-360dialog-signature` header, sent only when a signing secret is configured for the
-number; see [references/verification.md](references/verification.md).
+header in the `headers` object when you set the webhook URL. 360dialog also signs callbacks with
+an `x-360dialog-signature` header: signing is automatic with nothing to configure, and the secret
+is your account's single webhook secret, not a per-number one. The docs never state the algorithm
+or encoding, so Basic auth stays the verifiable path; see
+[references/verification.md](references/verification.md).
 
 ## When to Use This Skill
 
 - How do I receive 360dialog webhooks?
 - How do I authenticate 360dialog webhooks with Basic auth?
-- Does 360dialog sign webhook payloads? (Only when a signing secret is configured for the number)
+- Does 360dialog sign webhook payloads? (Yes — `x-360dialog-signature`, automatically, with one
+  account-wide webhook secret; the algorithm is undocumented)
 - Why does my 360dialog webhook endpoint return 401?
 - How do I tell inbound messages from status updates (`messages` vs `statuses`)?
 - How do I handle Coexistence events (`smb_message_echoes`, `history`, `smb_app_state_sync`)?
