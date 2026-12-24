@@ -1,0 +1,24 @@
+name: carbium
+displayName: Carbium
+docs:
+  webhooks: https://carbium.sh/docs/webhooks
+  verification: https://carbium.sh/skill/webhooks.md
+notes: >
+  Solana RPC and webhooks. One signed POST for each finalized transaction that touches a listed address.
+  Headers: webhook-id, webhook-timestamp (Unix seconds), webhook-signature. The signature is "v1," plus the
+  base64 HMAC-SHA256 of {webhook-id}.{webhook-timestamp}.{raw body}, keyed with the decoded base64 after whsec_
+  (Standard Webhooks). For one day after a secret rotation the header holds two signatures separated by a space;
+  accept either. Carbium advises refusing a timestamp more than 300 seconds off. Make that window opt in through
+  CARBIUM_WEBHOOK_TOLERANCE_SECONDS, off by default, because Hookdeck retries and replays keep the original
+  timestamp. The body is a JSON array of one transaction in the shape getTransaction returns. There is no event
+  type field. A body past 65,536 bytes arrives in a short form with truncated: true. A test delivery has
+  test: true and a webhook-id that starts with evt_test_. Answer 2xx within 15 seconds; redirects are not
+  followed. Delivery is at least once and unordered, so dedupe on webhook-id. Webhooks need a paid plan (Dev,
+  Business or Pro). Official checks: verifyWebhook from @carbium/sdk/webhooks (npm, Node 22.12+) and
+  verify_webhook from carbium.webhooks (PyPI, Python 3.11+); an infinite tolerance turns their 300 second window off.
+testScenario:
+  events:
+    - finalized transaction
+    - test delivery
+catalog:
+  summary: 'Verify Carbium Solana webhooks (`webhook-id`, `webhook-timestamp`, `webhook-signature`, HMAC-SHA256), handle the finalized transaction array, the short form for large bodies, and test deliveries'
