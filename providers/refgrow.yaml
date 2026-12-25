@@ -1,0 +1,25 @@
+name: refgrow
+displayName: "Refgrow"
+docs:
+  webhooks: https://refgrow.com/docs/webhooks
+notes: >
+  Refgrow (refgrow.com), affiliate and referral program software for SaaS. Signature scheme:
+  X-Refgrow-Signature is "sha256=" plus the lowercase hex HMAC-SHA256 of the raw request body.
+  X-Webhook-Signature carries the same digest without the prefix, for older integrations. The key is
+  the webhook's secret as a UTF-8 string. Generated secrets start with whsec_ and the prefix is part of
+  the key (NOT Svix or Standard Webhooks: do not strip it or base64-decode the rest). Env var:
+  REFGROW_WEBHOOK_SECRET. Require "sha256=" and exactly 64 hex characters before decoding, then compare
+  in constant time. Missing, malformed or wrong signature: 401. Secret not configured: 500. Dispatch on
+  the body's `event` field: conversion.created, conversion.updated, affiliate.created,
+  affiliate.updated, referral.created, payout.created, test. Older names (webhooks created before
+  November 2026): referral_signed_up, referral_converted, referral_updated, referral_canceled.
+  Delivery: 10 second timeout, no redirects, no retries. No event id in the body: deduplicate on
+  X-Refgrow-Delivery (UUID per delivery). affiliate.* events carry the address in `email` (API) or
+  `user_email` (dashboard). Express examples must read the raw body with express.raw({ type: '*/*' }).
+testScenario:
+  events:
+    - "conversion.created"
+    - "affiliate.created"
+    - "payout.created"
+catalog:
+  summary: "Verify Refgrow webhooks (`X-Refgrow-Signature`: `sha256=` + hex HMAC-SHA256 of the raw body), handle conversion, affiliate, referral and payout events"
