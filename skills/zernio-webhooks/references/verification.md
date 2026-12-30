@@ -1,63 +1,60 @@
 # How to Verify Zernio Webhook Signatures
 
-## How Does Zernio Signing Work?
+## Which Format Is It?
 
-- Algorithm: HMAC-SHA256
-- Key: the secret **you** sent when creating the endpoint (Zernio never generates one)
-- Signed content: the **raw request body**, exactly as received (no timestamp, no event id)
-- Encoding: lowercase hex
-- Header: `X-Zernio-Signature`. `X-Late-Signature` is a legacy alias with the same value.
-- Signed only when the endpoint has a secret; otherwise no signature header is sent.
+Look at the headers. A delivery with `webhook-signature` is v2. A delivery with `X-Zernio-Signature` is v1. No delivery has both.
 
-Zernio does not follow the Standard Webhooks format (no `webhook-id`, `webhook-timestamp` or `webhook-signature`). There is no official verification SDK; the docs show manual HMAC verification, which is what the examples use.
+| | v2 | v1 |
+|---|---|---|
+| Algorithm | HMAC-SHA256 | HMAC-SHA256 |
+| Signed content | `{webhook-id}.{webhook-timestamp}.{raw body}` | The raw body |
+| Key, secret `whsec_` + base64 | The decoded bytes after `whsec_` | The whole secret as text |
+| Key, any other secret | The whole secret as text | The whole secret as text |
+| Header | `webhook-signature: v1,<base64>` (one or more, separated by spaces) | `X-Zernio-Signature: <lowercase hex>` (alias `X-Late-Signature`) |
+| Signed | Always | Only when the webhook has a secret |
+
+v2 follows [Standard Webhooks](https://www.standardwebhooks.com), so its libraries can verify a v2 delivery with a `whsec_` secret. They always reject old timestamps, and they do not read v1 deliveries. The examples verify manually to cover both.
 
 ## Implementation
 
-### Node.js
+See the `verify` functions in [SKILL.md](../SKILL.md#verification-core), and the complete handlers:
 
-```javascript
-const crypto = require('crypto');
+- [Express](../examples/express/src/index.js)
+- [Next.js](../examples/nextjs/lib/verify.ts)
+- [FastAPI](../examples/fastapi/main.py)
 
-function verifyZernioWebhook(rawBody, signatureHeader, secret) {
-  if (!signatureHeader || !secret) return false;
-  const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
-  try {
-    return crypto.timingSafeEqual(Buffer.from(signatureHeader), Buffer.from(expected));
-  } catch {
-    return false;
-  }
-}
-```
+## Known Answers for v2
 
-### Python
+Use these to test your own function. Both use:
 
-```python
-import hmac, hashlib
+- `webhook-id`: `evt_3f0c1c2e6c4a4d3e9b1f2a7d8e9f0a1b`
+- `webhook-timestamp`: `1798822800`
+- Body: `{"id":"evt_3f0c1c2e6c4a4d3e9b1f2a7d8e9f0a1b","type":"post.published","apiVersion":2}`
 
-def verify_zernio_webhook(raw_body: bytes, signature_header, secret: str) -> bool:
-    if not signature_header or not secret:
-        return False
-    expected = hmac.new(secret.encode(), raw_body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(signature_header, expected)
-```
+| Secret | `webhook-signature` |
+|--------|---------------------|
+| `whsec_MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=` | `v1,ZF4st4gH/Xp0bxf5kBGRx8dfYzkhp+pKm24r5i/ou3M=` |
+| `my-own-secret` | `v1,y2aDP7pZWV88rkUoaM5/OO/CvhLTd4VG7s0/knzE7aI=` |
 
 ## Common Gotchas
 
-- **Use the raw body.** Parsing and re-serializing JSON changes bytes. In Express use `express.raw({ type: '*/*' })`; in Next.js use `await request.text()`; in FastAPI use `await request.body()`.
-- **The secret is yours.** If verification always fails, check that `ZERNIO_WEBHOOK_SECRET` matches what you sent in `POST /v1/webhooks/settings` (update it with the update call if unsure).
-- **Unsigned deliveries.** An endpoint created without a secret sends no signature. A handler that requires a signature will reject all of them with 401, which Zernio treats as a failure and retries.
-- **Header aliases.** Read `X-Zernio-Signature`, falling back to `X-Late-Signature` for older integrations.
-- **No replay protection in the signature.** Deduplicate on `payload.id` (also `X-Zernio-Event-Id`); retries and redeliveries carry the same id and the same signature.
-- **Timing-safe compare.** Use `crypto.timingSafeEqual` / `hmac.compare_digest`; `timingSafeEqual` throws on length mismatch, so catch it.
-- **Hex case.** Zernio sends lowercase hex; the computed digest is lowercase too.
+- **Use the raw body.** Parsing and re-serializing JSON changes bytes. In Express use `express.raw({ type: '*/*', limit: '1mb' })`, because events can be larger than the default limit of 100 KB; in Next.js use `await request.text()`; in FastAPI use `await request.body()`.
+- **`v1,` is not the Zernio API version.** It is the version of the Standard Webhooks signature, and v2 deliveries carry it.
+- **Decode the v2 secret.** The key is not the `whsec_...` text. In v1 it is, even for a secret that starts with `whsec_`.
+- **Unsigned v1 deliveries.** A v1 webhook without a secret sends no signature. The examples answer `401`, and Zernio does not retry it.
+- **A failed verification loses the event.** Zernio retries `408`, `429` and `5xx`, but no other `4xx`. After you fix the secret, redeliver the failed events.
+- **Replays.** Deduplicate on the event id: retries and redeliveries keep it. v2 also signs `webhook-timestamp`, which is new on each attempt. Set `ZERNIO_WEBHOOK_TOLERANCE_SECONDS=300` to reject old ones. It is off by default because Hookdeck retries and replays resend the original timestamp. v1 signs no timestamp.
+- **Timing-safe compare.** Use `crypto.timingSafeEqual` / `hmac.compare_digest`; `timingSafeEqual` throws on different lengths, so compare the lengths first.
 
 ## Debugging Verification Failures
 
 | Symptom | Likely cause |
 |---------|--------------|
-| Always invalid | Wrong secret, or body was parsed before verifying |
-| Missing signature header | Endpoint has no secret; add one via the update call |
+| Always invalid | Wrong secret, or the body was parsed before verifying |
+| v1 works, v2 is always invalid | The `whsec_` secret was used as text, or only the body was signed |
+| Missing signature header | A v1 webhook without a secret; set one, or move it to v2 |
 | Invalid only for some events | A proxy or middleware is modifying the body |
-| Test event works, real ones fail | Different endpoint (and secret) is subscribed to the real events |
+| Test event works, real ones fail | A different webhook (and secret) is subscribed to the real events |
+| Valid signature, but `400` after a replay | `ZERNIO_WEBHOOK_TOLERANCE_SECONDS` is set and the timestamp is old |
 
-Check attempts and response bodies in the Zernio webhook logs.
+Check attempts and response bodies with `GET /v2/webhooks/{webhookId}/deliveries?include=payload`.
