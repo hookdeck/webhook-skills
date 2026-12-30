@@ -1,11 +1,11 @@
 # Zernio Webhooks - Express Example
 
-Minimal example of receiving Zernio webhooks with signature verification (HMAC-SHA256 of the raw body, `X-Zernio-Signature`).
+Minimal example of receiving Zernio webhooks with signature verification. It accepts v2 webhooks (`webhook-signature`, Standard Webhooks) and v1 webhooks (`X-Zernio-Signature`).
 
 ## Prerequisites
 
 - Node.js 20+
-- A Zernio account with a webhook endpoint whose secret you chose yourself (Zernio never generates one)
+- A Zernio account with a webhook and its signing secret
 
 ## Setup
 
@@ -19,7 +19,7 @@ Minimal example of receiving Zernio webhooks with signature verification (HMAC-S
    cp .env.example .env
    ```
 
-3. Set `ZERNIO_WEBHOOK_SECRET` in `.env` to the secret you sent in `POST /v1/webhooks/settings`
+3. Set `ZERNIO_WEBHOOK_SECRET` in `.env` to the `secret` that `POST /v2/webhooks` returned
 
 ## Run
 
@@ -44,7 +44,7 @@ npm test
 npx hookdeck-cli listen 3000 zernio --path /webhooks/zernio
 ```
 
-Use the Hookdeck URL as the endpoint `url` in Zernio, then call `POST /v1/webhooks/test` to send a `webhook.test` event.
+Use the Hookdeck URL as the `url` of the webhook in Zernio, then call `POST /v2/webhooks/{webhookId}/tests` with the body `{}` to send a `webhook.test` event.
 
 ## Endpoint
 

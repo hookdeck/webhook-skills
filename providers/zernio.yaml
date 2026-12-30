@@ -2,15 +2,18 @@ name: zernio
 displayName: Zernio
 docs:
   webhooks: https://docs.zernio.com/webhooks
-  verification: https://docs.zernio.com/webhooks#signatures
+  verification: https://docs.zernio.com/webhooks#v2-webhooks
 notes: >
-  Social media scheduling API (formerly Late, getlate.dev). Deliveries are signed only when the
-  endpoint has a secret, which you supply (Zernio never generates one). X-Zernio-Signature =
-  lowercase hex HMAC-SHA256 of the raw request body keyed with that secret; X-Late-Signature is
-  a legacy alias with the same value. Check the docs for the event names.
+  Social media scheduling API (formerly Late, getlate.dev). Two webhook formats. Webhooks created
+  with POST /v2/webhooks follow Standard Webhooks (webhook-id, webhook-timestamp, webhook-signature)
+  and put the resource in data.object; a secret that is not whsec_ + base64 signs as text. Webhooks
+  created with POST /v1/webhooks/settings or in the dashboard send X-Zernio-Signature = lowercase
+  hex HMAC-SHA256 of the raw request body keyed with the secret as text (legacy alias
+  X-Late-Signature), only when the webhook has a secret. The skill covers both, v2 first. Check the
+  docs for the event names.
 testScenario:
   events:
     - post.published
     - post.failed
 catalog:
-  summary: Verify Zernio (formerly Late) social media API webhook signatures (`X-Zernio-Signature`, legacy `X-Late-Signature`; lowercase hex HMAC-SHA256 of the raw body keyed with your own endpoint secret), handle post.published, post.failed, message.received, and account.disconnected events
+  summary: Verify Zernio (formerly Late) social media API webhook signatures in both formats (v2 `webhook-signature`, Standard Webhooks; v1 `X-Zernio-Signature`, lowercase hex HMAC-SHA256 of the raw body), handle post.published, post.failed, message.received, and account.disconnected events
