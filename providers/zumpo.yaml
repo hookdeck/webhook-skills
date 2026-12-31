@@ -1,0 +1,25 @@
+name: zumpo
+displayName: Zumpo
+docs:
+  webhooks: https://docs.zumpo.io/webhooks
+  verification: https://docs.zumpo.io/webhooks#verifying-zumpo-format
+  events: https://docs.zumpo.io/openapi.json
+notes: >
+  Unified social publishing / inbox / ads API (zumpo.io, styled lowercase "zumpo"). Distinct from
+  Zernio: Zumpo can emit a Zernio-compatible payloadFormat (X-Zernio-Signature), which is covered by
+  the zernio-webhooks skill and the Hookdeck ZERNIO source. This skill covers the native `zumpo`
+  format ({id, type, createdAt, data}), the only format for endpoints created with POST /v1/webhooks.
+  Every delivery carries two signatures over the same body; verify ONE. Native: x-zumpo-signature =
+  lowercase hex HMAC-SHA256 of "{x-zumpo-timestamp}.{raw body}" keyed with the whsec_ secret string
+  as issued (prefix kept, no base64 decode), timestamp in unix seconds, 300 s two-sided window.
+  Standard Webhooks: webhook-id / webhook-timestamp / webhook-signature (what the Hookdeck ZUMPO
+  source verifies). Reject with 400. Event names are the 154 keys of the openapi.json `webhooks`
+  section; webhook.test is the unsubscribable verification probe. Official SDKs: @zumpo/sdk
+  (constructWebhookEvent), zumpo on PyPI (construct_webhook_event), zumpo-go, zumpo-rs, zumpo-php.
+testScenario:
+  events:
+    - post.published
+    - post.failed
+    - comment.received
+catalog:
+  summary: Verify Zumpo webhook signatures (`x-zumpo-signature`, hex HMAC-SHA256 of `{x-zumpo-timestamp}.{raw body}` keyed with the whole `whsec_` secret, five-minute two-sided window; Standard Webhooks headers also sent), handle post.published, post.failed, comment.received, message.received and account.disconnected events
