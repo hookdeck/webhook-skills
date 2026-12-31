@@ -121,6 +121,8 @@ Copy their structure and adapt for {{PROVIDER}}'s specific verification method.
 
 {{VERSIONS_TABLE}}
 
+**CRITICAL: When the block above is a version table, those versions were queried from npm/pip at generation time and are AUTHORITATIVE. Do not override based on training data. If uncertain, re-query the package manager. If it says version lookup is not available, follow that line instead.**
+
 These are the current stable versions. Use them exactly as shown.
 
 ## Validation Phase
