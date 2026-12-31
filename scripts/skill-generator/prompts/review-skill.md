@@ -95,17 +95,19 @@ If ANY of these files are missing, flag as **CRITICAL** - the skill is incomplet
 
 {{VERSIONS_TABLE}}
 
+**When the block above is a version table, it is authoritative.** Do not flag a version that matches the lookup table. A `package.json` or `requirements.txt` version equal to the lookup table is not a finding. Training data is not evidence that a looked-up version does not exist. If a row looks wrong, re-query the package manager instead of overriding it. If the block says version lookup is not available, there is no table to match.
+
 **Severity guidelines for version issues:**
 
 | Situation | Severity | Example |
 |-----------|----------|---------|
-| Version doesn't exist | Critical | vitest 5.x (doesn't exist) |
+| Version doesn't exist | Critical | Only when a fresh package-manager query disagrees with the pin, not when training data disagrees (e.g. vitest 5.x) |
 | Known security vulnerability | Critical | — |
 | 2+ major versions behind | Major | Express 3.x when 5.x is current |
 | 1 major version behind | Minor | Express 4.x when 5.x is current |
 | Minor/patch behind | Ignore | 4.21.0 vs 4.21.2 |
 
-**Do NOT flag as critical** just because a newer version exists. Being one major version behind is acceptable (minor issue at most).
+**Do NOT flag as critical** just because a newer version exists. Being one major version behind is acceptable (minor issue at most). Keep "version doesn't exist" as critical only when a fresh package-manager query disagrees with the pin.
 
 ### Consistency
 
