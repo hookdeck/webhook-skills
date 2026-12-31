@@ -46,7 +46,7 @@ function verifyZumpo(rawBody, signature, timestamp, secret) {
   if (!/^[0-9a-f]{64}$/.test(signature || '')) return false; // shape check: timingSafeEqual throws on length mismatch
   const ts = Number(timestamp);
   if (!Number.isInteger(ts) || Math.abs(Math.floor(Date.now() / 1000) - ts) > 300) return false;
-  const expected = crypto.createHmac('sha256', secret).update(`${timestamp}.${rawBody}`, 'utf8').digest();
+  const expected = crypto.createHmac('sha256', secret).update(`${ts}.${rawBody}`, 'utf8').digest();
   return crypto.timingSafeEqual(expected, Buffer.from(signature, 'hex'));
 }
 ```

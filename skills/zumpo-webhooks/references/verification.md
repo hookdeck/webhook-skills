@@ -101,7 +101,9 @@ function verifyZumpo(rawBody, signature, timestamp, secret, toleranceSeconds = 3
   if (Math.abs(Math.floor(Date.now() / 1000) - ts) > toleranceSeconds) return false; // both directions
 
   const expected = crypto.createHmac('sha256', secret)  // whole whsec_ string, UTF-8
-    .update(`${timestamp}.${rawBody}`, 'utf8')
+    // Sign the parsed integer, as both official SDKs do. Zumpo only emits canonical
+    // integer strings, so this is the same bytes as the header either way.
+    .update(`${ts}.${rawBody}`, 'utf8')
     .digest();
   return crypto.timingSafeEqual(expected, Buffer.from(signature, 'hex'));
 }
@@ -115,7 +117,7 @@ import hashlib, hmac, re, time
 def verify_zumpo(raw_body: bytes, signature: str, timestamp: str, secret: str, tolerance: int = 300) -> bool:
     if not re.fullmatch(r"[0-9a-f]{64}", signature or ""):
         return False
-    # [0-9], not \d: \d also matches non-ASCII digits, which int() accepts but .encode("ascii") rejects
+    # [0-9], not \d: reject non-ASCII digits outright rather than normalising them
     if not re.fullmatch(r"-?[0-9]+", timestamp or ""):
         return False
     ts = int(timestamp)
