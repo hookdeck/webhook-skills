@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "scripts": {
+    "test": "node replay.mjs test",
+    "test:worker": "node replay.mjs save && node replay.mjs work && node replay.mjs check && node replay.mjs late"
+  }
+}

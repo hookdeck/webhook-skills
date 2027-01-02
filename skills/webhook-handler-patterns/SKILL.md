@@ -36,6 +36,10 @@ metadata:
 - [references/retry-logic.md](references/retry-logic.md) - Provider retry schedules, backoff patterns
 - [references/ordering.md](references/ordering.md) - Handle out-of-order and replayed events safely
 
+### Runnable Example
+
+- [examples/node/](examples/node/) - Replay two deliveries of one event and check the saved report after the handler exits
+
 ### Framework Guides
 
 - [references/frameworks/express.md](references/frameworks/express.md) - Express.js patterns and gotchas
